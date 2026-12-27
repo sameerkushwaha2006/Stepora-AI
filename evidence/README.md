@@ -46,3 +46,7 @@ Added a two-page reading fixture, opt-in resume and a session worker. The local 
 ## Dashboard and controlled sharing
 
 [PR checks](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks) include tests for searching, removing and restoring a guide, rejecting malformed links, reviewing before saving, and asking again after the same button changes labels.
+
+## Offline search evaluation
+
+Run `node tests/search.mjs` after npm ci. On 14 hand-written paraphrases deliberately chosen to exercise nonliteral lookup, the local run returned the intended guide on 14, versus 0 with substring lookup alone. This is a regression fixture, not an independent estimate of accuracy. Nine ambiguity, exclusion and unrelated queries returned no result. Browser checks cover smart search, filtering, a seeded private query and dashboard network requests. [Earlier dashboard and sharing verification](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52175518327).

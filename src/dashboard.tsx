@@ -1,3 +1,4 @@
+import {findGuides} from './search';
 import {useState,useEffect} from 'react';
 import {createRoot} from 'react-dom/client';
 import {library,removeGuide} from './library';
@@ -51,6 +52,7 @@ function Guide({card}:{card:Card}){
 function App(){
   const [cards,show]=useState<Card[]>([]);
   const [status,tell]=useState('Loading guides…');
+  const [smart,toggle]=useState(true);
   const [query,search]=useState('');
   const [filter,choose]=useState('All guides');
   useEffect(()=>{
@@ -64,14 +66,20 @@ function App(){
     chrome.storage.local.onChanged.addListener(refresh);
     return ()=>{revision++;chrome.storage.local.onChanged.removeListener(refresh)};
   },[]);
-  const results=cards.filter(c=>(filter==='All guides'||filter===(c.link?'Scholarship':'Toolbar')) &&
-    [c.title,...c.steps].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  const pool=cards.filter(c=>filter==='All guides'||filter===(c.link?'Scholarship':'Toolbar'));
+  const {matches:results,reason}=findGuides(pool,query,smart);
   return <><header><nav><strong>✦ Stepora AI</strong><small>Saved on this device</small></nav></header>
     <main><h1>My guides</h1><p>Review your steps or share a scholarship walkthrough.</p>
-    <section><input type="search" aria-label="Find guides" placeholder="Search by site or step" value={query} onChange={e=>search(e.target.value)}/>
+    <section><input type="search" aria-label="Find guides" autoComplete="off" spellCheck={false} maxLength={160} placeholder="Search steps or ask how to do something" value={query} onChange={e=>search(e.target.value)}/>
       <select aria-label="Guide type" value={filter} onChange={e=>choose(e.target.value)}>{['All guides','Scholarship','Toolbar'].map(x=><option key={x}>{x}</option>)}</select>
       <a className="primary" href={origin+'/'} target="_blank" rel="noreferrer">Open practice portal ↗</a></section>
-    <aside role="status">{status||(!cards.length?'Record a walkthrough in the practice portal or use Stepora on a trusted page.':
+    <section className="searchTools">
+      <button aria-pressed={smart} onClick={()=>toggle(!smart)}>Smart search {smart?'on':'off'}</button>
+      {smart && !query && <><small>Try</small>{['Night mode','छात्रवृत्ति','জেলা'].map(x=><button key={x} onClick={()=>search(x)}>{x}</button>)}</>}
+      {query && <button onClick={()=>{search('');choose('All guides')}}>Reset search</button>}
+      <small>Runs on this device</small>
+    </section>
+    <aside role="status">{reason && <div>{reason}</div>}{status||(!cards.length?'Record a walkthrough in the practice portal or use Stepora on a trusted page.':
       results.length?results.length+' of '+cards.length+' guides':'No matching guides. Try another step or filter.')}</aside>
     {results.map(c=><Guide key={c.id+JSON.stringify(c.steps)} card={c}/>)}</main></>;
 }

@@ -75,3 +75,7 @@ Reactivation requires a toolbar click and explicit resume. Playback must still m
 The options page reads validated local entries, filters in memory and listens for storage changes. A practice link encodes the version and a closed list of step names in a localhost fragment. It is neither a cloud upload nor an invitation token. Opening the practice page checks the full sequence and asks for review before saving. Use a fresh tab. Toolbar paths are never linked. Removing a saved guide does not stop an already active tab.
 
 Button matching uses reviewed label groups including selected Hindi and Bengali equivalents. It prefers a unique exact label. Related labels require approval bound to both node and name. The panel explains the rule used. This is deterministic matching, not a trained model.
+
+## Offline search
+
+Literal substring matches take precedence in the selected category. On a miss, the dashboard compares the query with authored multilingual examples for nine goals using cosine similarity on binary term frequencies weighted by inverse document frequency. The best example per goal wins. Reject scores under 0.56 or margins below 0.14. These are heuristic cutoffs, not probabilities. A small exclusion list suppresses some negative requests. The nearest-neighbour index is built on device and queries stay in component state. Search never changes matching or recording. Toolbar paths must end at the requested label. A scholarship path must include the step. The system may miss unfamiliar phrases, complex negations or spelling variants.
