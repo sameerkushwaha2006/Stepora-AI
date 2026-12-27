@@ -19,9 +19,10 @@ try {
   const visible = name => page.getByText(name,{exact:true}).waitFor();
   const layout = name => page.locator('#layout').selectOption(name);
   await click('Record walkthrough');
-  await click('Apply');
+  await page.locator('#apply[data-stepora-target]').click();
   await page.fill('input','PRIVATE_SAMPLE');
-  await page.selectOption('#district','Kolkata');
+  await page.locator('#district[data-stepora-target]').press('ArrowDown');
+  await page.locator('button[data-stepora-target]').waitFor();
   await click('Preview');
   await visible('Saved on this device');
   console.log('PASS record');
@@ -29,17 +30,18 @@ try {
   await layout('Moved');
   await click('Start guide');
   await visible('Step 1 of 3');
-  await page.keyboard.press('Enter');
+  await page.locator('button[data-stepora-target]').press('Enter');
   await visible('Step 2 of 3');
-  await page.keyboard.press('ArrowDown');
+  await page.locator('#district[data-stepora-target]').press('ArrowDown');
   await visible('Step 3 of 3');
-  await page.keyboard.press('Enter');
+  await page.locator('button[data-stepora-target]').press('Enter');
   await visible('Guide complete');
   console.log('PASS reload, changed IDs, keyboard navigation');
   await click('Reload demo');
   await click('Start guide');
-  await click('Apply');
-  await page.selectOption('#district','Howrah');
+  await page.locator('#apply[data-stepora-target]').click();
+  await page.locator('#district[data-stepora-target]').press('ArrowDown');
+  await page.locator('button[data-stepora-target]').waitFor();
   for(const name of ['Duplicate','Missing','Renamed']){
     await layout(name);
     await visible('Guide paused');
@@ -48,6 +50,7 @@ try {
     console.log('PASS pause on '+name);
   }
   await click('Confirm new label');
+  await page.locator('button[data-stepora-target]').waitFor();
   await visible('Step 3 of 3');
   await click('Review application');
   await visible('Guide complete');
