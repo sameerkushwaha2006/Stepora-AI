@@ -1,3 +1,4 @@
+import { session, type Progress } from './checkpoint';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { identifyButton, resolveControl, selector, unpack, type Label } from './controls';
@@ -6,13 +7,14 @@ import type { Language } from './steps';
 
 const site=location.origin;
 const storageKey='stepora.buttons.v1:'+site;
-type Mode='loading'|'idle'|'record'|'review'|'saving'|'play'|'done';
+type Mode='resume'|'loading'|'idle'|'record'|'review'|'saving'|'play'|'done';
 const controls=()=>Array.from(document.querySelectorAll(selector));
 type Match=ReturnType<typeof resolveControl>;
 const empty:Match={count:0,target:null,renamed:false};
 
 function SitePanel({close}:{close:()=>void}){
   const [mode,modeTo]=useState<Mode>('loading');
+  const [resume,recover]=useState<Progress|null>(null);
   const [draft,record]=useState<Label[]>([]);
   const [guide,setGuide]=useState<Label[]>([]);
   const [index,advance]=useState(0);
@@ -28,14 +30,45 @@ function SitePanel({close}:{close:()=>void}){
   const ready=playing && actual && (!match.renamed || approved===match.target);
   const instruction=lang==='hi'?'“'+actual+'” दबाएँ।':lang==='bn'?'“'+actual+'” চাপুন।':'Choose “'+actual+'”.';
 
+  function checkpoint(value?:Progress){
+    void session(value?'write':'clear',value).catch(()=>tell('Session unavailable. Continue on this page only.'));
+  }
   function transition(next: Mode){
+    if(next==='idle' || next==='done' || next==='record' || next==='play') checkpoint();
+    recover(null);
     modeTo(next); tell(''); approve(null); update(empty); advance(0);
     if(next!=='review' && next!=='saving') record([]);
   }
   useEffect(()=>{
-    chrome.storage.local.get(storageKey).then(data=>setGuide(unpack(data[storageKey],site)))
-      .catch(()=>tell('Could not read your guide.')).finally(()=>modeTo('idle'));
+    async function load(){
+      try {
+        const data=await chrome.storage.local.get(storageKey);
+        const saved=unpack(data[storageKey],site);
+        setGuide(saved);
+        const state=await session('read');
+        if(state && (state.mode==='record' || state.buttons.join()===saved.join())){
+          recover(state);
+          modeTo('resume');
+          return;
+        }
+        if(state) checkpoint();
+      } catch {tell('Could not restore this session. You can still practice on this page.');}
+      modeTo('idle');
+    }
+    void load();
   },[]);
+  function continueGuide(state:Progress){
+    if(state.mode==='record') record(state.buttons);
+    advance(state.cursor);
+    setLang(state.lang);
+    modeTo(state.mode);
+    recover(null);
+    checkpoint(state);
+  }
+  function replaceDraft(buttons:Label[]){
+    record(buttons);
+    checkpoint(buttons.length ? {mode:'record',buttons,cursor:0,lang} : undefined);
+  }
   async function persist(remove=false){
     transition('saving');
     try {
@@ -77,7 +110,8 @@ function SitePanel({close}:{close:()=>void}){
         if(resolveControl(name,controls()).target!==el){
           tell('Skipped. Several buttons have this label.');return;
         }
-        record(prev=>prev.length>=20?prev:[...prev,name]);
+        if (draft.length>=20) return;
+        replaceDraft([...draft,name]);
         tell('');
       } else {
         const hit=lookup();
@@ -86,7 +120,10 @@ function SitePanel({close}:{close:()=>void}){
           return;
         }
         if(index===guide.length-1) transition('done');
-        else {approve(null);update(empty);tell('');advance(index+1);}
+        else {
+          checkpoint({mode:'play',buttons:guide,cursor:index+1,lang});
+          approve(null);update(empty);tell('');advance(index+1);
+        }
       }
     }
     document.addEventListener('click',handle,true);
@@ -94,7 +131,7 @@ function SitePanel({close}:{close:()=>void}){
       observer.disconnect();cancelAnimationFrame(frame);
       document.removeEventListener('click',handle,true);
     };
-  },[mode,index,expected,approved,guide.length]);
+  },[mode,index,expected,approved,guide,draft,lang]);
 
   useEffect(()=>{
     const el=match.target;
@@ -105,14 +142,21 @@ function SitePanel({close}:{close:()=>void}){
     return ()=>{el.style.outline=before; el.style.outlineOffset=offset;};
   },[match.target,ready]);
 
-  const path=creating?draft:guide;
+  const path=resume?.buttons ?? (creating?draft:guide);
   return <aside className={left?'left':''} aria-label="Stepora button guide">
     <header><strong>✦ Stepora AI</strong><button onClick={()=>move(!left)}>Move</button>
-    <button aria-label="Close Stepora" onClick={close}>×</button></header>
+    <button aria-label="Close Stepora" onClick={()=>{checkpoint();close();}}>×</button></header>
     <small>{location.host}</small>
     <div aria-live="polite">
+      {mode==='resume' && resume && <>
+        <h2>{resume.mode==='record'?'Continue recording?':'Resume your guide?'}</h2>
+        <p>{resume.mode==='record'?resume.buttons.length+' recorded steps. Recording is paused.':
+          'Next: '+resume.buttons[resume.cursor]+'. Check you are on the right page.'}</p>
+        <button className="primary" onClick={()=>continueGuide(resume)}>{resume.mode==='record'?'Continue recording':'Resume guide'}</button>
+        <button onClick={()=>transition('idle')}>Discard progress</button>
+      </>}
       {mode==='idle' && <><h2>{guide.length?'Your button guide':'Teach a workflow'}</h2>
-        <p>One guide per site. Only supported button names are saved. Stay on this page. Clicks still perform their usual actions.</p></>}
+        <p>One guide per site. Only supported button names are saved. After navigation, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
       {mode==='record' && <><h2>Recording · {draft.length}/20</h2>
         <p>{draft.length===20?'Limit reached. Review your steps.':'Click safe navigation buttons such as Settings, Appearance and Dark. Avoid sensitive actions.'}</p></>}
       {mode==='review' && <><h2>Review steps</h2><p>{guide.length?'Saving replaces the guide for this site.':'Check your steps before saving locally.'}</p></>}
@@ -135,7 +179,7 @@ function SitePanel({close}:{close:()=>void}){
     {creating && <>
       {mode==='record'?<button className="primary" disabled={!draft.length} onClick={()=>transition('review')}>Review steps</button>:
         <button className="primary" disabled={!draft.length} onClick={()=>void persist()}>Save guide</button>}
-      <button disabled={!draft.length} onClick={()=>record(draft.slice(0,-1))}>Undo last</button>
+      <button disabled={!draft.length} onClick={()=>replaceDraft(draft.slice(0,-1))}>Undo last</button>
       {mode==='review' && <button onClick={()=>modeTo('record')}>Resume recording</button>}
       <button onClick={()=>transition('idle')}>Discard</button>
     </>}

@@ -4,7 +4,7 @@
 
 Stepora is a prototype Chrome extension for people who keep asking “Where do I click next?” A creator demonstrates a task once. A learner follows the same steps on the live page, using their own information.
 
-**v0.4 · Two recording modes** — Record three to five steps on a practice scholarship form, share a small JSON file and follow the guide in English, Hindi or Bengali. Translated step instructions are written templates. Edit step order, keep multiple paths locally and optionally hear instructions with an installed local voice. Matching still uses rules. No remote AI or public hosting is involved.
+**v0.5 · Resume across pages** — Record three to five steps on a practice scholarship form, share a small JSON file and follow the guide in English, Hindi or Bengali. Translated step instructions are written templates. Edit step order, keep multiple paths locally and optionally hear instructions with an installed local voice. Matching still uses rules. No remote AI or public hosting is involved.
 
 ## Run the demo
 
@@ -31,7 +31,15 @@ The scholarship walkthrough loads automatically on the local demo only. Matching
 3. In the practice page choose **Settings → Appearance → Dark**. Review the steps, undo any unwanted step and save locally.
 4. Reload, reopen Stepora, choose the Renamed layout and start the guide. Confirm Preferences only if it means Settings. Perform each action yourself.
 
-The extension uses activeTab and scripting for user-requested injection. No permanent access to all sites is requested. The recorder recognizes a [small vocabulary](src/controls.ts) of unique visible buttons and tabs. It skips links, form controls, editable regions and unfamiliar labels. Clicks still perform the page’s own actions. Use only trusted, non-sensitive pages. A guide stores the site origin and canonical labels in the current browser profile. One path per origin is supported in this mode. Reopen on the intended page after navigation. This mode has no JSON import, cross-page replay, iframe support or automatic clicking.
+The extension uses activeTab and scripting for user-requested injection. No permanent access to all sites is requested. The recorder recognizes a [small vocabulary](src/controls.ts) of unique visible buttons and tabs. It skips links, form controls, editable regions and unfamiliar labels. Clicks still perform the page’s own actions. Use only trusted, non-sensitive pages. A guide stores the site origin and canonical labels in the current browser profile. One path per origin is supported in this mode. Reopen on the intended page after navigation. This mode has no JSON import, iframe support or automatic clicking.
+
+## Continue after navigation
+
+1. Open http://127.0.0.1:4173/reading and activate Stepora from the toolbar. Choose Record buttons and click Settings. This navigates to a new page.
+2. Reopen Stepora on page two in the same tab. Choose Continue recording, then Grid → Review steps → Save guide. This replaces the practice guide for that origin.
+3. Return to page one and reopen Stepora. Choose Start guide, then Settings. On page two reopen Stepora and choose Resume guide. Check that Grid is highlighted as step two.
+
+A checkpoint is eligible for 15 minutes after an accepted step or resume, scoped to one tab and origin. The next page always needs your confirmation. Stepora does not store paths, so check the page yourself. Starting over, stopping, discarding, closing the panel or completing the guide clears progress. A full browser restart loses temporary progress. Saved guides remain.
 
 ## One end-to-end check
 
@@ -46,7 +54,7 @@ The extension uses activeTab and scripting for user-requested injection. No perm
 ## Checks
 
 - `npm test` builds the extension and runs the simulated DOM suite. The suite mocks Chrome storage, visibility and trusted events.
-- `npx playwright install chromium` and `npm run test:browser` run the extension in a fresh Chromium profile. The second suite injects the recorder into the practice page using a disposable manifest. Toolbar activation is mocked in the local suite. Stop the demo server first to free port 4173.
+- `npx playwright install chromium` and `npm run test:browser` run the extension in a fresh Chromium profile. The second suite injects the recorder into local fixtures and a mocked second origin using a disposable manifest. Toolbar activation is mocked in the local suite. Stop the demo server first to free port 4173.
 - After source changes, rebuild, reload the extension and refresh the demo page.
 
 ## First walkthrough

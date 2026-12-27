@@ -38,3 +38,7 @@ Introduced copy-on-edit paths, review before deletion and opt-in speech. Local c
 ## Toolbar button guide
 
 Added an opt-in recorder for a narrow set of controls. The second fixture changes the page without a reload and lets us move from Settings to Appearance to Dark. Local npm test passed, including mocked tab eligibility checks. The test runner uses a disposable manifest for the second Chromium suite. Actual Chrome toolbar clicks and arbitrary sites require separate verification. See PR #2 checks for run status.
+
+## Same-tab checkpoints
+
+Added a two-page reading fixture, opt-in resume and a session worker. The local tests passed for message ordering, shape checks, origin changes, expiry, tab closure and explicit discard. The browser suite uses test-only injection to simulate reopening the panel on navigation. See the current PR checks for browser results.
