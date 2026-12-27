@@ -42,11 +42,15 @@ output{display:block;margin-top:20px;color:#20644f}
 <label>Sample name (optional)<input autocomplete="off" placeholder="Use fake data only"></label>
 <label>District<select id="district"><option value="">Choose district</option><option>Kolkata</option><option>Howrah</option></select></label>
 </div>
+<div class="row">
+<label>Programme (optional)<select id="programme"><option value="">Choose programme</option><option>Engineering</option><option>Arts</option></select></label>
+<label>Year (optional)<select id="year"><option value="">Choose year</option><option>First</option><option>Second</option></select></label>
+</div>
 <div id="actions" class="row"></div>
 <output aria-live="polite"></output>
 </div>
 </section>
-<p id="notice">Start the extension to follow a guide, or explore the form on your own.</p>
+<p id="notice">Practice only · Start over clears this form. Your saved guide stays on this device.</p>
 </main>
 <script>
 const get = selector => document.querySelector(selector);

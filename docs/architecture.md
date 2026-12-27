@@ -14,7 +14,15 @@ The first user is helping a family member navigate a scholarship form. The learn
 | Shared TypeScript matcher | Rank candidate elements and explain uncertain matches |
 | Later Node.js API and MongoDB | Store explicitly published guide versions and handle link revocation |
 
-## Example step
+## Current transfer format
+
+The local extension reads and writes exactly three keys. It accepts only version 1 and the demo origin. Apply and Preview are mandatory endpoints. Inside them District must appear once and Programme and Year may each appear once. An imported guide requires confirmation. No instructions, selectors or answers come from the file.
+
+```json
+{"version":1,"origin":"http://127.0.0.1:4173","steps":["Apply","Year","District","Preview"]}
+```
+
+## Future step descriptor
 
 ```json
 {

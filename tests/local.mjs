@@ -5,10 +5,17 @@ import assert from 'node:assert/strict';
 
 // JSDOM has neither layout nor trusted user clicks. Adapt only this in-memory test bundle.
 const code = readFileSync('src/guide.tsx','utf8').replace('!event.isTrusted || ', '');
-const bundle = await build({stdin:{contents:code,loader:'tsx',resolveDir:process.cwd()},
+const bundle = await build({stdin:{contents:code,loader:'tsx',resolveDir:process.cwd()+'/src'},
   jsx:'automatic',bundle:true,write:false,define:{'process.env.NODE_ENV':'"production"'}});
 const db = {};
-const tick = () => new Promise(resolve=>setTimeout(resolve,40));
+const tick = () => new Promise(resolve=>setTimeout(resolve,70));
+async function until(check) {
+  for(let i=0; i<25; i++) {
+    if(check()) return;
+    await tick();
+  }
+  assert.ok(check(), 'Timed out waiting for '+check);
+}
 async function mount(url='http://127.0.0.1:4173/') {
   const win = new JSDOM(readFileSync('demo/index.html','utf8'),{url,runScripts:'dangerously'}).window;
   win.HTMLElement.prototype.getClientRects = function(){return this.closest('[hidden]')?[]:[{}]};
@@ -42,10 +49,12 @@ await a.press('Record walkthrough');
 await a.press('Stop');
 assert.deepEqual(db,{});
 await a.press('Record walkthrough');
+await until(()=>a.page.querySelector('#apply[data-stepora-target]'));
 a.page.querySelector('#apply').click();
 await tick();
 a.page.querySelector('input').value='PRIVATE_SAMPLE';
 await a.select('#district','Kolkata');
+await until(()=>a.page.querySelector('#preview[data-stepora-target]'));
 a.page.querySelector('#preview').click();
 await tick();
 assert.deepEqual(JSON.parse(JSON.stringify(db)),{'stepora.local.v1':{
@@ -55,24 +64,31 @@ a.win.close();
 console.log('PASS origin, stop, recording and storage allowlist');
 const b=await mount();
 await b.press('Start guide');
+await until(()=>b.page.querySelector('#apply[data-stepora-target]'));
 b.page.querySelector('#apply').click();
 await tick();
 await b.select('#district','Howrah');
 const current=()=>b.page.querySelector('[data-stepora-target]');
-assert.equal(current().id,'preview');
+await until(()=>current()?.id==='preview');
 await b.select('#layout','Moved');
-assert.equal(current().id,'next-0');
+await until(()=>current()?.id==='next-0');
 for(const variant of ['Duplicate','Missing','Renamed']){
   await b.select('#layout',variant);
+  await until(()=>b.panel.querySelector('h2').textContent==='Guide paused');
   assert.equal(current(),null);
   assert.equal(b.panel.querySelector('h2').textContent,'Guide paused');
 }
+await until(()=>b.panel.querySelector('button').textContent==='Confirm new label');
 await b.press('Confirm new label');
+await until(()=>current()?.textContent==='Review application');
 assert.equal(b.panel.querySelector('p').textContent,'Click “Review application” to check your details.');
 await b.select('#layout','Original');
+await until(()=>current()?.textContent==='Preview');
 assert.equal(b.panel.querySelector('p').textContent,'Click Preview to check the application.');
 await b.select('#layout','Renamed');
+await until(()=>b.panel.querySelector('button').textContent==='Confirm new label');
 await b.press('Confirm new label');
+await until(()=>current()?.textContent==='Review application');
 current().click();
 await tick();
 assert.equal(b.panel.querySelector('h2').textContent,'Guide complete');
@@ -82,3 +98,21 @@ await c.press('Delete local guide');
 assert.deepEqual(db,{});
 c.win.close();
 console.log('PASS reloaded playback, moved, duplicate, missing, renamed, confirmation and deletion');
+const d=await mount();
+await d.press('Record walkthrough');
+await until(()=>d.page.querySelector('#apply[data-stepora-target]'));
+d.page.querySelector('#apply').click();
+await until(()=>d.page.querySelector('#district[data-stepora-target]'));
+d.page.querySelector('#form').insertAdjacentHTML('beforeend','<input type="password" value="PRIVATE"><input autocomplete="one-time-code" value="123456"><input type="file">');
+await d.select('#year','First');
+await d.select('#programme','Arts');
+await d.select('#year','Second');
+await d.select('#district','Howrah');
+await until(()=>d.page.querySelector('#preview[data-stepora-target]'));
+d.page.querySelector('#preview').click();
+await until(()=>db['stepora.local.v1']);
+assert.deepEqual(JSON.parse(JSON.stringify(db)),{'stepora.local.v1':{
+  origin:'http://127.0.0.1:4173',version:1,steps:['Apply','Year','Programme','District','Preview']
+}});
+d.win.close();
+console.log('PASS optional steps, deduplication, sensitive input exclusion');

@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { server } from '../demo/server.mjs';
@@ -20,7 +21,7 @@ try {
   const layout = name => page.locator('#layout').selectOption(name);
   await click('Record walkthrough');
   await page.locator('#apply[data-stepora-target]').click();
-  await page.fill('input','PRIVATE_SAMPLE');
+  await page.fill('input[autocomplete=off]','PRIVATE_SAMPLE');
   await page.locator('#district[data-stepora-target]').press('ArrowDown');
   await page.locator('button[data-stepora-target]').waitFor();
   await click('Preview');
@@ -61,6 +62,58 @@ try {
   await page.reload();
   await visible('Record walkthrough');
   assert.equal(await page.getByText('Start guide',{exact:true}).count(),0);
+  await click('Record walkthrough');
+  await page.locator('#apply[data-stepora-target]').click();
+  await page.fill('input[autocomplete=off]', 'secret@example.test');
+  await page.evaluate(()=>{
+    for (const type of ['password','file','text']){
+      const el=document.createElement('input');
+      el.type=type;
+      el.id='fake-'+type;
+      document.querySelector('#form').append(el);
+    }
+  });
+  await page.fill('#fake-password','SECRET_PASSWORD');
+  await page.fill('#fake-text','321098');
+  await page.locator('#fake-file').setInputFiles({name:'private.txt',mimeType:'text/plain',buffer:Buffer.from('PRIVATE')});
+  for(const id of ['year','programme','district']) {
+    await page.locator('#'+id).press('ArrowDown');
+    await page.locator('aside li').filter({hasText:new RegExp(id,'i')}).waitFor();
+  }
+  await page.locator('#preview[data-stepora-target]').click();
+  await visible('Saved on this device');
+  await click('Reload demo');
+  const pendingDownload = page.waitForEvent('download');
+  await click('Export JSON');
+  const file = await (await pendingDownload).path();
+  const data = JSON.parse(await readFile(file,'utf8'));
+  assert.deepEqual(data,{origin:'http://127.0.0.1:4173',version:1,steps:['Apply','Year','Programme','District','Preview']});
+  await click('Delete local guide');
+  const upload = page.locator('aside input[type=file]');
+  for(const bad of [{...data,origin:'https://example.org'}, {...data,steps:['Apply','Submit','Preview']},
+    {...data,private:'SECRET'}, {...data,version:2}, {...data,steps:['Apply','District','District','Preview']}]){
+    await upload.setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
+    await page.getByRole('alert').waitFor();
+    assert.equal(await page.getByText('Start guide',{exact:true}).count(),0);
+  }
+  await upload.setInputFiles(file);
+  await visible('Review imported guide');
+  await click('Save imported guide');
+  await visible('Saved on this device');
+  await click('Reload demo');
+  const language = page.getByLabel('Instructions');
+  await language.selectOption('hi');
+  await click('Start guide');
+  await visible('फॉर्म खोलने के लिए Apply दबाएँ।');
+  await page.locator('#apply[data-stepora-target]').click();
+  await language.selectOption('bn');
+  await visible('Year থেকে আপনার শিক্ষাবর্ষ বেছে নিন।');
+  for(const id of ['year','programme','district']) {
+    await page.locator('#'+id+'[data-stepora-target]').press('ArrowDown');
+  }
+  await page.locator('#preview[data-stepora-target]').click();
+  await visible('Guide complete');
+  console.log('PASS custom order, redaction, import validation, Hindi and Bengali replay');
   assert.deepEqual(errors,[]);
   console.log('PASS confirmed rename and deletion');
 } finally {

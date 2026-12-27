@@ -1,62 +1,90 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { decode, encode, identify, key, origin, promptFor, type Language, type Step } from './steps';
 
-const origin = 'http://127.0.0.1:4173';
-const steps = ['Apply', 'District', 'Preview'] as const;
-const prompts = ['Click Apply to open the form.', 'Choose a district from the list.', 'Click Preview to check the application.'];
-const key = 'stepora.local.v1';
-type Mode = 'idle' | 'record' | 'play' | 'saved' | 'done' | 'saving';
-type Step = typeof steps[number];
+type Mode = 'loading' | 'idle' | 'record' | 'play' | 'saving' | 'saved' | 'done';
 
-// Only return canonical labels. The recording never includes field values or page text.
-function label(el: HTMLElement): Step | 'alternative' | undefined {
-  if (el.matches('select#district')) return 'District';
-  if (!el.matches('button')) return;
-  switch (el.textContent?.trim()) {
-    case 'Apply': return 'Apply';
-    case 'Preview': return 'Preview';
-    case 'Review application': return 'alternative';
-  }
+function download(steps: Step[]) {
+  const content = JSON.stringify(encode(steps), null, 2);
+  const url = URL.createObjectURL(new Blob([content], {type:'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'stepora-guide.json';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
 }
 
 function Panel({portal}: {portal: HTMLElement}) {
-  const [mode, setMode] = useState<Mode>('idle');
-  const [hasGuide, setHasGuide] = useState(false);
+  const [mode, setMode] = useState<Mode>('loading');
+  const [guide, setGuide] = useState<Step[]>([]);
+  const [draft, setDraft] = useState<Step[]>([]);
+  const [pending, setPending] = useState<Step[] | null>(null);
   const [index, setIndex] = useState(0);
   const [message, setMessage] = useState('');
   const [paused, setPaused] = useState('');
   const [approved, approve] = useState<HTMLElement | null>(null);
   const [candidate, suggest] = useState<HTMLElement | null>(null);
   const [revision, refresh] = useState(0);
-  const active = mode === 'play' || mode === 'record';
+  const [lang, language] = useState<Language>('en');
+  const recording = mode === 'record';
+  const active = mode === 'play' || recording;
+  const expected: Step = recording ? !draft.length ? 'Apply' :
+    draft.includes('District') ? 'Preview' : 'District' : guide[index] ?? 'Apply';
 
   useEffect(() => {
     chrome.storage.local.get(key).then(data => {
-      const guide = data[key] as Record<string, unknown> | undefined;
-      setHasGuide(guide?.origin === origin && guide.version === 1 &&
-        JSON.stringify(guide.steps) === JSON.stringify(steps));
-    }).catch(() => setMessage('Could not read the saved guide. Reload to retry.'));
+      setGuide(decode(data[key]) ?? []);
+    }).catch(() => setMessage('Storage unavailable. Reload to retry.')).finally(()=>setMode('idle'));
     const observer = new MutationObserver(() => refresh(n => n + 1));
-    observer.observe(portal, {subtree:true, childList:true, attributes:true, attributeFilter:['hidden','disabled','class']});
+    observer.observe(portal, {subtree:true, childList:true, characterData:true, attributes:true,
+      attributeFilter:['hidden','disabled','class','style']});
     return () => observer.disconnect();
   }, [portal]);
 
   function change(next: Mode) {
     setMode(next);
     setIndex(0);
+    setDraft([]);
+    setPending(null);
     setMessage('');
     setPaused('');
     suggest(null);
     approve(null);
   }
 
+  async function save(steps: Step[]) {
+    change('saving');
+    try {
+      await chrome.storage.local.set({[key]:encode(steps)});
+      setGuide(steps);
+      change('saved');
+    } catch {
+      change('idle');
+      setMessage('Save failed. Reload and try again.');
+    }
+  }
+
+  async function loadFile(file: File) {
+    change('loading');
+    try {
+      if (file.size > 4096) throw Error();
+      const steps = decode(JSON.parse(await file.text()));
+      if (!steps) throw Error();
+      setPending(steps);
+    } catch {
+      setMessage('Invalid guide. Choose a Stepora demo JSON file under 4 KB.');
+    } finally {
+      setMode('idle');
+    }
+  }
+
   useEffect(() => {
     if (!active) return;
-    const expected = steps[index];
-    const controls = Array.from(portal.querySelectorAll<HTMLElement>('button,select'))
-      .filter(el => !el.matches(':disabled') && el.getClientRects().length > 0);
-    const matches = controls.filter(el => label(el) === expected);
-    const alternatives = controls.filter(el => label(el) === 'alternative');
+    const visible = (el: HTMLElement) => !el.matches(':disabled') && el.getClientRects().length > 0 &&
+      getComputedStyle(el).visibility !== 'hidden';
+    const controls = Array.from(portal.querySelectorAll<HTMLElement>('button,select')).filter(visible);
+    const matches = controls.filter(el => identify(el) === expected);
+    const alternatives = controls.filter(el => identify(el) === 'alternative');
     const possible = expected === 'Preview' && !matches.length && alternatives.length === 1
       ? alternatives[0] : null;
     const target = matches.length === 1 ? matches[0] : (possible === approved ? possible : null);
@@ -76,6 +104,17 @@ function Panel({portal}: {portal: HTMLElement}) {
       if (advancing || !event.isTrusted || !(event.target instanceof HTMLElement)) return;
       const el = event.target.closest<HTMLElement>('button,select');
       if (!el || event.type !== (el.matches('select') ? 'change' : 'click')) return;
+      // Record approved field identities in encounter order. Never read selected values.
+      if (recording && draft.length && el instanceof HTMLSelectElement && controls.includes(el)) {
+        const field = identify(el);
+        if (!field || field === 'alternative') return;
+        setDraft(previous => {
+          if (el.selectedIndex < 1) return previous.filter(step=>step !== field);
+          return previous.includes(field) ? previous : [...previous,field];
+        });
+        setMessage('');
+        return;
+      }
       if (el !== target) {
         setMessage('Try the highlighted control to continue.');
         return;
@@ -83,16 +122,12 @@ function Panel({portal}: {portal: HTMLElement}) {
       if (el instanceof HTMLSelectElement && el.selectedIndex < 1) return;
       advancing = true;
       setMessage('');
-      if (index + 1 < steps.length) {
+      if (recording) {
+        if (expected === 'Apply') setDraft(['Apply']);
+        else if (expected === 'Preview') void save([...draft, 'Preview']);
+      } else if (index + 1 < guide.length) {
         setIndex(index + 1);
-      } else if (mode === 'play') {
-        change('done');
-      } else {
-        change('saving');
-        chrome.storage.local.set({[key]:{origin, version:1, steps:[...steps]}})
-          .then(() => {setHasGuide(true); change('saved');})
-          .catch(() => {change('idle'); setMessage('Save failed. Reload the page and try again.');});
-      }
+      } else change('done');
     }
     portal.addEventListener('click', observe, true);
     portal.addEventListener('change', observe, true);
@@ -101,31 +136,59 @@ function Panel({portal}: {portal: HTMLElement}) {
       portal.removeEventListener('click', observe, true);
       portal.removeEventListener('change', observe, true);
     };
-  }, [mode, index, portal, revision, approved]);
+  }, [mode, index, portal, revision, approved, expected, draft, guide]);
 
-  const instruction = candidate && candidate === approved && steps[index] === 'Preview'
-    ? 'Click “Review application” to check your details.'
-    : prompts[index];
+  const instruction = promptFor(lang, candidate && candidate === approved ? 'alternative' : expected);
   const finished = mode === 'done' || mode === 'saved';
+  const busy = mode === 'loading' || mode === 'saving';
+  const path = pending ?? (recording ? draft : guide);
+  const title = active ? paused ? 'Guide paused' : recording ? 'Recording walkthrough' :
+    'Step '+(index+1)+' of '+guide.length : finished ? mode === 'done' ? 'Guide complete' : 'Saved on this device' :
+    busy ? mode === 'saving' ? 'Saving…' : 'Loading…' : pending ? 'Review imported guide' : 'Merit scholarship';
+
   return <aside aria-label="Stepora guide">
-    <header><strong>✦ Stepora AI</strong><small>{mode === 'record' ? '● RECORDING' : 'LOCAL DEMO'}</small></header>
+    <header><strong>✦ Stepora AI</strong><small>{recording ? '● RECORDING' : 'LOCAL DEMO'}</small></header>
     <div aria-live="polite">
-      <h2>{active ? paused ? 'Guide paused' : 'Step '+(index+1)+' of 3' :
-        finished ? mode === 'done' ? 'Guide complete' : 'Saved on this device' :
-        mode === 'saving' ? 'Saving…' : 'Merit scholarship'}</h2>
-      <p>{active ? paused || instruction : finished ? 'Reload to practice again. Nothing was submitted.' :
-        'Practice Apply → District → Preview. Only step names are saved.'}</p>
-      {message && <p>{message}</p>}
+      <h2>{title}</h2>
+      <p lang={active && !paused ? lang : 'en'}>{active ? paused || instruction :
+        finished ? 'Reload to practice again. Nothing was submitted.' :
+        pending ? 'Saving replaces your local guide.' :
+        guide.length ? 'Ready to practice. Your answers stay out of the guide.' :
+        'Record a path from Apply to Preview. Only step names are saved.'}</p>
+      {recording && draft.length>0 && !paused && <div className="hint">Add Programme or Year in any order before Preview. District is required.</div>}
+      {message && <p role="alert">{message}</p>}
     </div>
+    {path.length>0 && <ol>{path.map((step,i)=>
+      <li key={step} aria-current={mode==='play' && i===index ? 'step' : undefined}>
+        {recording || finished || (mode==='play' && i<index) ? '✓ ' : (i+1)+'. '}{step}
+      </li>)}</ol>}
+    {!busy && !finished && !pending && <label>Instructions
+      <select value={lang} onChange={e=>language(e.target.value as Language)}>
+        <option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option>
+      </select>
+    </label>}
     {active ? <>
       {paused && candidate && <button onClick={()=>approve(candidate)}>Confirm new label</button>}
       <button className="light" onClick={()=>change('idle')}>Stop</button>
     </> : finished ? <button onClick={()=>location.reload()}>Reload demo</button> :
-      mode === 'idle' && <>
-        {hasGuide && <button onClick={()=>change('play')}>Start guide</button>}
-        <button className={hasGuide?'light':''} onClick={()=>change('record')}>Record walkthrough</button>
-        {hasGuide && <button className="link" onClick={()=>chrome.storage.local.remove(key).then(()=>setHasGuide(false))}>Delete local guide</button>}
-      </>}
+      mode === 'idle' && (pending ? <>
+        <button onClick={()=>void save(pending)}>Save imported guide</button>
+        <button className="light" onClick={()=>change('idle')}>Cancel</button>
+      </> : <>
+        {guide.length>0 && <button onClick={()=>change('play')}>Start guide</button>}
+        <button className={guide.length?'light':''} onClick={()=>change('record')}>Record walkthrough</button>
+        <div className="tools">
+          <button className="link" onClick={e=>e.currentTarget.parentElement?.querySelector('input')?.click()}>Import JSON</button>
+          <input type="file" hidden accept=".json" onChange={e=>{
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) void loadFile(file);
+          }}/>
+          {guide.length>0 && <button className="link" onClick={()=>download(guide)}>Export JSON</button>}
+        </div>
+        {guide.length>0 && <button className="link" onClick={()=>chrome.storage.local.remove(key)
+          .then(()=>setGuide([])).catch(()=>setMessage('Could not remove guide.'))}>Delete local guide</button>}
+      </>)}
   </aside>;
 }
 
@@ -144,6 +207,14 @@ if (location.origin === origin && location.pathname === '/' && portal) {
     button{font:600 14px system-ui;cursor:pointer;width:100%;padding:12px;background:#623cce;
       border:0;border-radius:10px;color:white;margin-top:6px}
     .light{background:#f1edff;color:#4e30aa}.link{color:#514a68;background:white}
+    aside{max-height:72vh;overflow:auto}
+    label,.tools{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+    label{margin:12px 0}
+    select{font:inherit;padding:6px;border-radius:8px;border:1px solid #d8d2ea;background:white}
+    ol{list-style:none;display:flex;gap:6px;flex-wrap:wrap;padding:0}
+    li,.hint{font-size:13px;color:#595276;background:#f5f3fb;padding:6px 9px;border-radius:8px}
+    li[aria-current]{background:#6139ca;color:white}
+    .link{padding:7px;font-size:13px}
     @media(max-width:850px){aside{top:auto;bottom:8px;right:50%;transform:translateX(50%);padding:14px;max-height:40vh;overflow:auto}}
   `;
   shadow.append(styles);
