@@ -48,3 +48,4 @@ await call('clear');
 assert.equal(memory.size,0);
 console.log('PASS session order, validation, tab isolation, cross-origin rejection, expiry and removal');
 await import('./search.mjs');
+await import('./paths.mjs');

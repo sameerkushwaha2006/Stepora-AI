@@ -1,12 +1,12 @@
 import { session, type Progress } from './checkpoint';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { identifyButton, resolveControl, selector, unpack, type Label } from './controls';
+import { identifyButton, resolveControl, selector, type Label } from './controls';
 import { Voice } from './Voice';
 import type { Language } from './steps';
 
 const site=location.origin;
-const storageKey='stepora.buttons.v1:'+site;
+import {paths,savePath,deletePath,type Saved} from './paths';
 type Mode='resume'|'loading'|'idle'|'record'|'review'|'saving'|'play'|'done';
 const controls=()=>Array.from(document.querySelectorAll(selector));
 type Match=ReturnType<typeof resolveControl>;
@@ -16,7 +16,10 @@ function SitePanel({close}:{close:()=>void}){
   const [mode,modeTo]=useState<Mode>('loading');
   const [resume,recover]=useState<Progress|null>(null);
   const [draft,record]=useState<Label[]>([]);
-  const [guide,setGuide]=useState<Label[]>([]);
+  const [items,list]=useState<Saved[]>([]);
+  const [selected,select]=useState('');
+  const current=items.find(p=>p.id===selected)??items[0];
+  const guide=current?.buttons??[];
   const [index,advance]=useState(0);
   const [match,update]=useState<Match>(empty);
   const [approved,approve]=useState<{node:Element,label:Label}|null>(null);
@@ -42,11 +45,12 @@ function SitePanel({close}:{close:()=>void}){
   useEffect(()=>{
     async function load(){
       try {
-        const data=await chrome.storage.local.get(storageKey);
-        const saved=unpack(data[storageKey],site);
-        setGuide(saved);
+        const saved=await paths(site);
+        list(saved);
         const state=await session('read');
-        if(state && (state.mode==='record' || state.buttons.join()===saved.join())){
+        const previous=saved.find(p=>p.buttons.join()===state?.buttons.join());
+        if(state && (state.mode==='record' || previous)){
+          if(state.mode==='play' && previous)select(previous.id);
           recover(state);
           modeTo('resume');
           return;
@@ -72,9 +76,14 @@ function SitePanel({close}:{close:()=>void}){
   async function persist(remove=false){
     transition('saving');
     try {
-      if(remove) await chrome.storage.local.remove(storageKey);
-      else await chrome.storage.local.set({[storageKey]:{version:1,origin:site,buttons:draft}});
-      setGuide(remove?[]:draft);
+      if(remove){
+        await deletePath(current.id);
+        select('');
+      }else{
+        const saved=await savePath({version:1,origin:site,buttons:draft});
+        select(saved.id);
+      }
+      list(await paths(site));
       transition('idle');
       tell(remove?'Guide deleted.':'Guide saved on this device.');
     } catch {
@@ -157,10 +166,10 @@ function SitePanel({close}:{close:()=>void}){
         <button onClick={()=>transition('idle')}>Discard progress</button>
       </>}
       {mode==='idle' && <><h2>{guide.length?'Your button guide':'Teach a workflow'}</h2>
-        <p>One guide per site. Only supported button names are saved. After navigation, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
+        <p>Choose a path or record a new one. After navigation, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
       {mode==='record' && <><h2>Recording · {draft.length}/20</h2>
         <p>{draft.length===20?'Limit reached. Review your steps.':'Click safe navigation buttons such as Settings, Appearance and Dark. Avoid sensitive actions.'}</p></>}
-      {mode==='review' && <><h2>Review steps</h2><p>{guide.length?'Saving replaces the guide for this site.':'Check your steps before saving locally.'}</p></>}
+      {mode==='review' && <><h2>Review steps</h2><p>Identical paths share one entry. Other guides stay saved.</p></>}
       {playing && <><h2>{ready?'Step '+(index+1)+' of '+guide.length:'Guide paused'}</h2>
         <p lang={ready?lang:'en'}>{ready?instruction:match.renamed && actual?
           'Is “'+actual+'” the new label for “'+expected+'”?':
@@ -172,11 +181,15 @@ function SitePanel({close}:{close:()=>void}){
       {mode==='loading' && <p>Loading…</p>}
       {notice && <p role="status">{notice}</p>}
     </div>
+    {mode==='idle' && items.length>1 && <label>Saved paths · {items.length}
+      <select value={current.id} aria-label="Saved paths" onChange={e=>{select(e.target.value);tell('')}}>
+        {items.map((p,i)=><option key={p.id} value={p.id}>{i+1}. {p.buttons.at(-1)} · {p.buttons.join(' → ')}</option>)}
+      </select></label>}
     {path.length>0 && <ol>{path.map((name,i)=><li key={i} aria-current={playing && i===index?'step':undefined}>{i+1}. {name}</li>)}</ol>}
     {mode==='idle' && <>
       {guide.length>0 && <button className="primary" onClick={()=>transition('play')}>Start guide</button>}
       <button className={guide.length?'':'primary'} onClick={()=>transition('record')}>Record buttons</button>
-      {guide.length>0 && <button onClick={()=>{if(confirm('Delete this site’s saved button guide?')) void persist(true);}}>Delete guide</button>}
+      {guide.length>0 && <button onClick={()=>{if(confirm('Delete only the selected guide?')) void persist(true);}}>Delete guide</button>}
     </>}
     {creating && <>
       {mode==='record'?<button className="primary" disabled={!draft.length} onClick={()=>transition('review')}>Review steps</button>:

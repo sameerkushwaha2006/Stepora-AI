@@ -4,24 +4,16 @@ import {createRoot} from 'react-dom/client';
 import {library,removeGuide} from './library';
 import {origin} from './steps';
 import {linkFor} from './share';
-import {unpack} from './controls';
+import {paths,deletePath} from './paths';
+import {Transfer,exportPath} from './Transfer';
 
-const prefix='stepora.buttons.v1:';
+
 type Card={id:string,title:string,steps:string[],link?:string};
 async function readCards(){
   const cards:Card[]=(await library()).map(({id,steps})=>({
     id,title:'Merit scholarship',steps,link:linkFor(steps)
   }));
-  for(const [id,value] of Object.entries(await chrome.storage.local.get(null))){
-    if(!id.startsWith(prefix))continue;
-    const title=id.slice(prefix.length);
-    try{
-      const url=new URL(title);
-      if(url.origin!==title || (url.protocol!=='https:' && title!==origin))continue;
-    }catch{continue;}
-    const steps=unpack(value,title);
-    if(steps.length)cards.push({id,title,steps});
-  }
+  for(const p of await paths())cards.push({id:p.id,title:p.origin,steps:p.buttons});
   return cards;
 }
 function Guide({card}:{card:Card}){
@@ -31,7 +23,7 @@ function Guide({card}:{card:Card}){
   async function erase(){
     try{
       if(link) await removeGuide(card.id);
-      else await chrome.storage.local.remove(card.id);
+      else await deletePath(card.id);
     }catch{say('Could not remove the guide. Try again.')}
   }
   return <article>
@@ -40,7 +32,8 @@ function Guide({card}:{card:Card}){
     <ol>{card.steps.map((s,i)=><li key={i}><b>{i+1}</b>{s}</li>)}</ol>
     <footer>{link?<><a className="primary" href={link} target="_blank" rel="noreferrer">Open for review</a>
       <button onClick={()=>{set(action==='share'?'':'share');say('')}}>Share link</button></>:
-      <small>Open the starting page, then choose Stepora in the toolbar.</small>}
+      <><button onClick={()=>exportPath({origin:card.title,version:1,buttons:card.steps})}>Export toolbar JSON</button>
+      <small>Open the starting page and choose Stepora.</small></>}
       <button className="danger" onClick={()=>{set('delete');say('')}}>Remove</button></footer>
     {link && action==='share' && <aside>Only step names are included. The recipient needs Stepora and the local demo running.
       <input readOnly aria-label="Practice link" value={link} onFocus={e=>e.target.select()}/>
@@ -73,6 +66,7 @@ function App(){
     <section><input type="search" aria-label="Find guides" autoComplete="off" spellCheck={false} maxLength={160} placeholder="Search steps or ask how to do something" value={query} onChange={e=>search(e.target.value)}/>
       <select aria-label="Guide type" value={filter} onChange={e=>choose(e.target.value)}>{['All guides','Scholarship','Toolbar'].map(x=><option key={x}>{x}</option>)}</select>
       <a className="primary" href={origin+'/'} target="_blank" rel="noreferrer">Open practice portal ↗</a></section>
+    <Transfer/>
     <section className="searchTools">
       <button aria-pressed={smart} onClick={()=>toggle(!smart)}>Smart search {smart?'on':'off'}</button>
       {smart && !query && <><small>Try</small>{['Night mode','छात्रवृत्ति','জেলা'].map(x=><button key={x} onClick={()=>search(x)}>{x}</button>)}</>}

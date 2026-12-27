@@ -50,3 +50,7 @@ Added a two-page reading fixture, opt-in resume and a session worker. The local 
 ## Offline search evaluation
 
 Run `node tests/search.mjs` after npm ci. On 14 hand-written paraphrases deliberately chosen to exercise nonliteral lookup, the local run returned the intended guide on 14, versus 0 with substring lookup alone. This is a regression fixture, not an independent estimate of accuracy. Nine ambiguity, exclusion and unrelated queries returned no result. Browser checks cover smart search, filtering, a seeded private query and dashboard network requests. [Earlier dashboard and sharing verification](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52175518327).
+
+## Multiple toolbar paths
+
+[Search CI](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52176036213) passed. Run `node tests/paths.mjs` for legacy records, parallel saves, malformed data, deduplication and origin isolation. The toolbar browser suite includes a file round trip and removal of one of two paths. Check [PR runs](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks) for status.

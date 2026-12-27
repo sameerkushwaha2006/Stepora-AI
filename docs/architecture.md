@@ -79,3 +79,9 @@ Button matching uses reviewed label groups including selected Hindi and Bengali 
 ## Offline search
 
 Literal substring matches take precedence in the selected category. On a miss, the dashboard compares the query with authored multilingual examples for nine goals using cosine similarity on binary term frequencies weighted by inverse document frequency. The best example per goal wins. Reject scores under 0.56 or margins below 0.14. These are heuristic cutoffs, not probabilities. A small exclusion list suppresses some negative requests. The nearest-neighbour index is built on device and queries stay in component state. Search never changes matching or recording. Toolbar paths must end at the requested label. A scholarship path must include the step. The system may miss unfamiliar phrases, complex negations or spelling variants.
+
+## Multiple toolbar paths
+
+A validated origin plus ordered canonical labels identifies a path. Older single-path records remain readable in place. Saving the same sequence reuses its key. A recent pointer selects the default, while a matching session takes precedence when resuming. Open panels keep their current snapshot until reopened. Different pages with identical sequences on the same origin share an entry.
+
+Toolbar JSON transfer is opt-in and discloses the origin. Import accepts at most 8192 bytes, exactly version, origin and buttons, and 1–20 reviewed labels. Only canonical HTTPS origins or the practice origin pass. Review and save are separate. The extension never navigates to an imported origin. A valid label cannot establish that a website is safe. Use trusted sources only.

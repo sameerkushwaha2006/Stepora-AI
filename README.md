@@ -4,9 +4,11 @@
 
 Stepora is a prototype Chrome extension for people who keep asking “Where do I click next?” A creator demonstrates a task once. A learner follows the same steps on the live page, using their own information.
 
-**v0.7 · Offline smart search** — Record Settings → Appearance → Dark in the practice portal and save. In My guides, try “dark mode kaise lagaye” or “কালো থিম চাই”. Check the suggested step. Switch Smart search off to compare literal results. With a saved scholarship path, try “छात्रवृत्ति”. Search only retrieves saved paths and never starts one. No API key required.
+**v0.8 · Multiple guides per site** — Save both practice workflows. Reopen the toolbar and select a saved path by its last button and sequence. To transfer one, choose My guides → Export toolbar JSON. The file shows the site origin and button names. Review these before sharing. On another device, use Import toolbar JSON and check every step before saving. Open the starting page yourself and launch Stepora. No local demo server is needed for a supported HTTPS site.
 
-**My guides** — Open the extension popup and choose My guides. Search saved steps, filter by guide type or remove a guide after confirmation. Share a scholarship path with another Stepora user who has the practice server running. Open the link in a new tab and review before saving. The link carries step names only. Toolbar guides stay on this device.
+**Offline smart search** — Record Settings → Appearance → Dark in the practice portal and save. In My guides, try “dark mode kaise lagaye” or “কালো থিম চাই”. Check the suggested step. Switch Smart search off to compare literal results. With a saved scholarship path, try “छात्रवृत्ति”. Search only retrieves saved paths and never starts one. No API key required.
+
+**My guides** — Open the extension popup and choose My guides. Search saved steps, filter by guide type or remove a guide after confirmation. Share a scholarship path with another Stepora user who has the practice server running. Open the link in a new tab and review before saving. The link carries step names only. Toolbar guides stay local unless you export a file.
 
 **Resume across pages** — Record three to five steps on a practice scholarship form, share a small JSON file and follow the guide in English, Hindi or Bengali. Translated step instructions are written templates. Edit step order, keep multiple paths locally and optionally hear instructions with an installed local voice. Matching still uses rules. No remote AI or public hosting is involved.
 
@@ -35,12 +37,12 @@ The scholarship walkthrough loads automatically on the local demo only. Matching
 3. In the practice page choose **Settings → Appearance → Dark**. Review the steps, undo any unwanted step and save locally.
 4. Reload, reopen Stepora, choose the Renamed layout and start the guide. Confirm Preferences only if it means Settings. Perform each action yourself.
 
-The extension uses activeTab and scripting for user-requested injection. No permanent access to all sites is requested. The recorder recognizes a [small vocabulary](src/controls.ts) of unique visible buttons and tabs. It skips links, form controls, editable regions and unfamiliar labels. Clicks still perform the page’s own actions. Use only trusted, non-sensitive pages. A guide stores the site origin and canonical labels in the current browser profile. One path per origin is supported in this mode. Reopen on the intended page after navigation. This mode has no JSON import, iframe support or automatic clicking.
+The extension uses activeTab and scripting for user-requested injection. No permanent access to all sites is requested. The recorder recognizes a [small vocabulary](src/controls.ts) of unique visible buttons and tabs. It skips links, form controls, editable regions and unfamiliar labels. Clicks still perform the page’s own actions. Use only trusted, non-sensitive pages. A guide stores the site origin and canonical labels in the current browser profile. Distinct paths are saved separately. Reopen on the intended page after navigation. This mode has no iframe support or automatic clicking.
 
 ## Continue after navigation
 
 1. Open http://127.0.0.1:4173/reading and activate Stepora from the toolbar. Choose Record buttons and click Settings. This navigates to a new page.
-2. Reopen Stepora on page two in the same tab. Choose Continue recording, then Grid → Review steps → Save guide. This replaces the practice guide for that origin.
+2. Reopen Stepora on page two in the same tab. Choose Continue recording, then Grid → Review steps → Save guide. This adds a second path for the same origin.
 3. Return to page one and reopen Stepora. Choose Start guide, then Settings. On page two reopen Stepora and choose Resume guide. Check that Grid is highlighted as step two.
 
 A checkpoint is eligible for 15 minutes after an accepted step or resume, scoped to one tab and origin. The next page always needs your confirmation. Stepora does not store paths, so check the page yourself. Starting over, stopping, discarding, closing the panel or completing the guide clears progress. A full browser restart loses temporary progress. Saved guides remain.
@@ -48,7 +50,7 @@ A checkpoint is eligible for 15 minutes after an accepted step or resume, scoped
 ## One end-to-end check
 
 - **Create.** On Original, record Apply → Year → Programme → District → Preview. Optional fields can be skipped or reordered. Changes to an answer do not add duplicate steps. Preview saves each distinct order as a separate guide. Repeated paths reuse their existing entry.
-- **Transfer.** Reload and export JSON. Check the file contains only origin, version and step names. A second Chrome profile with the same extension and demo can import this file, review the steps and confirm replacement. Each profile has a local library. Exports contain one path at a time.
+- **Transfer.** Reload and export JSON. Check the file contains only origin, version and step names. A second Chrome profile with the same extension and demo can import this file, review the steps and confirm saving. Each profile has a local library. Exports contain one path at a time.
 - **Learn.** Choose Hindi or Bengali, switch to Moved and start the guide. Use different answers. Check each instruction and highlight follows the recorded order. The control labels remain in English.
 - **Recover.** Before Preview, switch to Duplicate or Missing. Expect a pause. Switch to Renamed and confirm the alternative only if correct. The prompt must name Review application. Complete the guide.
 - **Edit.** Reload, select a saved path and choose Edit steps. Move fields, add or remove optional steps and save a copy. Identical paths are deduplicated. Switch between saved guides to compare their order.
