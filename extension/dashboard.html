@@ -5,4 +5,40 @@
 .searchTools{margin-top:16px;gap:8px}.searchTools button{padding:6px 11px;border-radius:24px;font-size:13px}.searchTools button[aria-pressed=true]{background:#e7f7f2;color:#096149;border-color:#b9e8d8}.searchTools small:last-child{margin-left:auto}
 *{box-sizing:border-box}body{margin:0;background:#f7f7fc;color:#201b37;font:16px/1.55 system-ui}
 header{background:white;border-bottom:1px solid #deddea}nav,main{max-width:1000px;margin:auto;padding:20px 5%}nav,section,footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}nav{justify-content:space-between}strong{color:#5531bb;font-size:20px}small,p{color:#605b76}h1{font-size:clamp(32px,6vw,48px);letter-spacing:-.05em;margin:24px 0 4px}h2{font-size:20px;margin:6px 0 14px;overflow-wrap:anywhere}p{margin:0 0 20px}input,select,button,a{font:inherit;border-radius:11px;border:1px solid #dcd9eb;background:white;color:inherit;padding:10px 16px}input{min-width:160px;flex:1}button,a{cursor:pointer;font-size:14px;font-weight:600;text-decoration:none;color:#5031ae}button:hover,a:hover{background:#ede9ff}.primary{background:#5736c3;color:white}.primary:hover{background:#432399}article{background:white;border:1px solid #dfddec;padding:24px;margin:18px 0;border-radius:18px;box-shadow:0 4px 14px #26204306}ol{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0 0 24px}li{padding:6px 12px;font-size:14px;background:#f1effd;color:#45368a;border-radius:8px}b{margin-right:8px}aside{margin-top:16px;color:#41357c}aside input{width:100%;margin:8px 0}footer{border-top:1px solid #efedf7;padding-top:16px}.danger{color:#a33149;margin-left:auto}article small{color:#087367;font-weight:600}
+body{background:#f5f6fb;color:#201b3c}
+nav,main{max-width:1080px;padding:16px 4%}
+nav strong{display:flex;align-items:center;gap:10px;letter-spacing:-.6px;color:#211b42}
+.mark{display:grid;place-items:center;background:#6245cf;color:white;width:34px;height:34px;border-radius:11px}
+.local:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#178569;margin-right:7px}
+.hero{position:relative;background:linear-gradient(117deg,#2a2057,#5430ab 64%,#7355d6);border-radius:24px;padding:30px 36px;color:white;margin:12px 0 20px}
+.hero svg{position:absolute;right:4%;width:34%;height:94%;top:3%;pointer-events:none}
+.hero small{color:#dacfff;letter-spacing:2px;font-size:11px;font-weight:700}
+.hero h1{margin:4px 0;line-height:1.13}
+.hero>p{color:#f3f0ff;margin:10px 0 18px;max-width:62%}
+.tour{border:none}.tour span{margin-left:10px}
+.tools{padding:18px;background:#fff;border-radius:16px;border:1px solid #e4e2ed}
+input,select{min-width:0;font-size:15px}
+input[type=search]{min-width:min(230px,100%);background:#f8f8fc}
+article{border-radius:16px;padding:22px 26px}
+.domain{overflow-wrap:anywhere;font-size:14px;margin-top:-8px}
+main>aside{font-size:14px;color:#615d77}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #8666ec;outline-offset:3px}
+dialog{width:min(510px,94vw);max-height:90vh;border:0;border-radius:20px;padding:26px;color:#231b41;box-shadow:0 30px 90px #14103940}
+dialog::backdrop{background:#16103588}
+dialog p{font-size:15px;color:#564f70}
+.sheetTitle{justify-content:space-between;margin-bottom:16px}
+.sheetTitle h2{margin:0}.sheetTitle button,.ordering button{padding:6px 10px;font-size:17px}
+.meter{display:flex;gap:6px}.meter i{height:5px;flex:1;background:#e9e7f5;border-radius:12px}.meter .lit{background:#6746cf}
+.sample{border-radius:14px;background:#f4f3fa;padding:18px;margin-bottom:16px}
+.sample>div{font-size:13px;font-weight:600}.sample span{color:#9482cd}
+.sample section{padding:26px 0 10px;justify-content:center;gap:18px}
+.sample.night{background:#251f40;color:#b6f5dc}
+.sample .target{outline:3px solid #754ae2;outline-offset:3px;background:#5f39ca;color:white}
+fieldset{border:0;padding:0;min-width:0;margin:0}
+.ordering{display:grid;gap:6px;max-height:38vh;overflow:auto;padding:5px;margin:0 0 12px}
+.ordering li{display:flex;align-items:center;gap:5px}.ordering span{flex:1;overflow-wrap:anywhere}
+fieldset div{font-size:14px;color:#5f5774;margin-bottom:15px}
+dialog .primary{margin-left:auto}
+@media(max-width:720px){.hero svg{display:none}.hero>p{max-width:none}.hero{padding:24px}article,dialog{padding:16px}.tools section:first-child>*{width:100%;flex:auto}.danger{margin-left:0}nav{gap:6px}.local{font-size:12px}.searchTools small:last-child{margin-left:0}}
 </style></head><body><div id="root"></div><script src="dashboard.js"></script></body></html>

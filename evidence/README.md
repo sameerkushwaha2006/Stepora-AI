@@ -54,3 +54,7 @@ Run `node tests/search.mjs` after npm ci. On 14 hand-written paraphrases deliber
 ## Multiple toolbar paths
 
 [Search CI](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52176036213) passed. Run `node tests/paths.mjs` for legacy records, parallel saves, malformed data, deduplication and origin isolation. The toolbar browser suite includes a file round trip and removal of one of two paths. Check [PR runs](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks) for status.
+
+## Dashboard tour and editing
+
+[Multiple-path verification](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52177013634) passed. The toolbar suite now checks a wrong choice, keyboard navigation, replay, cancellation, reorder, undo, save as copy, removal of that copy and a 360px dashboard overflow check. [Browser checks](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks).

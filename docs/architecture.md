@@ -85,3 +85,7 @@ Literal substring matches take precedence in the selected category. On a miss, t
 A validated origin plus ordered canonical labels identifies a path. Older single-path records remain readable in place. Saving the same sequence reuses its key. A recent pointer selects the default, while a matching session takes precedence when resuming. Open panels keep their current snapshot until reopened. Different pages with identical sequences on the same origin share an entry.
 
 Toolbar JSON transfer is opt-in and discloses the origin. Import accepts at most 8192 bytes, exactly version, origin and buttons, and 1–20 reviewed labels. Only canonical HTTPS origins or the practice origin pass. Review and save are separate. The extension never navigates to an imported origin. A valid label cannot establish that a website is safe. Use trusted sources only.
+
+## Guided introduction and editing
+
+The dashboard tour runs entirely inside a native modal dialog. Three practice buttons change component state. It neither opens a tab nor records clicks. Escape dismisses it. Toolbar edits use a bounded history of 50 snapshots and allow moving or dropping existing labels only. The last step cannot be removed. Saving calls the same validated path writer as recording, preserving the original and reusing existing sequences. Reordering steps cannot guarantee that a page will expose the next control. The learner should check the path before sharing it.

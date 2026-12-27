@@ -4,7 +4,9 @@
 
 Stepora is a prototype Chrome extension for people who keep asking “Where do I click next?” A creator demonstrates a task once. A learner follows the same steps on the live page, using their own information.
 
-**v0.8 · Multiple guides per site** — Save both practice workflows. Reopen the toolbar and select a saved path by its last button and sequence. To transfer one, choose My guides → Export toolbar JSON. The file shows the site origin and button names. Review these before sharing. On another device, use Import toolbar JSON and check every step before saving. Open the starting page yourself and launch Stepora. No local demo server is needed for a supported HTTPS site.
+**v0.9 · Try a guide** — Open My guides → Try a 3-step tour. Follow the outline to change the sample workspace theme. You can replay the tour without running a server. For a saved toolbar guide, choose Edit steps, reorder or remove a step and save a copy. Check that the shortened sequence still works on the original site. The editor cannot check the live page from the dashboard.
+
+**Multiple guides per site** — Save both practice workflows. Reopen the toolbar and select a saved path by its last button and sequence. To transfer one, choose My guides → Export toolbar JSON. The file shows the site origin and button names. Review these before sharing. On another device, use Import toolbar JSON and check every step before saving. Open the starting page yourself and launch Stepora. No local demo server is needed for a supported HTTPS site.
 
 **Offline smart search** — Record Settings → Appearance → Dark in the practice portal and save. In My guides, try “dark mode kaise lagaye” or “কালো থিম চাই”. Check the suggested step. Switch Smart search off to compare literal results. With a saved scholarship path, try “छात्रवृत्ति”. Search only retrieves saved paths and never starts one. No API key required.
 
