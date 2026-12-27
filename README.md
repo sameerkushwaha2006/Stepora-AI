@@ -4,7 +4,7 @@
 
 Stepora is a prototype Chrome extension for people who keep asking “Where do I click next?” A creator demonstrates a task once. A learner follows the same steps on the live page, using their own information.
 
-**v0.3 · Local prototype** — Record three to five steps on a practice scholarship form, share a small JSON file and follow the guide in English, Hindi or Bengali. Translated step instructions are written templates. Edit step order, keep multiple paths locally and optionally hear instructions with an installed local voice. Matching still uses rules. No remote AI or public hosting is involved.
+**v0.4 · Two recording modes** — Record three to five steps on a practice scholarship form, share a small JSON file and follow the guide in English, Hindi or Bengali. Translated step instructions are written templates. Edit step order, keep multiple paths locally and optionally hear instructions with an installed local voice. Matching still uses rules. No remote AI or public hosting is involved.
 
 ## Run the demo
 
@@ -22,7 +22,16 @@ npm run demo
 4. Choose **Reload demo**, change the layout to **Moved**, then **Start guide**. Repeat the steps. Try **Duplicate**, **Missing** and **Renamed** to see pause and confirmation behavior.
 5. Reload the demo to start again or delete the saved guide. The guide lives in extension storage on this Chrome profile. Stopping discards an unfinished recording. Reload the demo after stopping mid-form.
 
-The extension runs only on the local demo. Matching uses explicit roles and labels, with one known alias. There is no external API. Guide playback never fills the form.
+The scholarship walkthrough loads automatically on the local demo only. Matching uses explicit roles and labels, with one known alias. There is no external API. Guide playback never fills the form.
+
+## Guide another page
+
+1. Open http://127.0.0.1:4173/practice or a trusted HTTPS page with supported buttons.
+2. Click Stepora in the Chrome toolbar and choose **Open on this page**. The panel starts idle. Choose **Record buttons** to begin.
+3. In the practice page choose **Settings → Appearance → Dark**. Review the steps, undo any unwanted step and save locally.
+4. Reload, reopen Stepora, choose the Renamed layout and start the guide. Confirm Preferences only if it means Settings. Perform each action yourself.
+
+The extension uses activeTab and scripting for user-requested injection. No permanent access to all sites is requested. The recorder recognizes a [small vocabulary](src/controls.ts) of unique visible buttons and tabs. It skips links, form controls, editable regions and unfamiliar labels. Clicks still perform the page’s own actions. Use only trusted, non-sensitive pages. A guide stores the site origin and canonical labels in the current browser profile. One path per origin is supported in this mode. Reopen on the intended page after navigation. This mode has no JSON import, cross-page replay, iframe support or automatic clicking.
 
 ## One end-to-end check
 
@@ -37,7 +46,7 @@ The extension runs only on the local demo. Matching uses explicit roles and labe
 ## Checks
 
 - `npm test` builds the extension and runs the simulated DOM suite. The suite mocks Chrome storage, visibility and trusted events.
-- `npx playwright install chromium` and `npm run test:browser` run the extension in a fresh Chromium profile. Stop the demo server first to free port 4173.
+- `npx playwright install chromium` and `npm run test:browser` run the extension in a fresh Chromium profile. The second suite injects the recorder into the practice page using a disposable manifest. Toolbar activation is mocked in the local suite. Stop the demo server first to free port 4173.
 - After source changes, rebuild, reload the extension and refresh the demo page.
 
 ## First walkthrough

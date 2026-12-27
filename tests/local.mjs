@@ -85,7 +85,7 @@ await b.press('Confirm new label');
 await until(()=>current()?.textContent==='Review application');
 assert.equal(b.panel.querySelector('p').textContent,'Click “Review application” to check your details.');
 await b.select('#layout','Original');
-await until(()=>current()?.textContent==='Preview');
+await until(()=>current()?.textContent==='Preview' && b.panel.querySelector('p').textContent.includes('Click Preview'));
 assert.equal(b.panel.querySelector('p').textContent,'Click Preview to check the application.');
 await b.select('#layout','Renamed');
 await until(()=>b.panel.querySelector('button').textContent==='Confirm new label');
@@ -148,3 +148,22 @@ await e.press('Stop');
 assert.deepEqual(db['stepora.local.v1'],old);
 e.win.close();
 console.log('PASS legacy library, edit cancel, local-only speech selection, repeat and unsupported fallback');
+
+// Verify popup permission boundaries against a mocked active tab.
+for(const [url,allowed] of [
+  ['chrome://settings', false], ['file:///tmp/example',false],['http://example.test/',false],
+  ['https://example.test/start',true], ['http://127.0.0.1:4173/',false],
+  ['http://127.0.0.1:4173/practice',true]
+]){
+  const popup=new JSDOM(readFileSync('extension/popup.html','utf8'),{runScripts:'outside-only'}).window;
+  let calls=0;
+  popup.chrome={tabs:{query:async()=>[{id:17,url}]},scripting:{executeScript:async options=>{
+    assert.equal(options.target.tabId,17);assert.equal(options.files[0],'site.js');calls++;
+  }}};
+  popup.eval(readFileSync('dist/popup.js','utf8'));
+  popup.document.querySelector('button').click();
+  await tick();
+  assert.equal(calls,Number(allowed),url);
+  popup.close();
+}
+console.log('PASS popup activation boundaries');

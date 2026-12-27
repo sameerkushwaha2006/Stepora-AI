@@ -63,3 +63,7 @@ The example origin is a placeholder. Use a local fixture during development. All
 | Voice unavailable | Written instruction remains usable |
 
 Measure correct highlights, incorrect highlights and pauses separately on both layouts. Record actual counts before claiming improvements.
+
+## Toolbar recorder
+
+The popup checks the active tab and requests injection of a separate content script on the top-level document. HTTPS and the local practice page are supported. The recorder is idle until the user starts recording. It stores up to 20 canonical action names per guide, scoped to the origin. The allowlist and fixed alias groups live in src/controls.ts. The recorder never reads input values or stores selectors. Exact unique buttons take precedence. A related label needs confirmation. Missing or ambiguous matches pause playback. The panel follows DOM changes within the document. A full navigation ends the session.

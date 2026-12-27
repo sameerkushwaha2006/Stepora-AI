@@ -1,13 +1,29 @@
 {
   "manifest_version": 3,
-  "name": "Stepora AI • Local demo",
-  "version": "0.3.0",
-  "description": "Record and follow a scholarship walkthrough on the local Stepora demo.",
-  "permissions": ["storage"],
-  "content_scripts": [{
-    "matches": ["http://127.0.0.1/*"],
-    "include_globs": ["http://127.0.0.1:4173/*"],
-    "js": ["guide.js"],
-    "run_at": "document_idle"
-  }]
+  "name": "Stepora AI",
+  "version": "0.4.0",
+  "description": "Create local button guides on a page you choose or practice a scholarship walkthrough.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://127.0.0.1/*"
+      ],
+      "include_globs": [
+        "http://127.0.0.1:4173/*"
+      ],
+      "js": [
+        "guide.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Open Stepora AI"
+  }
 }

@@ -34,3 +34,7 @@ In v0.2 the recorder stores reviewed field identities in encounter order. The lo
 ## Local library, editor and narration
 
 Introduced copy-on-edit paths, review before deletion and opt-in speech. Local checks passed for the legacy guide key, local voice selection, text fallback and repeat using simulated voices. The browser test exercises editor and voice controls. Audio quality on physical devices remains unverified.
+
+## Toolbar button guide
+
+Added an opt-in recorder for a narrow set of controls. The second fixture changes the page without a reload and lets us move from Settings to Appearance to Dark. Local npm test passed, including mocked tab eligibility checks. The test runner uses a disposable manifest for the second Chromium suite. Actual Chrome toolbar clicks and arbitrary sites require separate verification. See PR #2 checks for run status.

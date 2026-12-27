@@ -1,3 +1,4 @@
+import { useLayoutEffect } from "react";
 import { library, storeGuide, removeGuide, type Entry } from './library';
 import { Editor } from './Editor';
 import { Voice } from './Voice';
@@ -100,7 +101,7 @@ function Panel({portal}: {portal: HTMLElement}) {
     }
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return;
     const visible = (el: HTMLElement) => !el.matches(':disabled') && el.getClientRects().length > 0 &&
       getComputedStyle(el).visibility !== 'hidden';
