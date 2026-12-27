@@ -57,6 +57,7 @@ try {
   await layout('Moved');
   await click('Start guide');
   await visible('Step 1 of 3');
+  await visible('0 of 3 steps completed');
   await page.locator('button[data-stepora-target]').press('Enter');
   await visible('Step 2 of 3');
   await page.locator('#district[data-stepora-target]').press('ArrowDown');

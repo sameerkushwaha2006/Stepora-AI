@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Stepora AI",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "options_page": "dashboard.html",
   "description": "Create local button guides on a page you choose or practice a scholarship walkthrough.",
   "permissions": [

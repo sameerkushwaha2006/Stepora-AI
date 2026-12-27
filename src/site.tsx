@@ -1,3 +1,4 @@
+import {ProgressMeter,recovery} from './ProgressMeter';
 import { session, type Progress } from './checkpoint';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -10,7 +11,7 @@ import {paths,savePath,deletePath,type Saved} from './paths';
 type Mode='resume'|'loading'|'idle'|'record'|'review'|'saving'|'play'|'done';
 const controls=()=>Array.from(document.querySelectorAll(selector));
 type Match=ReturnType<typeof resolveControl>;
-const empty:Match={label:undefined,count:0,target:null,renamed:false};
+const empty:Match={suggestion:undefined,label:undefined,count:0,target:null,renamed:false};
 
 function SitePanel({close}:{close:()=>void}){
   const [mode,modeTo]=useState<Mode>('loading');
@@ -23,6 +24,7 @@ function SitePanel({close}:{close:()=>void}){
   const [index,advance]=useState(0);
   const [match,update]=useState<Match>(empty);
   const [approved,approve]=useState<{node:Element,label:Label}|null>(null);
+  const [revision,rescan]=useState(0);
   const [notice,tell]=useState('');
   const [left,move]=useState(false);
   const [lang,setLang]=useState<Language>('en');
@@ -33,6 +35,21 @@ function SitePanel({close}:{close:()=>void}){
   const ready=playing && actual && (!match.renamed || (approved?.node===match.target && approved?.label===actual));
   const instruction=lang==='hi'?'“'+actual+'” दबाएँ।':lang==='bn'?'“'+actual+'” চাপুন।':'Choose “'+actual+'”.';
 
+  function focusTarget(){
+    const hit=resolveControl(expected,controls());
+    if(!ready || !(hit.target instanceof HTMLElement) || hit.target!==match.target || hit.label!==actual){
+      approve(null);update(hit);return;
+    }
+    hit.target.focus({preventScroll:true});
+    hit.target.scrollIntoView({block:'center'});
+    if(document.activeElement!==hit.target)tell('Use the highlighted control directly.');
+  }
+  function rewind(){
+    if(index===0)return;
+    const cursor=index-1;
+    advance(cursor);approve(null);update(empty);tell('');
+    checkpoint({mode:'play',buttons:guide,cursor,lang});
+  }
   function checkpoint(value?:Progress){
     void session(value?'write':'clear',value).catch(()=>tell('Session unavailable. Continue on this page only.'));
   }
@@ -99,7 +116,7 @@ function SitePanel({close}:{close:()=>void}){
     function scan(){
       const next=lookup();
       if(approved && (approved.node!==next.target || approved.label!==next.label))approve(null);
-      update(old=>old.label===next.label && old.target===next.target && old.count===next.count && old.renamed===next.renamed?old:next);
+      update(old=>old.suggestion===next.suggestion && old.label===next.label && old.target===next.target && old.count===next.count && old.renamed===next.renamed?old:next);
     }
     const observer=new MutationObserver(()=>{
       cancelAnimationFrame(frame);
@@ -137,11 +154,13 @@ function SitePanel({close}:{close:()=>void}){
       }
     }
     document.addEventListener('click',handle,true);
+    if(playing)window.addEventListener('resize',scan);
     return ()=>{
+      window.removeEventListener('resize',scan);
       observer.disconnect();cancelAnimationFrame(frame);
       document.removeEventListener('click',handle,true);
     };
-  },[mode,index,expected,approved,guide,draft,lang]);
+  },[mode,index,expected,approved,guide,draft,lang,revision]);
 
   useEffect(()=>{
     const el=match.target;
@@ -152,11 +171,14 @@ function SitePanel({close}:{close:()=>void}){
     return ()=>{el.style.outline=before; el.style.outlineOffset=offset;};
   },[match.target,ready]);
 
+  const hint=playing && !ready?recovery(lang,match.count,guide[index-1]):'';
   const path=resume?.buttons ?? (creating?draft:guide);
   return <aside className={left?'left':''} aria-label="Stepora button guide">
     <header><strong>✦ Stepora AI</strong><button onClick={()=>move(!left)}>Move</button>
     <button aria-label="Close Stepora" onClick={()=>{checkpoint();close();}}>×</button></header>
     <small>{location.host}</small>
+    {(playing || mode==='done' || resume?.mode==='play') &&
+      <ProgressMeter lang={resume?.lang??lang} total={path.length} count={mode==='done'?path.length:resume?.cursor??index}/>}
     <div aria-live="polite">
       {mode==='resume' && resume && <>
         <h2>{resume.mode==='record'?'Continue recording?':'Resume your guide?'}</h2>
@@ -175,7 +197,8 @@ function SitePanel({close}:{close:()=>void}){
           'Is “'+actual+'” the new label for “'+expected+'”?':
           match.count>1?'Multiple matches for “'+expected+'”. Waiting for one visible button.':
           'Waiting for “'+expected+'”. Return to the correct view.'}</p>
-        {actual && <small>{match.renamed?'Related label · check the meaning':'Exact label · one match'}</small>}</>}
+        {hint && <div className="help" lang={lang}>{hint}</div>}
+        {actual && <small>{match.suggestion?'Offline suggestion · '+match.suggestion:match.renamed?'Related label · check the meaning':'Exact label · one match'}</small>}</>}
       {mode==='done' && <h2>Guide complete</h2>}
       {mode==='saving' && <p>Saving…</p>}
       {mode==='loading' && <p>Loading…</p>}
@@ -200,10 +223,15 @@ function SitePanel({close}:{close:()=>void}){
     </>}
     {playing && <>
       {!ready && match.renamed && <button className="primary" onClick={()=>match.target && actual && identifyButton(match.target)===actual && approve({node:match.target,label:actual})}>Confirm new label</button>}
-      <select aria-label="Instructions" value={lang} onChange={e=>setLang(e.target.value as Language)}>
+      <div className="tools">
+        {ready?<button onClick={focusTarget}>Focus target</button>:
+          <button onClick={()=>{tell('');rescan(n=>n+1)}}>Retry match</button>}
+        {index>0 && <button title="Move the guide back one step without changing the page" onClick={rewind}>Previous step</button>}
+      </div>
+      <select aria-label="Instructions"  value={lang} onChange={e=>setLang(e.target.value as Language)}>
         <option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option>
       </select>
-      <Voice lang={lang} text={ready?instruction:''}/>
+      <Voice lang={lang} text={ready?instruction:hint}/>
       <button onClick={()=>transition('idle')}>Stop</button>
     </>}
     {mode==='done' && <button onClick={()=>transition('idle')}>Back to guide</button>}
@@ -229,6 +257,8 @@ function mount(){
     button,select{width:100%;padding:10px;border-radius:10px;color:#473773;background:#f3f0ff;
       font:600 13px system-ui;border:0;cursor:pointer;margin-top:6px}
     button.primary,li[aria-current]{background:#6037cd;color:white}
+    .help{background:#f2efff;color:#392676;padding:10px;border-radius:9px}
+    :focus-visible{outline:3px solid #6538d0;outline-offset:2px}
     button:disabled{opacity:.5;cursor:default}
     ol{display:flex;list-style:none;flex-wrap:wrap;gap:5px;padding:0;max-height:130px;overflow:auto}
     li{border-radius:8px;background:#f1f0fa;padding:5px 8px;font-size:12px}

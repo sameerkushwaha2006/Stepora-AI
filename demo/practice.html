@@ -23,7 +23,7 @@ h2{margin:0;font:30px Georgia}
 <div id="buttons"></div>
 <article><h2>A quiet afternoon</h2><p>Rain taps on the window as the last tram makes its way across the city.</p></article>
 </section>
-<label>Button layout <select id="layout"><option>Original</option><option>Renamed</option><option>Duplicate</option><option>Missing</option></select></label>
+<label>Button layout <select id="layout"><option>Original</option><option>Renamed</option><option>Duplicate</option><option>Missing</option><option>Night mode</option><option>Two alternatives</option></select></label>
 </main>
 <script>
 const area=document.querySelector('#buttons'), layout=document.querySelector('#layout');
@@ -35,14 +35,15 @@ function show(items){
   }
 }
 function choose(el){
-  document.querySelector('article').classList.toggle('dark',el.textContent==='Dark');
+  document.querySelector('article').classList.toggle('dark',['Dark','Night mode','Night theme'].includes(el.textContent));
   for(const b of area.children)b.setAttribute('aria-pressed',String(b===el));
 }
-const colors=()=>show([['Light',choose],['Dark',choose]]);
+const colors=()=>show([['Light',choose],...(layout.value==='Two alternatives'?['Night mode','Night theme']:
+  layout.value==='Night mode'?['Night mode']:['Dark']).map(label=>[label,choose])]);
 const settings=()=>show([['Appearance',colors],['Back',start]]);
 function start(){
   const item=['Settings',settings];
-  show(({Original:[item],Renamed:[['Preferences',settings]],Duplicate:[item,item],Missing:[]})[layout.value]);
+  show(({Original:[item],Renamed:[['Preferences',settings]],Duplicate:[item,item],Missing:[],'Night mode':[item],'Two alternatives':[item]})[layout.value]);
 }
 layout.onchange=start;start();
 </script>

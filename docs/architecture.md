@@ -89,3 +89,9 @@ Toolbar JSON transfer is opt-in and discloses the origin. Import accepts at most
 ## Guided introduction and editing
 
 The dashboard tour runs entirely inside a native modal dialog. Three practice buttons change component state. It neither opens a tab nor records clicks. Escape dismisses it. Toolbar edits use a bounded history of 50 snapshots and allow moving or dropping existing labels only. The last step cannot be removed. Saving calls the same validated path writer as recording, preserving the original and reusing existing sequences. Reordering steps cannot guarantee that a page will expose the next control. The learner should check the path before sharing it.
+
+## Guided recovery and progress
+
+The toolbar precomputes goals for reviewed labels using the existing multilingual nearest-neighbour model. Only Dark, Light, Grid and List are eligible. No arbitrary DOM text enters the model. Unique exact matches take precedence. A unique nonliteral suggestion requires confirmation and a tie pauses. This small classifier cannot establish what a website button actually does. Review the action before clicking. The learner can move focus to a fresh, confirmed target. No site action is triggered by Stepora.
+
+The meter reports completed actions, including after resuming a toolbar checkpoint. It does not store history or measure task success on the destination site. Previous step changes the cursor and checkpoint, never the page. The learner returns to the correct view manually. English, Hindi and Bengali recovery prompts use templates. Speech depends on a compatible local voice.

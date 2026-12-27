@@ -1,3 +1,4 @@
+import {ProgressMeter} from './ProgressMeter';
 import {readLink} from './share';
 import { useLayoutEffect } from "react";
 import { library, storeGuide, removeGuide, type Entry } from './library';
@@ -193,6 +194,7 @@ function Panel({portal}: {portal: HTMLElement}) {
       {recording && draft.length>0 && !paused && <div className="hint">Add Programme or Year in any order before Preview. District is required.</div>}
       {message && <p role="alert">{message}</p>}
     </div>
+    {(mode==='play'||mode==='done') && <ProgressMeter lang={lang} total={guide.length} count={mode==='done'?guide.length:index}/>}
     {mode==='idle' && !pending && entries.length>0 && <div className="library">
       <label htmlFor="saved">Saved guides · {entries.length}</label>
       <select id="saved" aria-label="Saved guides" value={entry.id} onChange={e=>select(e.target.value)}>

@@ -4,7 +4,9 @@
 
 Stepora is a prototype Chrome extension for people who keep asking “Where do I click next?” A creator demonstrates a task once. A learner follows the same steps on the live page, using their own information.
 
-**v0.9 · Try a guide** — Open My guides → Try a 3-step tour. Follow the outline to change the sample workspace theme. You can replay the tour without running a server. For a saved toolbar guide, choose Edit steps, reorder or remove a step and save a copy. Check that the shortened sequence still works on the original site. The editor cannot check the live page from the dashboard.
+**v1.0 · Guided recovery** — On /practice, record Settings → Appearance → Dark with the Original layout. Reload and choose Night mode before starting the saved guide. Check the offline suggestion, then confirm if appropriate. Focus target moves keyboard focus. Press Enter yourself. Two alternatives demonstrates a deliberate pause. Retry match rescans the page. Previous step moves the guide back without undoing a page action. The progress bar counts completed steps in the current run.
+
+**Try a guide** — Open My guides → Try a 3-step tour. Follow the outline to change the sample workspace theme. You can replay the tour without running a server. For a saved toolbar guide, choose Edit steps, reorder or remove a step and save a copy. Check that the shortened sequence still works on the original site. The editor cannot check the live page from the dashboard.
 
 **Multiple guides per site** — Save both practice workflows. Reopen the toolbar and select a saved path by its last button and sequence. To transfer one, choose My guides → Export toolbar JSON. The file shows the site origin and button names. Review these before sharing. On another device, use Import toolbar JSON and check every step before saving. Open the starting page yourself and launch Stepora. No local demo server is needed for a supported HTTPS site.
 
@@ -12,7 +14,7 @@ Stepora is a prototype Chrome extension for people who keep asking “Where do I
 
 **My guides** — Open the extension popup and choose My guides. Search saved steps, filter by guide type or remove a guide after confirmation. Share a scholarship path with another Stepora user who has the practice server running. Open the link in a new tab and review before saving. The link carries step names only. Toolbar guides stay local unless you export a file.
 
-**Resume across pages** — Record three to five steps on a practice scholarship form, share a small JSON file and follow the guide in English, Hindi or Bengali. Translated step instructions are written templates. Edit step order, keep multiple paths locally and optionally hear instructions with an installed local voice. Matching still uses rules. No remote AI or public hosting is involved.
+**Resume across pages** — Record three to five steps on a practice scholarship form, share a small JSON file and follow the guide in English, Hindi or Bengali. Translated step instructions are written templates. Edit step order, keep multiple paths locally and optionally hear instructions with an installed local voice. Scholarship matching uses rules. No remote AI or public hosting is involved.
 
 ## Run the demo
 

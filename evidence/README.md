@@ -58,3 +58,7 @@ Run `node tests/search.mjs` after npm ci. On 14 hand-written paraphrases deliber
 ## Dashboard tour and editing
 
 [Multiple-path verification](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52177013634) passed. The toolbar suite now checks a wrong choice, keyboard navigation, replay, cancellation, reorder, undo, save as copy, removal of that copy and a 360px dashboard overflow check. [Browser checks](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks).
+
+## Guided recovery
+
+[Tour and editor run](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52177719205) passed. Browser checks now include scholarship and toolbar progress, focus transfer, keyboard activation, two competing labels, Hindi hints, retry, rewind and a confirmed Night mode suggestion. [PR checks](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks).

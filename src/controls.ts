@@ -1,5 +1,8 @@
+import {infer} from './search';
 // A closed vocabulary prevents storing arbitrary page text, user names or form values.
 const names = [
+  'Night mode','Night theme','Day mode','Light theme','Tile view','List view','Show rows',
+  'डार्क मोड','लाइट मोड','কালো থিম','সাদা থিম','ग्रिड व्यू','গ্রিড ভিউ',
   'मदद','সাহায্য','अगला','পরবর্তী',
   'Menu','Settings','Preferences','Options','सेटिंग्स','সেটিংস','More','Home','Help','Help center',
   'Appearance','Theme','Display','थीम','থিম','Light','Dark','System','Language','English','Hindi','Bengali',
@@ -15,6 +18,12 @@ const groups: Label[][] = [
   ['Filters','Filter','Show filters'], ['Details','Show details','View details'],
   ['Next','अगला','পরবর্তী'], ['Back','Previous','पीछे','পিছনে'], ['Review','Preview','Review application'], ['Help','Help center','मदद','সাহায্য']
 ];
+// Only classify reviewed labels, never raw page text. Do this once per bundle.
+const intents=new Map<string,string>();
+for(const name of names){
+  const target=infer(name)?.target;
+  if(target && ['Dark','Light','Grid','List'].includes(target))intents.set(name,target);
+}
 export const selector = 'button,[role="button"],[role="tab"]';
 export function identifyButton(el: Element | null): Label | undefined {
   if (!(el instanceof HTMLElement) || !el.matches(selector) ||
@@ -30,13 +39,14 @@ export function identifyButton(el: Element | null): Label | undefined {
 export function resolveControl(name:Label, nodes:Element[]) {
   const similar = groups.find(g=>g.includes(name)) ?? [];
   const exact:Element[]=[], related:Element[]=[];
+  const intent=intents.get(name);
   for(const node of nodes){
     const label=identifyButton(node);
     if(label===name) exact.push(node);
-    else if(label && similar.includes(label)) related.push(node);
+    else if(label && (similar.includes(label) || (intent && intents.get(label)===intent))) related.push(node);
   }
   const pool=exact.length ? exact : related;
-  return {label:pool.length===1?identifyButton(pool[0]):undefined,count:pool.length,target:pool.length===1 ? pool[0] : null, renamed:!exact.length && pool.length===1};
+  return {suggestion:!exact.length && pool.length===1 ? intent : undefined,label:pool.length===1?identifyButton(pool[0]):undefined,count:pool.length,target:pool.length===1 ? pool[0] : null, renamed:!exact.length && pool.length===1};
 }
 export function unpack(data: unknown, origin:string):Label[] {
   if (!data || typeof data!=='object') return [];
