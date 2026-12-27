@@ -1,3 +1,4 @@
+import {readLink} from './share';
 import { useLayoutEffect } from "react";
 import { library, storeGuide, removeGuide, type Entry } from './library';
 import { Editor } from './Editor';
@@ -42,6 +43,11 @@ function Panel({portal}: {portal: HTMLElement}) {
     draft.includes('District') ? 'Preview' : 'District' : guide[index] ?? 'Apply';
 
   useEffect(() => {
+    if(location.hash.startsWith("#stepora=")){
+      const shared=readLink(location.hash);
+      if(shared)setPending(shared);else setMessage("Invalid guide link. Nothing was saved.");
+      history.replaceState(history.state,"",location.pathname+location.search);
+    }
     library().then(setEntries).catch(() => setMessage('Storage unavailable. Reload to retry.')).finally(()=>setMode('idle'));
     const observer = new MutationObserver(() => refresh(n => n + 1));
     observer.observe(portal, {subtree:true, childList:true, characterData:true, attributes:true,

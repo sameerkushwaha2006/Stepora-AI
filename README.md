@@ -4,7 +4,9 @@
 
 Stepora is a prototype Chrome extension for people who keep asking “Where do I click next?” A creator demonstrates a task once. A learner follows the same steps on the live page, using their own information.
 
-**v0.5 · Resume across pages** — Record three to five steps on a practice scholarship form, share a small JSON file and follow the guide in English, Hindi or Bengali. Translated step instructions are written templates. Edit step order, keep multiple paths locally and optionally hear instructions with an installed local voice. Matching still uses rules. No remote AI or public hosting is involved.
+**v0.6 · My guides** — Open the extension popup and choose My guides. Search saved steps, filter by guide type or remove a guide after confirmation. Share a scholarship path with another Stepora user who has the practice server running. Open the link in a new tab and review before saving. The link carries step names only. Toolbar guides stay on this device.
+
+**Resume across pages** — Record three to five steps on a practice scholarship form, share a small JSON file and follow the guide in English, Hindi or Bengali. Translated step instructions are written templates. Edit step order, keep multiple paths locally and optionally hear instructions with an installed local voice. Matching still uses rules. No remote AI or public hosting is involved.
 
 ## Run the demo
 

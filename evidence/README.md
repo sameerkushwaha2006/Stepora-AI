@@ -42,3 +42,7 @@ Added an opt-in recorder for a narrow set of controls. The second fixture change
 ## Same-tab checkpoints
 
 Added a two-page reading fixture, opt-in resume and a session worker. The local tests passed for message ordering, shape checks, origin changes, expiry, tab closure and explicit discard. The browser suite uses test-only injection to simulate reopening the panel on navigation. See the current PR checks for browser results.
+
+## Dashboard and controlled sharing
+
+[PR checks](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks) include tests for searching, removing and restoring a guide, rejecting malformed links, reviewing before saving, and asking again after the same button changes labels.

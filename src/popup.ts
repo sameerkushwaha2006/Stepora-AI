@@ -19,3 +19,4 @@ openButton.addEventListener('click',async()=>{
     statusLine.textContent='Chrome could not open Stepora here. Try a regular website in a fresh tab.';
   } finally {openButton.disabled=false;}
 });
+document.querySelector('#library')!.addEventListener('click',()=>void chrome.runtime.openOptionsPage());

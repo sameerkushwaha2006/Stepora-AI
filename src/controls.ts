@@ -1,18 +1,19 @@
 // A closed vocabulary prevents storing arbitrary page text, user names or form values.
 const names = [
-  'Menu','Settings','Preferences','Options','More','Home','Help','Help center',
-  'Appearance','Theme','Display','Light','Dark','System','Language','English','Hindi','Bengali',
+  'मदद','সাহায্য','अगला','পরবর্তী',
+  'Menu','Settings','Preferences','Options','सेटिंग्स','সেটিংস','More','Home','Help','Help center',
+  'Appearance','Theme','Display','थीम','থিম','Light','Dark','System','Language','English','Hindi','Bengali',
   'Filters','Filter','Sort','Sort by','List','Grid','Details','Show details','Hide details',
-  'Expand','Collapse','Next','Back','Previous','Preview','Review','Review application',
+  'Expand','Collapse','Next','Back','Previous','पीछे','পিছনে','Preview','Review','Review application',
   'Overview','Profile','Notifications','Accessibility','Account','Library','Search','Close',
   'Show more','Show less','View details','All','General','Advanced','Show filters'
 ] as const;
 export type Label = typeof names[number];
 const lookup = new Map(names.map(n=>[n.toLowerCase(), n]));
 const groups: Label[][] = [
-  ['Settings','Preferences','Options'], ['Appearance','Theme','Display'],
+  ['Settings','Preferences','Options','सेटिंग्स','সেটিংস'], ['Appearance','Theme','Display','थीम','থিম'],
   ['Filters','Filter','Show filters'], ['Details','Show details','View details'],
-  ['Back','Previous'], ['Review','Preview','Review application'], ['Help','Help center']
+  ['Next','अगला','পরবর্তী'], ['Back','Previous','पीछे','পিছনে'], ['Review','Preview','Review application'], ['Help','Help center','मदद','সাহায্য']
 ];
 export const selector = 'button,[role="button"],[role="tab"]';
 export function identifyButton(el: Element | null): Label | undefined {
@@ -35,7 +36,7 @@ export function resolveControl(name:Label, nodes:Element[]) {
     else if(label && similar.includes(label)) related.push(node);
   }
   const pool=exact.length ? exact : related;
-  return {count:pool.length,target:pool.length===1 ? pool[0] : null, renamed:!exact.length && pool.length===1};
+  return {label:pool.length===1?identifyButton(pool[0]):undefined,count:pool.length,target:pool.length===1 ? pool[0] : null, renamed:!exact.length && pool.length===1};
 }
 export function unpack(data: unknown, origin:string):Label[] {
   if (!data || typeof data!=='object') return [];

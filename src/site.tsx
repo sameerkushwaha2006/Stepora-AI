@@ -10,7 +10,7 @@ const storageKey='stepora.buttons.v1:'+site;
 type Mode='resume'|'loading'|'idle'|'record'|'review'|'saving'|'play'|'done';
 const controls=()=>Array.from(document.querySelectorAll(selector));
 type Match=ReturnType<typeof resolveControl>;
-const empty:Match={count:0,target:null,renamed:false};
+const empty:Match={label:undefined,count:0,target:null,renamed:false};
 
 function SitePanel({close}:{close:()=>void}){
   const [mode,modeTo]=useState<Mode>('loading');
@@ -19,7 +19,7 @@ function SitePanel({close}:{close:()=>void}){
   const [guide,setGuide]=useState<Label[]>([]);
   const [index,advance]=useState(0);
   const [match,update]=useState<Match>(empty);
-  const [approved,approve]=useState<Element|null>(null);
+  const [approved,approve]=useState<{node:Element,label:Label}|null>(null);
   const [notice,tell]=useState('');
   const [left,move]=useState(false);
   const [lang,setLang]=useState<Language>('en');
@@ -27,7 +27,7 @@ function SitePanel({close}:{close:()=>void}){
   const creating=mode==='record'||mode==='review';
   const expected=guide[index];
   const actual=identifyButton(match.target);
-  const ready=playing && actual && (!match.renamed || approved===match.target);
+  const ready=playing && actual && (!match.renamed || (approved?.node===match.target && approved?.label===actual));
   const instruction=lang==='hi'?'“'+actual+'” दबाएँ।':lang==='bn'?'“'+actual+'” চাপুন।':'Choose “'+actual+'”.';
 
   function checkpoint(value?:Progress){
@@ -89,7 +89,8 @@ function SitePanel({close}:{close:()=>void}){
     let frame=0;
     function scan(){
       const next=lookup();
-      update(old=>old.target===next.target && old.count===next.count && old.renamed===next.renamed?old:next);
+      if(approved && (approved.node!==next.target || approved.label!==next.label))approve(null);
+      update(old=>old.label===next.label && old.target===next.target && old.count===next.count && old.renamed===next.renamed?old:next);
     }
     const observer=new MutationObserver(()=>{
       cancelAnimationFrame(frame);
@@ -98,7 +99,7 @@ function SitePanel({close}:{close:()=>void}){
     if(playing){
       scan();
       observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,
-        attributeFilter:['class','style','disabled','hidden','aria-label','aria-disabled','aria-hidden','inert','role']});
+        attributeFilter:['type','form','contenteditable','class','style','disabled','hidden','aria-label','aria-disabled','aria-hidden','inert','role']});
     }
     function handle(e:MouseEvent){
       if(!e.isTrusted || !(e.target instanceof Element)) return;
@@ -115,7 +116,7 @@ function SitePanel({close}:{close:()=>void}){
         tell('');
       } else {
         const hit=lookup();
-        if(!name || !hit.target || el!==hit.target || (hit.renamed && approved!==el)){
+        if(!name || !hit.target || el!==hit.target || (hit.renamed && (approved?.node!==el || approved.label!==name))){
           tell('Step unchanged. Check the current button and return if needed.');
           return;
         }
@@ -164,7 +165,8 @@ function SitePanel({close}:{close:()=>void}){
         <p lang={ready?lang:'en'}>{ready?instruction:match.renamed && actual?
           'Is “'+actual+'” the new label for “'+expected+'”?':
           match.count>1?'Multiple matches for “'+expected+'”. Waiting for one visible button.':
-          'Waiting for “'+expected+'”. Return to the correct view.'}</p></>}
+          'Waiting for “'+expected+'”. Return to the correct view.'}</p>
+        {actual && <small>{match.renamed?'Related label · check the meaning':'Exact label · one match'}</small>}</>}
       {mode==='done' && <h2>Guide complete</h2>}
       {mode==='saving' && <p>Saving…</p>}
       {mode==='loading' && <p>Loading…</p>}
@@ -184,7 +186,7 @@ function SitePanel({close}:{close:()=>void}){
       <button onClick={()=>transition('idle')}>Discard</button>
     </>}
     {playing && <>
-      {!ready && match.renamed && <button className="primary" onClick={()=>approve(match.target)}>Confirm new label</button>}
+      {!ready && match.renamed && <button className="primary" onClick={()=>match.target && actual && identifyButton(match.target)===actual && approve({node:match.target,label:actual})}>Confirm new label</button>}
       <select aria-label="Instructions" value={lang} onChange={e=>setLang(e.target.value as Language)}>
         <option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option>
       </select>

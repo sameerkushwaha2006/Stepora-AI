@@ -60,6 +60,13 @@ try {
   await page.selectOption('#layout','Renamed');
   await click('Confirm new label');
   await visible('Choose “Preferences”.');
+  const changed=page.getByRole('button',{name:'Preferences',exact:true});
+  await changed.evaluate(el=>el.textContent='सेटिंग्स');
+  await visible('Is “सेटिंग्स” the new label for “Settings”?');
+  await click('Confirm new label');
+  await visible('Choose “सेटिंग्स”.');
+  await page.getByRole('button',{name:'सेटिंग्स'}).evaluate(el=>el.textContent='Preferences');
+  await click('Confirm new label');
   await click('Preferences');
   await visible('Choose “Appearance”.');
   await click('Appearance');
