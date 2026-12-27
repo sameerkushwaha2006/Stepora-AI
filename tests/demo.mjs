@@ -15,6 +15,23 @@ try {
   page.setDefaultTimeout(3500);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  await page.goto('http://127.0.0.1:4173/welcome?lang=hi');
+  assert.equal(await page.locator('#hint').getAttribute('lang'),'hi');
+  for(const width of [360,768,1280]){
+    await page.setViewportSize({width,height:800});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  }
+  await page.getByRole('button',{name:'Library',exact:true}).click();
+  await page.getByText(/आउटलाइन वाला/).waitFor();
+  await page.locator('#lang').selectOption('bn');
+  await page.locator('#buttons .target').press('Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await page.getByText(/হয়ে গেছে/).waitFor();
+  assert.equal(await page.locator('#work').getAttribute('class'),'workspace night');
+  await page.locator('#reset').click();
+  await page.getByText('Step 1 of 3',{exact:true}).waitFor();
+  console.log('PASS landing widths, language, wrong turn, keyboard and restart');
   await page.goto('http://127.0.0.1:4173/');
   const click = name => page.getByRole('button',{name,exact:true}).click();
   const visible = name => page.getByText(name,{exact:true}).waitFor();

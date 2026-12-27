@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Teach a browser task once. Try Stepora AI’s interactive walkthrough in English, Hindi or Bengali. No install required for this demo.">
+<title>Stepora AI — Teach once. Guide anyone.</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:26px}
+:root{--ink:#201b38;--violet:#6141d9;--muted:#665f79;--border:#e3e0eb}
+body{margin:0;color:var(--ink);background:#fcfbf8;font:16px/1.55 system-ui,-apple-system,sans-serif}
+a{text-decoration:none;color:inherit}button,select,input,.btn{font:inherit;color:inherit}
+button,.btn,select{cursor:pointer;border-radius:12px;border:1px solid var(--border);background:white;padding:11px 17px;font-weight:620;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:12px}
+button:hover,.btn:hover,select:hover{background:#f1edff}button:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:3px solid #9b5bee;outline-offset:4px}
+.primary{background:var(--violet);color:white;border-color:transparent;box-shadow:0 4px 10px #3a187521}
+.primary:hover{background:#4625b4}
+.wrap{max-width:1260px;padding:0 5%;margin:auto}
+nav,footer,.row,.brand,.bar,.actions,.pills{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav,footer,.row{justify-content:space-between}
+nav{padding:22px 0;border-bottom:1px solid var(--border);font-size:14px;font-weight:600}
+.brand{font-size:22px;letter-spacing:-1px;gap:10px;font-weight:760}
+.brand svg{width:36px}.links{display:flex;align-items:center;gap:30px}
+.links a:hover,footer a:hover{color:var(--violet)}
+.hero{display:grid;grid-template-columns: .97fr 1.1fr;gap:5%;align-items:center;padding:76px 0 90px}
+.eyebrow{display:flex;align-items:center;gap:9px;font-size:11px;font-weight:760;letter-spacing:1.7px;text-transform:uppercase;color:#6342c2}
+.eyebrow:before{content:"";width:8px;height:8px;background:#7858ed;border-radius:50%;box-shadow:0 0 0 4px #eee8ff;margin-left:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(48px,5.35vw,77px);letter-spacing:-.069em;line-height:1.035;margin:24px 0}
+em{font:italic 1.07em Georgia,serif;color:var(--violet);letter-spacing:-.065em}
+.copy>p{font-size:18px;line-height:1.65;color:var(--muted);max-width:440px}
+.actions{margin:30px 0 13px}.actions>*{padding:14px 21px;font-size:15px}
+small{color:var(--muted);font-size:13px}
+.stage{background-color:#e6dfff;background-image:radial-gradient(#ac96e25c 1px,transparent 1px);background-size:17px 17px;border-radius:30px;padding:25px;position:relative;min-width:0;box-shadow:inset 0 0 0 1px #dfd6fa}
+.stage:before{position:absolute;content:"";inset:0;pointer-events:none;background:linear-gradient(125deg,#faf7ff70,transparent 58%,#bfb3ff66);border-radius:inherit}
+.stage>*{position:relative}.stage>.row{margin-bottom:18px}
+.stage .eyebrow{color:#473184}.stage .eyebrow:before{background:#16775f;box-shadow:0 0 0 4px #c3eede}
+select{font-size:13px;padding:8px 12px}
+.browser{background:white;border-radius:18px;overflow:hidden;box-shadow:0 18px 40px #3616751a}
+.bar{height:42px;background:#f9f9fd;border-bottom:1px solid #ecebf4;gap:5px;padding:0 16px}
+.bar i{width:8px;height:8px;border-radius:50%;background:#cdc9db}
+.bar span{font-size:11px;color:#716a82;margin-left:11px}
+.workspace{display:flex;align-items:center;gap:18px;padding:26px 20px 30px;min-height:194px}
+.art{width:30%;max-width:130px;flex-shrink:0}
+h3{font-size:21px;line-height:1.2;letter-spacing:-.7px;margin:0 0 8px}
+.workspace small{display:block;margin-bottom:18px}
+.pills{gap:10px}.pills button{font-size:13px;padding:9px 12px}
+.target{outline:2px solid #7754ed;outline-offset:3px;position:relative;background:#f2eeff;color:#4e31b4}
+.target:after{content:"";position:absolute;width:20px;height:24px;right:-12px;bottom:-17px;background:#301f62;clip-path:polygon(0 0,100% 60%,58% 64%,40% 100%);pointer-events:none}
+.guide{margin-top:15px;background:#251e43;padding:19px 21px;border-radius:17px;color:white}
+.guide small{color:#d4c8fd;font-weight:600}.guide p{font-size:16px;margin:10px 0 14px;min-height:25px}
+.guide button{background:transparent;color:#efeaff;border:0;font-size:13px;padding:3px}
+.guide button:hover{text-decoration:underline}
+.track{display:flex;gap:6px}.track i{flex:1;background:#51496c;height:5px;border-radius:6px}.track .lit{background:#90ead6}
+.night{background:#252738;color:#fff}.night small{color:#d1cede}.night button{color:#37246a}
+#shareBox{padding-top:15px}#shareBox input{width:100%;padding:8px;border:1px solid #b5a6d9;border-radius:8px}
+[hidden]{display:none!important}
+.band{background:#f1effa;padding:68px 0}
+h2{font-size:clamp(32px,3.5vw,48px);letter-spacing:-.055em;line-height:1.1;margin:14px 0 32px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.grid section{background:#fff;border:1px solid var(--border);border-radius:20px;padding:27px}
+.grid b{display:inline-block;background:#e9e2ff;color:#5133b3;border-radius:12px;padding:8px 13px;margin-bottom:32px}
+.grid section:nth-child(2) b{background:#cef2e6;color:#186955}
+.grid section:nth-child(3) b{background:#ffedd1;color:#8a5006}
+.grid p,details p{font-size:15px;color:var(--muted);line-height:1.7}
+#install{padding:70px 0;max-width:800px;margin:auto}
+details{padding:18px 0;border-bottom:1px solid var(--border)}summary{cursor:pointer;font-weight:650}details p{margin-top:12px}details a{color:var(--violet);text-decoration:underline}
+code{overflow-wrap:anywhere}footer{border-top:1px solid var(--border);padding:25px 0 38px;font-size:14px}
+@media(max-width:960px){.hero{grid-template-columns:1fr;gap:36px;padding:50px 0}.hero>*{width:100%;max-width:620px;margin:auto}.copy>p{max-width:560px}.grid{grid-template-columns:1fr}.links a:not(.btn){display:none}.grid b{margin-bottom:18px}}
+@media(max-width:520px){.stage{padding:14px;border-radius:21px}.art{width:23%}.workspace{gap:12px;padding:18px 12px 25px}.actions{gap:8px}.actions>*{padding:12px;font-size:14px}.brand{font-size:19px}nav .btn{padding:9px 11px}h1{font-size:clamp(40px,11.8vw,56px)}.guide{padding:14px}.stage .eyebrow{font-size:10px}.pills button{padding:8px 9px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap" id="top">
+<nav><a class="brand" href="#top"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#6141d9"/><path d="M8 28h8v-8h8v-8h8" fill="none" stroke="white" stroke-width="4" stroke-linejoin="round"/><circle cx="31" cy="12" r="4" fill="#90ead6"/></svg>Stepora AI</a>
+<div class="links"><a href="#how">How it works</a><a href="#install">Setup</a><a class="btn" href="https://github.com/sameerkushwaha2006/Stepora-AI/tree/feat/local-walkthrough">GitHub ↗</a></div></nav>
+<main class="hero">
+<div class="copy"><div class="eyebrow">Chrome extension</div>
+<h1>Teach once.<br>Guide <em>anyone.</em></h1>
+<p>Show someone where to click, even when you’re not there. Turn a browser task into a guide they can follow in their own language.</p>
+<div class="actions"><a class="btn primary" id="start" href="#demo">Try the demo <span aria-hidden="true">→</span></a><a class="btn" href="#install">Get the extension</a></div>
+<small>No installation or sign-in needed for the demo.</small></div>
+<section class="stage" id="demo" aria-label="Interactive practice">
+<div class="row"><span class="eyebrow">Interactive demo</span><select aria-label="Guide language" id="lang"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option></select></div>
+<div class="browser"><div class="bar"><i></i><i></i><i></i><span>Reading room &nbsp; / &nbsp; Practice</span></div>
+<div class="workspace" id="work">
+<svg class="art" aria-hidden="true" viewBox="0 0 140 148"><rect x="9" y="7" width="122" height="134" rx="53" fill="#ece9ff"/><circle cx="91" cy="43" r="18" fill="#ffbb6b"/><g fill="#7758de"><path d="M41 20q0 13 11 13-11 0-11 13 0-13-11-13 11 0 11-13"/><path d="M112 65q0 9 8 9-8 0-8 9 0-9-8-9 8 0 8-9"/></g><path d="M13 68l57 20 57-20v48l-57 20-57-20z" fill="#422885"/><path d="M20 56q23-3 50 15 27-18 50-15v52q-23-3-50 15-27-18-50-15z" fill="#fff" stroke="#6b51c8" stroke-width="3"/><path d="M70 71v51" stroke="#6845d0" stroke-width="3"/><path d="M31 72l27 9m-27 3 27 9m-27 3 18 6" stroke="#b7abef" stroke-width="4" stroke-linecap="round"/><path d="M94 58v33l8-6 8 4V55z" fill="#36b899"/></svg>
+<div><h3 id="title">A quiet afternoon</h3><small id="subtitle">Try switching this reader to dark mode.</small><div class="pills" id="buttons"></div></div>
+</div></div>
+<div class="guide"><div class="row"><small id="counter"></small><button id="reset">↻ Restart</button></div><p id="hint" role="status"></p><div class="track" aria-hidden="true"><i></i><i></i><i></i></div></div>
+<div id="shareBox" hidden><button id="share">Copy demo link</button><p id="feedback" role="status"></p><input hidden id="url" readonly aria-label="Demo link"></div>
+<noscript>Enable JavaScript to try this guide.</noscript>
+</section></main></div>
+<div class="band" id="how"><div class="wrap"><div class="eyebrow">Inside the extension</div><h2>From a click to a walkthrough.</h2>
+<div class="grid">
+<section><b>01</b><h3>Record the steps</h3><p>Start recording on a trusted page. Stepora remembers supported button names and the site origin. Typed answers stay out of your guide.</p></section>
+<section><b>02</b><h3>Review and share</h3><p>Reorder steps, remove a wrong turn and export a copy. The person learning can review the steps before saving.</p></section>
+<section><b>03</b><h3>Follow the highlight</h3><p>Choose English, Hindi or Bengali. When a familiar button has a new name, Stepora asks you to check the match before continuing.</p></section>
+</div></div></div>
+<div class="wrap"><section id="install"><div class="eyebrow">Quick setup</div><h2>Try it in desktop Chrome.</h2>
+<details open><summary>How do I install the extension?</summary><p>Install Node.js 22 or 24. Download the <a href="https://github.com/sameerkushwaha2006/Stepora-AI/tree/feat/local-walkthrough">source from GitHub</a> using Code → Download ZIP. Extract it, open a terminal in the project folder and run <code>npm ci</code> followed by <code>npm run build</code>. In <code>chrome://extensions</code>, turn on Developer mode and use Load unpacked to select <code>dist</code>.</p></details>
+<details><summary>What works on other websites?</summary><p>Open Stepora from the toolbar on a trusted HTTPS page. The extension supports a limited set of navigation buttons and tabs. After navigation, reopen it on the same site. It never fills in or submits a form for you.</p></details>
+<details><summary>Can I record a practice guide?</summary><p>Run <code>npm run demo</code> and open <code>http://127.0.0.1:4173/</code>. Use sample data in the scholarship walkthrough. This web demo is a simulation. Recording requires the extension.</p></details>
+</section><footer><b>Stepora AI</b><small>Teach once. Guide anyone.</small><a href="#top">Back to top ↑</a></footer></div>
+<script>
+const el=id=>document.getElementById(id);
+const steps=[['Settings','Library'],['Appearance','Account'],['Dark','Light']];
+const copy={
+ en:['Choose Settings to open the reader controls.','Open Appearance to find the theme options.','Choose Dark to change the theme.','All done. You switched to dark mode.','Try the outlined button. '],
+ hi:['रीडर के विकल्प खोलने के लिए Settings दबाएँ।','थीम देखने के लिए Appearance दबाएँ।','डार्क मोड के लिए Dark दबाएँ।','हो गया! आपने डार्क मोड चालू किया।','आउटलाइन वाला बटन चुनें। '],
+ bn:['রিডারের অপশন দেখতে Settings চাপুন।','থিম দেখতে Appearance চাপুন।','ডার্ক মোডের জন্য Dark চাপুন।','হয়ে গেছে! আপনি ডার্ক মোড চালু করেছেন।','দাগ দেওয়া বোতামটি বেছে নিন। ']
+};
+const chosen=new URLSearchParams(location.search).get('lang');
+if(Object.hasOwn(copy,chosen))el('lang').value=chosen;
+let current=0;
+function hint(wrong=false){
+ const lang=el('lang').value;
+ el('hint').lang=lang;el('hint').textContent=(wrong?copy[lang][4]:'')+copy[lang][current];
+}
+function render(focus){
+ const done=current===3;
+ el('counter').textContent=done?'✓ Guide complete':'Step '+(current+1)+' of 3';
+ el('work').classList.toggle('night',done);
+ el('title').textContent=['A quiet afternoon','Reader settings','Choose a theme','A quiet afternoon'][current];
+ el('subtitle').textContent=['Try switching this reader to dark mode.','Personalize the reading room.','Pick a display mode.','The last tram rolls through the rain.'][current];
+ el('shareBox').hidden=!done;el('feedback').textContent='';el('url').hidden=true;
+ el('buttons').replaceChildren();
+ document.querySelectorAll('.track i').forEach((bar,i)=>bar.classList.toggle('lit',i<=current));
+ if(!done){
+   for(const label of (current===1?[...steps[current]].reverse():steps[current])){
+     const b=document.createElement('button');
+     b.textContent=label;
+     if(label===steps[current][0])b.className='target';
+     b.onclick=()=>{if(label!==steps[current][0])return hint(true);current++;render(true)};
+     el('buttons').append(b);
+   }
+ }
+ hint();
+ if(focus)(done?el('share'):document.querySelector('.target')).focus({preventScroll:true});
+}
+el('start').onclick=()=>{current=0;render(true)};
+el('reset').onclick=()=>{current=0;render(true)};
+el('lang').onchange=()=>{hint();el('url').hidden=true;el('feedback').textContent=''};
+el('share').onclick=async()=>{
+ const url=location.origin+location.pathname+'?lang='+el('lang').value+'#demo';
+ try{await navigator.clipboard.writeText(url);el('feedback').textContent='Demo link copied.'}
+ catch{el('url').value=url;el('url').hidden=false;el('url').select();el('feedback').textContent='Copy the selected demo link.'}
+};
+render(false);
+</script></body></html>

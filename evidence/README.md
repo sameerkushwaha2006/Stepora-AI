@@ -66,3 +66,7 @@ Run `node tests/search.mjs` after npm ci. On 14 hand-written paraphrases deliber
 ## Sharing tests
 
 [Guided recovery verification](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52178098994) passed. Run node tests/links.mjs for simulated time expiry, owner separation, malformed guides, open counts and revocation. Browser coverage opens the temporary link in a separate Chromium process without extensions. [PR checks](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks).
+
+## Public demo
+
+[Temporary reader verification](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52178771397) passed. [Landing page](https://stepora-ai-demo.vercel.app/) returned HTTP 200 via the deployment provider. tests/demo.mjs exercises the landing source through /welcome at 360, 768 and 1280 pixels and checks multilingual hints, wrong turns, keyboard completion and reset.

@@ -2,6 +2,10 @@
 
 **Teach once. Guide anyone.**
 
+[Try the interactive demo](https://stepora-ai-demo.vercel.app/) · [हिन्दी](https://stepora-ai-demo.vercel.app/?lang=hi#demo) · [বাংলা](https://stepora-ai-demo.vercel.app/?lang=bn#demo)
+
+The public page simulates a three-step walkthrough without installing anything. Try a wrong button, switch the instruction language and follow the outline. Recording and saved guides require the extension. Run npm run demo and visit http://127.0.0.1:4173/welcome for the same page locally.
+
 Stepora is a prototype Chrome extension for people who keep asking “Where do I click next?” A creator demonstrates a task once. A learner follows the same steps on the live page, using their own information.
 
 **v1.1 · Temporary reader** — Build the project, run npm run demo and choose My guides → Share link → Temporary link & QR on a scholarship card. Review the steps before creating a link. Open the reader without an extension on the same computer, switch languages and refresh the open count. Keep the creator tab open to revoke. Links last up to 30 minutes and disappear on restart. The offline phone QR contains plain step names. Copies of text cannot be revoked.
