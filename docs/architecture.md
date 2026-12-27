@@ -1,0 +1,51 @@
+# Design for the first working guide
+
+## Scope
+
+The first user is helping a family member navigate a scholarship form. The learner needs to know where to click while keeping their personal details private. Start with a controlled demo page and a local guide. Add sharing only after export privacy tests pass.
+
+## Proposed components
+
+| Component | Responsibility |
+| --- | --- |
+| Manifest V3 extension, React and TypeScript | Creator controls, progress and editable instructions |
+| Content script | Observe approved interactions and draw an accessible overlay on the demo page |
+| Service worker and IndexedDB | Persist sanitized steps, cursor and session state across interruptions |
+| Shared TypeScript matcher | Rank candidate elements and explain uncertain matches |
+| Later Node.js API and MongoDB | Store explicitly published guide versions and handle link revocation |
+
+## Example step
+
+```json
+{
+  "version": 1,
+  "origin": "https://demo.example",
+  "action": "click",
+  "target": { "role": "button", "label": "Preview", "section": "Application" },
+  "instruction": "Choose Preview to review your application."
+}
+```
+
+The example origin is a placeholder. Use a local fixture during development. Allow only known static labels in the first recorder. Dynamic text can contain personal data even when input values are excluded.
+
+## Playback decisions
+
+1. Validate the guide and check the page origin before reading page controls.
+2. Find visible, enabled candidates using role, accessible name and section. Ignore absolute coordinates.
+3. Highlight one unambiguous exact match. For a renamed control, show a suggested match for confirmation. With no reliable match, pause and offer retry or exit.
+4. Advance only after the expected user action. Re-evaluate after navigation. Remove overlays and listeners when stopped.
+5. AI may draft instructions or suggest candidates from sanitized descriptions. It cannot execute page actions.
+
+## Acceptance tests to implement
+
+| Fixture | Required outcome |
+| --- | --- |
+| Original layout | Apply → District → Preview completes with mouse and keyboard |
+| Reordered buttons and changed IDs | Correct Preview button highlighted |
+| Two identical Preview buttons in the same section | Pauses without guessing |
+| Renamed or removed button | Confirmation or recovery prompt |
+| Seeded email, OTP and upload | No seeded values or filenames in storage or export |
+| Different origin or malformed guide | Playback stops before any highlight |
+| Voice unavailable | Written instruction remains usable |
+
+Measure correct highlights, incorrect highlights and pauses separately on both layouts. Record actual counts before claiming improvements.
