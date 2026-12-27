@@ -103,6 +103,9 @@ function Panel({portal}: {portal: HTMLElement}) {
     };
   }, [mode, index, portal, revision, approved]);
 
+  const instruction = candidate && candidate === approved && steps[index] === 'Preview'
+    ? 'Click “Review application” to check your details.'
+    : prompts[index];
   const finished = mode === 'done' || mode === 'saved';
   return <aside aria-label="Stepora guide">
     <header><strong>✦ Stepora AI</strong><small>{mode === 'record' ? '● RECORDING' : 'LOCAL DEMO'}</small></header>
@@ -110,7 +113,7 @@ function Panel({portal}: {portal: HTMLElement}) {
       <h2>{active ? paused ? 'Guide paused' : 'Step '+(index+1)+' of 3' :
         finished ? mode === 'done' ? 'Guide complete' : 'Saved on this device' :
         mode === 'saving' ? 'Saving…' : 'Merit scholarship'}</h2>
-      <p>{active ? paused || prompts[index] : finished ? 'Reload to practice again. Nothing was submitted.' :
+      <p>{active ? paused || instruction : finished ? 'Reload to practice again. Nothing was submitted.' :
         'Practice Apply → District → Preview. Only step names are saved.'}</p>
       {message && <p>{message}</p>}
     </div>

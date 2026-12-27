@@ -68,6 +68,11 @@ for(const variant of ['Duplicate','Missing','Renamed']){
   assert.equal(b.panel.querySelector('h2').textContent,'Guide paused');
 }
 await b.press('Confirm new label');
+assert.equal(b.panel.querySelector('p').textContent,'Click “Review application” to check your details.');
+await b.select('#layout','Original');
+assert.equal(b.panel.querySelector('p').textContent,'Click Preview to check the application.');
+await b.select('#layout','Renamed');
+await b.press('Confirm new label');
 current().click();
 await tick();
 assert.equal(b.panel.querySelector('h2').textContent,'Guide complete');

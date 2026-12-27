@@ -52,6 +52,7 @@ try {
   await click('Confirm new label');
   await page.locator('button[data-stepora-target]').waitFor();
   await visible('Step 3 of 3');
+  await visible('Click “Review application” to check your details.');
   await click('Review application');
   await visible('Guide complete');
   await click('Reload demo');
