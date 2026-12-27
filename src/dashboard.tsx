@@ -42,6 +42,7 @@ function Guide({card}:{card:Card}){
       done={()=>{set('');say('Path saved. The original is still available.')}}/>}
     {link && action==='share' && <aside>Use the practice link with Stepora and the demo server. For a read-only guide without the extension, choose Temporary link &amp; QR.
       <input readOnly aria-label="Practice link" value={link} onFocus={e=>e.target.select()}/>
+      <a target="_blank" rel="noreferrer" href={'https://stepora-guides.vercel.app/share'+new URL(link).hash}>Review for cloud sharing ↗</a>
       <a className="primary" target="_blank" rel="noreferrer" href={origin+"/share"+new URL(link).hash}>Temporary link &amp; QR ↗</a>
       <button onClick={async()=>{try{await navigator.clipboard.writeText(link);say('Link copied.')}catch{say('Select the link above and copy it manually.')}}}>Copy link</button></aside>}
     {action==='delete' && <aside>Remove this guide from this device? <button onClick={erase}>Confirm removal</button> <button onClick={()=>set('')}>Cancel</button></aside>}

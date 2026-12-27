@@ -105,3 +105,9 @@ Optional single-instance staging mode uses STEPORA_PUBLIC_ORIGIN set to a canoni
 ## Public demo
 
 Only demo/landing.html is deployed as index.html on the Stepora demo project. It is a standalone practice simulation. No recording, extension data, sharing API or secrets are deployed. Copy demo link includes the language selection only. The public deployment is a snapshot, independent of later branch pushes.
+
+## Phase 7 cloud reader
+
+The separate Stepora Guides deployment uses cloud/api/guide.mjs with a private Vercel Blob store. Stage it with npm ci, npm run build and node cloud/stage.mjs from the root. Deploy cloud/ with public/ as the static directory and the API as a Node function. Connect private storage server-side. Never put the storage credential in dist or Git. The local server remains independent.
+
+The server accepts only the fixed scholarship vocabulary. It generates independent reader IDs and anonymous creator sessions, keeping a digest of the creator credential. Creator management is tied to a one-hour HttpOnly cookie. Reader IDs are carried in fragments. Read access expires after 30 minutes. Expired records are omitted on subsequent writes and the small shared storage object has a one-day TTL from its last write. Conditional writes retry conflicts. Read counts include reloads and cap at 500 per link. Six active links per session and 120 total limit prototype state. This is a demo with no user identity verification, distributed rate limiter or long-term analytics. Only public sample workflows belong here. The reader step finder uses the on-device index without posting the query.

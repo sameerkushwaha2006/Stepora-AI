@@ -8,7 +8,11 @@ The public page simulates a three-step walkthrough without installing anything. 
 
 Stepora is a prototype Chrome extension for people who keep asking “Where do I click next?” A creator demonstrates a task once. A learner follows the same steps on the live page, using their own information.
 
-**v1.1 · Temporary reader** — Build the project, run npm run demo and choose My guides → Share link → Temporary link & QR on a scholarship card. Review the steps before creating a link. Open the reader without an extension on the same computer, switch languages and refresh the open count. Keep the creator tab open to revoke. Links last up to 30 minutes and disappear on restart. The offline phone QR contains plain step names. Copies of text cannot be revoked.
+**v1.2 · [Cloud reader](https://stepora-guides.vercel.app/)** — Choose Try a sample guide → Create 30-minute link. Open the QR or link on another device. In Find a step, enter জেলা. Refresh opens on the creator page and try Revoke link. Reopen the cloud reader in the same browser to manage active links. The extension also offers My guides → Share link → Review for cloud sharing for saved scholarship paths. Creating a cloud link is optional. Toolbar JSON and private answers stay out of cloud storage.
+
+The creator session uses a one-hour browser cookie. No email account or cross-device login is included. Opens include reloads and stop counting at 500. A copied guide may outlive revocation. The reader matches a limited vocabulary locally and cannot answer general questions.
+
+**Local temporary reader** — Build the project, run npm run demo and choose My guides → Share link → Temporary link & QR on a scholarship card. Review the steps before creating a link. Open the reader without an extension on the same computer, switch languages and refresh the open count. Keep the creator tab open to revoke. Links last up to 30 minutes and disappear on restart. The offline phone QR contains plain step names. Copies of text cannot be revoked.
 
 **Guided recovery** — On /practice, record Settings → Appearance → Dark with the Original layout. Reload and choose Night mode before starting the saved guide. Check the offline suggestion, then confirm if appropriate. Focus target moves keyboard focus. Press Enter yourself. Two alternatives demonstrates a deliberate pause. Retry match rescans the page. Previous step moves the guide back without undoing a page action. The progress bar counts completed steps in the current run.
 

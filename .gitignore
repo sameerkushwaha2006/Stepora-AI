@@ -9,3 +9,5 @@ test-results/
 evidence/private/
 *.log
 .DS_Store
+
+cloud/public/

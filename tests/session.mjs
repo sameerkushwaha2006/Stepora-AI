@@ -50,3 +50,4 @@ console.log('PASS session order, validation, tab isolation, cross-origin rejecti
 await import('./search.mjs');
 await import('./paths.mjs');
 await import('./links.mjs');
+await import('./cloud.mjs');

@@ -70,3 +70,7 @@ Run `node tests/search.mjs` after npm ci. On 14 hand-written paraphrases deliber
 ## Public demo
 
 [Temporary reader verification](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52178771397) passed. [Landing page](https://stepora-ai-demo.vercel.app/) returned HTTP 200 via the deployment provider. tests/demo.mjs exercises the landing source through /welcome at 360, 768 and 1280 pixels and checks multilingual hints, wrong turns, keyboard completion and reset.
+
+## Cloud reader
+
+[Landing verification](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52179726423) passed. A live browser check at https://stepora-guides.vercel.app/ created a four-step sample, opened it in another tab, matched জেলা to step 3, observed one open and verified unavailability after revocation and reload. The live test used one browser. Separate simulated sessions, expiry, limits and concurrent access are covered by node tests/cloud.mjs. No private links or credentials are recorded here.

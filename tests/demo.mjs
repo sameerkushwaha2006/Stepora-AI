@@ -71,6 +71,10 @@ try {
     guest.setDefaultTimeout(6000);
     await guest.goto(url);
     await guest.getByText('Choose a district from the list.').waitFor();
+    await guest.getByLabel('Find a step').fill('জেলা');
+    await guest.getByText('Step 2',{exact:true}).waitFor();
+    await guest.getByLabel('Find a step').fill('unrelated');
+    await guest.getByText(/No clear match/).waitFor();
     await guest.getByLabel('Guide language').selectOption('bn');
     assert.equal(await guest.locator('ol[lang="bn"] li').count(),3);
     await creator.getByText('Refresh opens').click();
