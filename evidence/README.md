@@ -16,3 +16,11 @@ Use this public index for sanitized summaries. Keep raw screenshots, prompts, re
 - Private evidence reference and redaction review
 
 Day 1 model, reasoning effort and token usage were not recorded here. Do not infer them from another session.
+
+## Local walkthrough prototype
+
+Implemented the fixed three-step walkthrough and layout fixtures using React and TypeScript. The recording stores only canonical step names, version and origin. A deterministic alias requires confirmation. This baseline allows later comparison with semantic matching.
+
+- Verified locally with npm test, including TypeScript compilation, bundling and simulated DOM checks for playback, storage contents and layout changes.
+- Playwright Chromium startup failed in the development environment with a socket permission error. The simulated checks do not establish Chrome compatibility. Check the CI run separately.
+- No real applicant data, AI inference or remote sharing was used.

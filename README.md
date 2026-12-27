@@ -4,7 +4,31 @@
 
 Stepora is a planned Chrome extension for people who keep asking “Where do I click next?” A creator demonstrates a task once. A learner follows the same steps on the live page, using their own information.
 
-**Status — Day 1, design.** No installable extension yet. The first milestone is a local demonstration on a mock scholarship portal.
+**v0.1 · Local prototype** — Practice a fixed three-step guide on a mock scholarship portal. This build checks a predefined sequence and saves completion as a reusable guide. Adaptive AI, sharing and general-purpose recording are still planned.
+
+## Run the demo
+
+Use desktop Chrome and Node.js 22 or 24. From this directory run:
+
+```sh
+npm ci
+npm run build
+npm run demo
+```
+
+1. In Chrome, open `chrome://extensions`, turn on Developer mode and choose **Load unpacked**. Select the generated **dist** folder.
+2. Open http://127.0.0.1:4173/ using that exact address. Keep the terminal running.
+3. Choose **Record walkthrough**, **Apply**, a district and **Preview**. Use sample data. The name field is optional.
+4. Choose **Reload demo**, change the layout to **Moved**, then **Start guide**. Repeat the steps. Try **Duplicate**, **Missing** and **Renamed** to see pause and confirmation behavior.
+5. Reload the demo to start again or delete the saved guide. The guide lives in extension storage on this Chrome profile. Stopping discards an unfinished recording. Reload the demo after stopping mid-form.
+
+The extension runs only on the local demo. Matching uses explicit roles and labels, with one known alias. There is no external API. Guide playback never fills the form.
+
+## Checks
+
+- `npm test` builds the extension and runs the simulated DOM suite. The suite mocks Chrome storage, visibility and trusted events.
+- `npx playwright install chromium` and `npm run test:browser` run the extension in a fresh Chromium profile. Stop the demo server first to free port 4173.
+- After source changes, rebuild, reload the extension and refresh the demo page.
 
 ## First walkthrough
 

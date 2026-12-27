@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Merit scholarship · Stepora sandbox</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#183535;background:#f4f6f4;font:16px/1.55 system-ui,sans-serif}
+header,nav,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{padding:22px 5%;border-bottom:1px solid #d9e2df;background:white}
+header strong{font-size:20px;letter-spacing:-.6px}
+header span{margin-left:auto;color:#476561}
+.logo{background:#174e48;color:white;padding:6px 12px;border-radius:11px;font:bold 22px Georgia}
+main{max-width:750px;margin:5vh 395px 60px 6%}
+section{border:1px solid #d8e2dd;border-radius:22px;background:white;padding:clamp(22px,4vw,50px);box-shadow:0 8px 24px #18353506}
+small{font:bold 12px system-ui;letter-spacing:1.6px;color:#26705d}
+h1{font:normal clamp(32px,4vw,52px)/1.1 Georgia;margin:18px 0}
+p,nav{color:#536a68}
+button,select,input{font:inherit;border-radius:9px;padding:10px 15px;border:1px solid #bbcbc6;background:white;color:inherit}
+button,select{cursor:pointer}
+button{font-weight:600}
+button.primary{color:white;background:#17584f;border-color:#17584f}
+label{display:grid;gap:6px;flex:1;min-width:170px;font-size:14px;font-weight:600}
+.row{margin:24px 0}
+nav{font-size:14px;margin:20px 0}
+output{display:block;margin-top:20px;color:#20644f}
+@media(max-width:850px){main{margin:22px 5% 330px}}
+</style>
+<header><b class="logo">S</b><strong>Student grants</strong><span>Practice portal · No real submissions</span></header>
+<main>
+<nav>Demo layout
+<select aria-label="Demo layout" id="layout">
+<option>Original</option><option>Moved</option><option>Renamed</option><option>Duplicate</option><option>Missing</option>
+</select></nav>
+<section data-stepora-demo="v1">
+<small>UNDERGRADUATE PROGRAMME</small>
+<h1>Merit scholarship</h1>
+<p>Practice the application with sample data. Nothing is sent to a server.</p>
+<button class="primary" id="apply">Apply</button>
+<div id="form" hidden>
+<div class="row">
+<label>Sample name (optional)<input autocomplete="off" placeholder="Use fake data only"></label>
+<label>District<select id="district"><option value="">Choose district</option><option>Kolkata</option><option>Howrah</option></select></label>
+</div>
+<div id="actions" class="row"></div>
+<output aria-live="polite"></output>
+</div>
+</section>
+<p id="notice">Start the extension to follow a guide, or explore the form on your own.</p>
+</main>
+<script>
+const get = selector => document.querySelector(selector);
+get('#apply').onclick = () => { get('#form').hidden=false; get('#apply').hidden=true; };
+function redraw(){
+  const layout=get('#layout').value, group=get('#actions');
+  const reset=document.createElement('button');
+  reset.textContent='Start over';
+  reset.onclick=()=>location.reload();
+  group.replaceChildren(reset);
+  for(let i=0;i<(layout==='Missing'?0:layout==='Duplicate'?2:1);i++){
+    const preview=document.createElement('button');
+    preview.id=layout==='Original'?'preview':'next-'+i;
+    preview.className='primary';
+    preview.textContent=layout==='Renamed'?'Review application':'Preview';
+    preview.onclick=()=>get('output').textContent='Preview ready. District selected: '+(get('#district').value||'None')+'. No application submitted.';
+    if(layout==='Moved') group.prepend(preview);
+    else group.append(preview);
+  }
+}
+get('#layout').onchange=redraw;
+redraw();
+</script>
+</html>

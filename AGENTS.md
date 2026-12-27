@@ -13,6 +13,6 @@ Read README.md and docs/architecture.md before changing behavior. Keep changes s
 
 Use synthetic fixtures. For matching changes, cover a moved control, a renamed control, duplicate labels and a missing target. For recording changes, inspect both local storage and exported JSON for seeded private values.
 
-No build or test scripts exist at this stage. Once tooling lands, document actual commands in README.md. Run relevant checks and report results, failures and skipped checks separately. Review the diff for secrets before committing.
+Use the build, local test and browser commands in README.md. Run relevant checks and report results, failures and skipped checks separately. Review the diff for secrets before committing.
 
 Keep raw Codex transcripts private. Update the evidence index with verified work and links. Never estimate missing model, timing or usage data.
