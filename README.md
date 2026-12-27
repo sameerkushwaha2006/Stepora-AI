@@ -4,7 +4,9 @@
 
 Stepora is a prototype Chrome extension for people who keep asking “Where do I click next?” A creator demonstrates a task once. A learner follows the same steps on the live page, using their own information.
 
-**v1.0 · Guided recovery** — On /practice, record Settings → Appearance → Dark with the Original layout. Reload and choose Night mode before starting the saved guide. Check the offline suggestion, then confirm if appropriate. Focus target moves keyboard focus. Press Enter yourself. Two alternatives demonstrates a deliberate pause. Retry match rescans the page. Previous step moves the guide back without undoing a page action. The progress bar counts completed steps in the current run.
+**v1.1 · Temporary reader** — Build the project, run npm run demo and choose My guides → Share link → Temporary link & QR on a scholarship card. Review the steps before creating a link. Open the reader without an extension on the same computer, switch languages and refresh the open count. Keep the creator tab open to revoke. Links last up to 30 minutes and disappear on restart. The offline phone QR contains plain step names. Copies of text cannot be revoked.
+
+**Guided recovery** — On /practice, record Settings → Appearance → Dark with the Original layout. Reload and choose Night mode before starting the saved guide. Check the offline suggestion, then confirm if appropriate. Focus target moves keyboard focus. Press Enter yourself. Two alternatives demonstrates a deliberate pause. Retry match rescans the page. Previous step moves the guide back without undoing a page action. The progress bar counts completed steps in the current run.
 
 **Try a guide** — Open My guides → Try a 3-step tour. Follow the outline to change the sample workspace theme. You can replay the tour without running a server. For a saved toolbar guide, choose Edit steps, reorder or remove a step and save a copy. Check that the shortened sequence still works on the original site. The editor cannot check the live page from the dashboard.
 

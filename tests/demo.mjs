@@ -38,6 +38,33 @@ try {
   await dashboard.getByText('Share link').click();
   const link=await dashboard.getByLabel('Practice link').inputValue();
   assert.equal(link,'http://127.0.0.1:4173/#stepora=1.Apply.District.Preview');
+  const shareUrl=await dashboard.getByText(/Temporary link/).getAttribute('href');
+  const creator=await context.newPage();
+  creator.setDefaultTimeout(6000);
+  await creator.goto(shareUrl);
+  await creator.getByText('Show offline QR for a phone').click();
+  await creator.locator('canvas').waitFor();
+  assert.ok(await creator.locator('canvas').evaluate(el=>el.width>200));
+  await creator.getByText('Create 30-minute link').click();
+  const url=await creator.getByLabel('Temporary guide link').inputValue();
+  assert.match(url,/\/share#view=[a-f0-9]{48}$/);
+  const plain=await chromium.launch({channel:'chromium',headless:true});
+  try{
+    const guest=await plain.newPage();
+    guest.setDefaultTimeout(6000);
+    await guest.goto(url);
+    await guest.getByText('Choose a district from the list.').waitFor();
+    await guest.getByLabel('Guide language').selectOption('bn');
+    assert.equal(await guest.locator('ol[lang="bn"] li').count(),3);
+    await creator.getByText('Refresh opens').click();
+    await creator.getByText(/Opens 1/).waitFor();
+    await creator.getByText('Revoke link').click();
+    await creator.getByText(/Link revoked/).waitFor();
+    await guest.reload();
+    await guest.getByText(/This guide is unavailable/).waitFor();
+    assert.equal(await guest.locator('li').count(),0);
+  }finally{await plain.close();await creator.close()}
+  console.log('PASS QR rendering, extension-free reader, Bengali steps, count and revoked reload');
   await dashboard.getByText('Remove',{exact:true}).click();
   await dashboard.getByText('Confirm removal').click();
   await dashboard.getByText(/Record a walkthrough/).waitFor();

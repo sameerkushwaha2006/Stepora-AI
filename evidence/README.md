@@ -62,3 +62,7 @@ Run `node tests/search.mjs` after npm ci. On 14 hand-written paraphrases deliber
 ## Guided recovery
 
 [Tour and editor run](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52177719205) passed. Browser checks now include scholarship and toolbar progress, focus transfer, keyboard activation, two competing labels, Hindi hints, retry, rewind and a confirmed Night mode suggestion. [PR checks](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks).
+
+## Sharing tests
+
+[Guided recovery verification](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52178098994) passed. Run node tests/links.mjs for simulated time expiry, owner separation, malformed guides, open counts and revocation. Browser coverage opens the temporary link in a separate Chromium process without extensions. [PR checks](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks).

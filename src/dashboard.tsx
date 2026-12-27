@@ -40,8 +40,9 @@ function Guide({card}:{card:Card}){
       <button className="danger" onClick={()=>{set('delete');say('')}}>Remove</button></footer>
     {!link && action==='edit' && <PathEditor origin={card.title} steps={card.steps} close={()=>set('')}
       done={()=>{set('');say('Path saved. The original is still available.')}}/>}
-    {link && action==='share' && <aside>Only step names are included. The recipient needs Stepora and the local demo running.
+    {link && action==='share' && <aside>Use the practice link with Stepora and the demo server. For a read-only guide without the extension, choose Temporary link &amp; QR.
       <input readOnly aria-label="Practice link" value={link} onFocus={e=>e.target.select()}/>
+      <a className="primary" target="_blank" rel="noreferrer" href={origin+"/share"+new URL(link).hash}>Temporary link &amp; QR ↗</a>
       <button onClick={async()=>{try{await navigator.clipboard.writeText(link);say('Link copied.')}catch{say('Select the link above and copy it manually.')}}}>Copy link</button></aside>}
     {action==='delete' && <aside>Remove this guide from this device? <button onClick={erase}>Confirm removal</button> <button onClick={()=>set('')}>Cancel</button></aside>}
     <div role="status">{feedback}</div>
