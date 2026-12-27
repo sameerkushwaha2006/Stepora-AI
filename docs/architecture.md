@@ -22,6 +22,12 @@ The local extension reads and writes exactly three keys. It accepts only version
 {"version":1,"origin":"http://127.0.0.1:4173","steps":["Apply","Year","District","Preview"]}
 ```
 
+## Library and speech
+
+Each distinct sequence has its own storage key derived from the allowlisted steps. The previous single-guide key stays readable. Identical paths reuse an entry. A separate pointer selects the most recently saved path. The editor requires Apply, District and Preview and only allows changing the order of intermediate fields.
+
+Speech is off by default. It reads translated templates, never DOM text or answers. A local voice must match the instruction language. No matching voice means text only. Pausing, changing steps or leaving playback cancels active narration.
+
 ## Future step descriptor
 
 ```json

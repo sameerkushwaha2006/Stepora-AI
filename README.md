@@ -4,7 +4,7 @@
 
 Stepora is a prototype Chrome extension for people who keep asking “Where do I click next?” A creator demonstrates a task once. A learner follows the same steps on the live page, using their own information.
 
-**v0.2 · Local prototype** — Record three to five steps on a practice scholarship form, share a small JSON file and follow the guide in English, Hindi or Bengali. Translated step instructions are written templates. Matching still uses rules. No remote AI or public hosting is involved.
+**v0.3 · Local prototype** — Record three to five steps on a practice scholarship form, share a small JSON file and follow the guide in English, Hindi or Bengali. Translated step instructions are written templates. Edit step order, keep multiple paths locally and optionally hear instructions with an installed local voice. Matching still uses rules. No remote AI or public hosting is involved.
 
 ## Run the demo
 
@@ -26,11 +26,13 @@ The extension runs only on the local demo. Matching uses explicit roles and labe
 
 ## One end-to-end check
 
-- **Create.** On Original, record Apply → Year → Programme → District → Preview. Optional fields can be skipped or reordered. Changes to an answer do not add duplicate steps. Preview saves the current path over the previous guide.
-- **Transfer.** Reload and export JSON. Check the file contains only origin, version and step names. A second Chrome profile with the same extension and demo can import this file, review the steps and confirm replacement. There is one local guide per profile.
+- **Create.** On Original, record Apply → Year → Programme → District → Preview. Optional fields can be skipped or reordered. Changes to an answer do not add duplicate steps. Preview saves each distinct order as a separate guide. Repeated paths reuse their existing entry.
+- **Transfer.** Reload and export JSON. Check the file contains only origin, version and step names. A second Chrome profile with the same extension and demo can import this file, review the steps and confirm replacement. Each profile has a local library. Exports contain one path at a time.
 - **Learn.** Choose Hindi or Bengali, switch to Moved and start the guide. Use different answers. Check each instruction and highlight follows the recorded order. The control labels remain in English.
 - **Recover.** Before Preview, switch to Duplicate or Missing. Expect a pause. Switch to Renamed and confirm the alternative only if correct. The prompt must name Review application. Complete the guide.
-- **Clean up.** Reload and delete the local guide. The exported file remains on disk until deleted separately.
+- **Edit.** Reload, select a saved path and choose Edit steps. Move fields, add or remove optional steps and save a copy. Identical paths are deduplicated. Switch between saved guides to compare their order.
+- **Listen.** During playback, click Voice off to enable speech or Repeat to hear the current step. Only installed local voices matching the selected language are used. A written hint appears if none is available. Audio stops on pause or exit.
+- **Clean up.** Reload and confirm deletion of the selected guide. The exported file remains on disk until deleted separately.
 
 ## Checks
 

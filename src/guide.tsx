@@ -1,6 +1,10 @@
+import { library, storeGuide, removeGuide, type Entry } from './library';
+import { Editor } from './Editor';
+import { Voice } from './Voice';
+const empty: Step[] = [];
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { decode, encode, identify, key, origin, promptFor, type Language, type Step } from './steps';
+import { decode, encode, identify, origin, promptFor, type Language, type Step } from './steps';
 
 type Mode = 'loading' | 'idle' | 'record' | 'play' | 'saving' | 'saved' | 'done';
 
@@ -16,7 +20,12 @@ function download(steps: Step[]) {
 
 function Panel({portal}: {portal: HTMLElement}) {
   const [mode, setMode] = useState<Mode>('loading');
-  const [guide, setGuide] = useState<Step[]>([]);
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [selected, select] = useState('');
+  const entry = entries.find(item=>item.id===selected) ?? entries[0];
+  const guide = entry?.steps ?? empty;
+  const [editing, edit] = useState(false);
+  const [deleting, confirmDelete] = useState(false);
   const [draft, setDraft] = useState<Step[]>([]);
   const [pending, setPending] = useState<Step[] | null>(null);
   const [index, setIndex] = useState(0);
@@ -32,9 +41,7 @@ function Panel({portal}: {portal: HTMLElement}) {
     draft.includes('District') ? 'Preview' : 'District' : guide[index] ?? 'Apply';
 
   useEffect(() => {
-    chrome.storage.local.get(key).then(data => {
-      setGuide(decode(data[key]) ?? []);
-    }).catch(() => setMessage('Storage unavailable. Reload to retry.')).finally(()=>setMode('idle'));
+    library().then(setEntries).catch(() => setMessage('Storage unavailable. Reload to retry.')).finally(()=>setMode('idle'));
     const observer = new MutationObserver(() => refresh(n => n + 1));
     observer.observe(portal, {subtree:true, childList:true, characterData:true, attributes:true,
       attributeFilter:['hidden','disabled','class','style']});
@@ -43,6 +50,8 @@ function Panel({portal}: {portal: HTMLElement}) {
 
   function change(next: Mode) {
     setMode(next);
+    edit(false);
+    confirmDelete(false);
     setIndex(0);
     setDraft([]);
     setPending(null);
@@ -55,12 +64,25 @@ function Panel({portal}: {portal: HTMLElement}) {
   async function save(steps: Step[]) {
     change('saving');
     try {
-      await chrome.storage.local.set({[key]:encode(steps)});
-      setGuide(steps);
+      const updated = await storeGuide(steps);
+      setEntries(updated);
+      select(updated[0].id);
       change('saved');
     } catch {
       change('idle');
       setMessage('Save failed. Reload and try again.');
+    }
+  }
+
+  async function remove() {
+    change('loading');
+    try {
+      setEntries(await removeGuide(entry.id));
+      select('');
+    } catch {
+      setMessage('Could not refresh your library. Reload to retry.');
+    } finally {
+      setMode('idle');
     }
   }
 
@@ -148,16 +170,28 @@ function Panel({portal}: {portal: HTMLElement}) {
 
   return <aside aria-label="Stepora guide">
     <header><strong>✦ Stepora AI</strong><small>{recording ? '● RECORDING' : 'LOCAL DEMO'}</small></header>
+    {editing ? <Editor steps={guide} save={save} cancel={()=>edit(false)}/> : deleting ? <>
+      <h2>Delete this guide?</h2>
+      <p>{guide.join(' → ')}</p>
+      <button onClick={remove}>Confirm delete</button>
+      <button className="light" onClick={()=>confirmDelete(false)}>Keep guide</button>
+    </> : <>
     <div aria-live="polite">
       <h2>{title}</h2>
       <p lang={active && !paused ? lang : 'en'}>{active ? paused || instruction :
         finished ? 'Reload to practice again. Nothing was submitted.' :
-        pending ? 'Saving replaces your local guide.' :
+        pending ? 'Check the steps before saving. Identical paths share one entry.' :
         guide.length ? 'Ready to practice. Your answers stay out of the guide.' :
         'Record a path from Apply to Preview. Only step names are saved.'}</p>
       {recording && draft.length>0 && !paused && <div className="hint">Add Programme or Year in any order before Preview. District is required.</div>}
       {message && <p role="alert">{message}</p>}
     </div>
+    {mode==='idle' && !pending && entries.length>0 && <div className="library">
+      <label htmlFor="saved">Saved guides · {entries.length}</label>
+      <select id="saved" aria-label="Saved guides" value={entry.id} onChange={e=>select(e.target.value)}>
+        {entries.map(item=><option key={item.id} value={item.id}>{item.steps.slice(1,-1).join(' → ')}</option>)}
+      </select>
+    </div>}
     {path.length>0 && <ol>{path.map((step,i)=>
       <li key={step} aria-current={mode==='play' && i===index ? 'step' : undefined}>
         {recording || finished || (mode==='play' && i<index) ? '✓ ' : (i+1)+'. '}{step}
@@ -169,6 +203,7 @@ function Panel({portal}: {portal: HTMLElement}) {
     </label>}
     {active ? <>
       {paused && candidate && <button onClick={()=>approve(candidate)}>Confirm new label</button>}
+      <Voice text={paused ? '' : instruction} lang={lang}/>
       <button className="light" onClick={()=>change('idle')}>Stop</button>
     </> : finished ? <button onClick={()=>location.reload()}>Reload demo</button> :
       mode === 'idle' && (pending ? <>
@@ -186,9 +221,12 @@ function Panel({portal}: {portal: HTMLElement}) {
           }}/>
           {guide.length>0 && <button className="link" onClick={()=>download(guide)}>Export JSON</button>}
         </div>
-        {guide.length>0 && <button className="link" onClick={()=>chrome.storage.local.remove(key)
-          .then(()=>setGuide([])).catch(()=>setMessage('Could not remove guide.'))}>Delete local guide</button>}
+        {guide.length>0 && <div className="tools">
+          <button className="link" onClick={()=>edit(true)}>Edit steps</button>
+          <button className="link" onClick={()=>confirmDelete(true)}>Delete local guide</button>
+        </div>}
       </>)}
+    </>}
   </aside>;
 }
 
@@ -215,6 +253,15 @@ if (location.origin === origin && location.pathname === '/' && portal) {
     li,.hint{font-size:13px;color:#595276;background:#f5f3fb;padding:6px 9px;border-radius:8px}
     li[aria-current]{background:#6139ca;color:white}
     .link{padding:7px;font-size:13px}
+    .library label,.editor small{display:block;letter-spacing:1px;font-weight:700;color:#6046a3;font-size:11px;margin:16px 0 6px}
+    .library select{width:100%;font-size:14px;padding:10px}
+    .editor .row{display:flex;gap:5px;align-items:center;font-size:14px}
+    .editor strong{margin-right:auto}
+    .editor .row button{width:36px;padding:7px;font-size:17px}
+    button:disabled{opacity:.45;cursor:default}
+    button:hover:enabled{filter:brightness(.96)}
+    button:focus-visible,select:focus-visible{outline:3px solid #7042d2;outline-offset:2px}
+    button[aria-pressed=true]{background:#e0f6eb;color:#17584f}
     @media(max-width:850px){aside{top:auto;bottom:8px;right:50%;transform:translateX(50%);padding:14px;max-height:40vh;overflow:auto}}
   `;
   shadow.append(styles);

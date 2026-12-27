@@ -58,6 +58,7 @@ try {
   await visible('Guide complete');
   await click('Reload demo');
   await click('Delete local guide');
+  await click('Confirm delete');
   await page.getByText('Start guide',{exact:true}).waitFor({state:'detached'});
   await page.reload();
   await visible('Record walkthrough');
@@ -89,6 +90,9 @@ try {
   const data = JSON.parse(await readFile(file,'utf8'));
   assert.deepEqual(data,{origin:'http://127.0.0.1:4173',version:1,steps:['Apply','Year','Programme','District','Preview']});
   await click('Delete local guide');
+  await click('Confirm delete');
+  await page.getByText('Start guide',{exact:true}).waitFor({state:'detached'});
+  await visible('Record walkthrough');
   const upload = page.locator('aside input[type=file]');
   for(const bad of [{...data,origin:'https://example.org'}, {...data,steps:['Apply','Submit','Preview']},
     {...data,private:'SECRET'}, {...data,version:2}, {...data,steps:['Apply','District','District','Preview']}]){
@@ -114,6 +118,34 @@ try {
   await page.locator('#preview[data-stepora-target]').click();
   await visible('Guide complete');
   console.log('PASS custom order, redaction, import validation, Hindi and Bengali replay');
+  await click('Reload demo');
+  await click('Edit steps');
+  await click('Move District up');
+  await click('Remove Year');
+  await click('Save as copy');
+  await visible('Saved on this device');
+  await click('Reload demo');
+  const saved=page.getByLabel('Saved guides',{exact:true});
+  await visible('Saved guides · 2');
+  assert.equal(await saved.locator('option:checked').textContent(),'District → Programme');
+  await saved.selectOption({label:'Year → Programme → District'});
+  await click('Delete local guide');
+  await click('Keep guide');
+  await visible('Saved guides · 2');
+  await click('Delete local guide');
+  await click('Confirm delete');
+  await visible('Saved guides · 1');
+  await click('Start guide');
+  await visible('Step 1 of 4');
+  await click('Voice off');
+  await visible('Voice on');
+  await click('Repeat');
+  await click('Voice on');
+  await click('Apply');
+  for(const id of ['district','programme']) await page.locator('#'+id+'[data-stepora-target]').press('ArrowDown');
+  await page.locator('#preview[data-stepora-target]').click();
+  await visible('Guide complete');
+  console.log('PASS edit, library selection, cancel/delete, voice controls and edited playback');
   assert.deepEqual(errors,[]);
   console.log('PASS confirmed rename and deletion');
 } finally {

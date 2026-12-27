@@ -56,8 +56,10 @@ a.page.querySelector('input').value='PRIVATE_SAMPLE';
 await a.select('#district','Kolkata');
 await until(()=>a.page.querySelector('#preview[data-stepora-target]'));
 a.page.querySelector('#preview').click();
-await tick();
-assert.deepEqual(JSON.parse(JSON.stringify(db)),{'stepora.local.v1':{
+await until(()=>db['stepora.recent']);
+assert.deepEqual(JSON.parse(JSON.stringify(db)),{
+  'stepora.recent':'stepora.local.v1.Apply.District.Preview',
+  'stepora.local.v1.Apply.District.Preview':{
   origin:'http://127.0.0.1:4173',version:1,steps:['Apply','District','Preview']
 }});
 a.win.close();
@@ -95,6 +97,7 @@ assert.equal(b.panel.querySelector('h2').textContent,'Guide complete');
 b.win.close();
 const c=await mount();
 await c.press('Delete local guide');
+await c.press('Confirm delete');
 assert.deepEqual(db,{});
 c.win.close();
 console.log('PASS reloaded playback, moved, duplicate, missing, renamed, confirmation and deletion');
@@ -110,9 +113,38 @@ await d.select('#year','Second');
 await d.select('#district','Howrah');
 await until(()=>d.page.querySelector('#preview[data-stepora-target]'));
 d.page.querySelector('#preview').click();
-await until(()=>db['stepora.local.v1']);
-assert.deepEqual(JSON.parse(JSON.stringify(db)),{'stepora.local.v1':{
+await until(()=>db['stepora.recent']);
+assert.deepEqual(JSON.parse(JSON.stringify(db)),{
+  'stepora.recent':'stepora.local.v1.Apply.Year.Programme.District.Preview',
+  'stepora.local.v1.Apply.Year.Programme.District.Preview':{
   origin:'http://127.0.0.1:4173',version:1,steps:['Apply','Year','Programme','District','Preview']
 }});
 d.win.close();
 console.log('PASS optional steps, deduplication, sensitive input exclusion');
+const old = {origin:'http://127.0.0.1:4173',version:1,steps:['Apply','District','Preview']};
+db['stepora.local.v1']=old;
+const e=await mount();
+await until(()=>e.panel.querySelector('#saved')?.options.length===2);
+await e.press('Edit steps');
+await e.press('Cancel edit');
+await e.press('Start guide');
+await e.press('Voice off');
+await until(()=>e.panel.querySelector('[role=status]'));
+assert.match(e.panel.querySelector('[role=status]').textContent,/unavailable/);
+await e.press('Voice on');
+const spoken=[];
+const engine = new e.win.EventTarget();
+engine.getVoices=()=>[{localService:false,lang:'en-US'},{localService:true,lang:'en-IN'}];
+engine.cancel=()=>{};
+engine.speak=line=>spoken.push([line.voice.lang,line.text]);
+e.win.speechSynthesis=engine;
+e.win.SpeechSynthesisUtterance=class {constructor(text){this.text=text;}};
+await e.press('Voice off');
+await until(()=>spoken.length===1);
+assert.deepEqual(spoken[0],['en-IN','Click Apply to open the form.']);
+await e.press('Repeat');
+await until(()=>spoken.length===2);
+await e.press('Stop');
+assert.deepEqual(db['stepora.local.v1'],old);
+e.win.close();
+console.log('PASS legacy library, edit cancel, local-only speech selection, repeat and unsupported fallback');

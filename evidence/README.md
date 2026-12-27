@@ -30,3 +30,7 @@ Implemented the fixed three-step walkthrough and layout fixtures using React and
 The user reported completing the initial demo. A renamed control was highlighted correctly but the prompt still said Preview. The [browser regression run](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52172398457) verified the prompt fix.
 
 In v0.2 the recorder stores reviewed field identities in encounter order. The local suite checks optional fields, deduplication and the exact storage payload. A timing-sensitive pause assertion was changed to wait for the state transition. The browser suite also checks the exported file, malformed imports and translated prompts. See PR #2 checks for results. No model metrics are inferred.
+
+## Local library, editor and narration
+
+Introduced copy-on-edit paths, review before deletion and opt-in speech. Local checks passed for the legacy guide key, local voice selection, text fallback and repeat using simulated voices. The browser test exercises editor and voice controls. Audio quality on physical devices remains unverified.
