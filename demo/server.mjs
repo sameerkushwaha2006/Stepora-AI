@@ -16,7 +16,7 @@ export const server=createServer(async(req,res)=>{
   res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('X-Content-Type-Options','nosniff');
   if(req.headers.host!==new URL(base).host)return res.writeHead(400).end();
-  const file=routes.get(req.url);
+  const file=routes.get(req.url?.split('?')[0]);
   if(file && req.method==='GET'){
     if(file==='share.html')res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'");
     try{
