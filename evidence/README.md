@@ -94,3 +94,7 @@ Local build and npm test passed. The [browser suite](../tests/site.mjs) exercise
 ## Compatibility · v1.4.1
 
 A 320 × 568 viewport exposed a covered Settings button. Capping the compact toolbar height and letting Move switch edges fixed the local test. Chromium passed 36 page and viewport combinations with simulated extension storage. The loopback reader served 1,610 verified reads, with p95 of 396.2 ms at 100 concurrent clients in one run. This measures local requests, not production capacity. Public smoke results are reported separately in the Actions step logs.
+
+## Goal builder · v1.5.0
+
+Local tests passed for multilingual goals, selected spelling corrections, ambiguity, unsupported requests, origin isolation and saved prefixes. A Chromium walkthrough with simulated extension storage generated and replayed Settings → Appearance → Dark from a Hinglish prompt. The stored path omitted the query. The [installed-extension suite](../tests/site.mjs) covers discard, explicit save, playback and storage checks.

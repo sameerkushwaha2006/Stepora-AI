@@ -1,3 +1,4 @@
+import { GoalBuilder } from './GoalBuilder';
 import {ProgressMeter,recovery} from './ProgressMeter';
 import { session, type Progress } from './checkpoint';
 import { useEffect, useState } from 'react';
@@ -8,7 +9,7 @@ import type { Language } from './steps';
 
 const site=location.origin;
 import {paths,savePath,deletePath,type Saved} from './paths';
-type Mode='resume'|'loading'|'idle'|'record'|'review'|'saving'|'play'|'done';
+type Mode='plan'|'resume'|'loading'|'idle'|'record'|'review'|'saving'|'play'|'done';
 import {pageControls, clickedControl} from './componentControls';
 type Match=ReturnType<typeof resolveControl>;
 const empty:Match={suggestion:undefined,label:undefined,count:0,target:null,renamed:false};
@@ -26,6 +27,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   const [match,update]=useState<Match>(empty);
   const [approved,approve]=useState<{node:Element,label:Label}|null>(null);
   const [revision,rescan]=useState(0);
+  const [generated,markGenerated]=useState(false);
   const [notice,tell]=useState('');
   const [left,move]=useState(false);
   const [lang,setLang]=useState<Language>('en');
@@ -56,6 +58,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   }
   function transition(next: Mode){
     if(next==='idle' || next==='done' || next==='record' || next==='play') checkpoint();
+    if(next!=='review' && next!=='saving')markGenerated(false);
     recover(null);
     modeTo(next); tell(''); approve(null); update(empty); advance(0);
     if(next!=='review' && next!=='saving') record([]);
@@ -201,21 +204,24 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       {mode==='loading' && <p>Loading…</p>}
       {notice && <p role="status">{notice}</p>}
     </div>
+    {mode==='plan' && <GoalBuilder items={items} controls={controls} cancel={()=>transition('idle')}
+      choose={steps=>{record(steps);markGenerated(true);transition('review')}}/>}
     {mode==='idle' && items.length>1 && <label>Saved paths · {items.length}
       <select value={current.id} aria-label="Saved paths" onChange={e=>{select(e.target.value);tell('')}}>
         {items.map((p,i)=><option key={p.id} value={p.id}>{i+1}. {p.buttons.at(-1)} · {p.buttons.join(' → ')}</option>)}
       </select></label>}
-    {path.length>0 && <ol>{path.map((name,i)=><li key={i} aria-current={playing && i===index?'step':undefined}>{i+1}. {name}</li>)}</ol>}
+    {mode!=='plan' && path.length>0 && <ol>{path.map((name,i)=><li key={i} aria-current={playing && i===index?'step':undefined}>{i+1}. {name}</li>)}</ol>}
     {mode==='idle' && <>
       {guide.length>0 && <button className="primary" onClick={()=>transition('play')}>Start guide</button>}
+      <button onClick={()=>transition('plan')}>Build from a goal</button>
       <button className={guide.length?'':'primary'} onClick={()=>transition('record')}>Record buttons</button>
       {guide.length>0 && <button onClick={()=>{if(confirm('Delete only the selected guide?')) void persist(true);}}>Delete guide</button>}
     </>}
     {creating && <>
       {mode==='record'?<button className="primary" disabled={!draft.length} onClick={()=>transition('review')}>Review steps</button>:
         <button className="primary" disabled={!draft.length} onClick={()=>void persist()}>Save guide</button>}
-      <button disabled={!draft.length} onClick={()=>replaceDraft(draft.slice(0,-1))}>Undo last</button>
-      {mode==='review' && <button onClick={()=>modeTo('record')}>Resume recording</button>}
+      {!generated && <button disabled={!draft.length} onClick={()=>replaceDraft(draft.slice(0,-1))}>Undo last</button>}
+      {mode==='review' && !generated && <button onClick={()=>modeTo('record')}>Resume recording</button>}
       <button onClick={()=>transition('idle')}>Discard</button>
     </>}
     {playing && <>
@@ -259,6 +265,12 @@ function mount(){
     h2{font-size:21px;margin:14px 0 4px} p{margin:6px 0 12px;color:#57516e}
     button,select{width:100%;padding:10px;border-radius:10px;color:#473773;background:#f3f0ff;
       font:600 13px system-ui;border:0;cursor:pointer;margin-top:6px}
+    .builder input{font:inherit;box-sizing:border-box;width:100%;padding:11px;border:1px solid #c5b8eb;border-radius:10px;background:white;color:#231e37}
+    .examples{display:flex;gap:5px;flex-wrap:wrap;margin:3px 0 6px}
+    .examples button{width:auto;padding:6px 9px;font-size:12px}
+    .builder .help{margin-top:10px;overflow-wrap:anywhere}
+    .builder .help small{margin:0 0 4px;color:#57457e}
+    .builder .help button{background:white}
     button.primary,li[aria-current]{background:#6037cd;color:white}
     .help{background:#f2efff;color:#392676;padding:10px;border-radius:9px}
     :focus-visible{outline:3px solid #6538d0;outline-offset:2px}

@@ -115,3 +115,7 @@ The server accepts only the fixed scholarship vocabulary. It generates independe
 ## Web components
 
 The toolbar discovers open shadow roots recursively during scans and checks clicks through the composed event path. Each playback scan refreshes observers for the current roots. A reference ID resolves in its own tree. An excluded host ancestor blocks its descendants, and Stepora ignores its own panel. Closed roots, slotted controls and frames are outside scope. A root attached later to an existing host without a visible DOM change may need Retry match. Full scans cost more on large documents.
+
+## Goal builder
+
+A small multilingual dictionary normalizes spelling variants before local TF-IDF ranking. Explicit conflicts, common negative terms and weak matches produce no suggestions. This heuristic can miss complex wording. Only eight navigation goals and reviewed language buttons are eligible. Paths come from visible controls, same-origin saved prefixes or known practice layouts. The planner never joins unrelated paths. It offers up to four deduplicated options, shortest first. The first control must resolve uniquely at suggestion time. Later steps are checked during replay, including confirmation of aliases. Review and save are separate. The goal input is part of an in-page panel and is visible to host scripts. Only validated guide descriptors go into extension storage.
