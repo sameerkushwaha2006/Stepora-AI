@@ -182,3 +182,9 @@ When the guide overlaps a highlighted form field, Stepora moves the panel to the
 Open **Guide form fields**. Choose a language and use Tab and Enter to select a form. On **Focus field**, use Left and Right to move between steps. Right on the last step opens review. Enter focuses the highlighted field. Use Ctrl + Shift + Space in that field to return to the guide. When revisiting an issue, Right on **Focus field** returns to review. Stop guidance returns focus to **Guide form fields**.
 
 Arrow keys inside website inputs keep their normal editing behavior. The return shortcut is attached only to the current control. Some operating systems and input methods reserve shortcuts. Tab navigation remains available.
+
+## Pause guidance in 1.14
+
+Choose **Pause guidance** during a step or correction. Esc also works while **Focus field** has keyboard focus. Stepora removes the highlight and the field shortcut. You can switch language or keep using the form. Audio stops when paused and can be turned back on after resuming.
+
+**Resume guidance** checks the form before returning to your step. If supported fields changed, review the updated list. A form with detected sensitive controls is excluded. Progress stays in this open guide only. Stop, close or reload to discard it.

@@ -138,3 +138,7 @@ The [placement test](../tests/placement.mjs) reproduced a covered bottom field a
 ### 1.13 keyboard controls
 
 [Keyboard tests](../tests/keyboard.mjs) passed locally in Chromium with simulated extension APIs. They exercised form choice, normal text editing, scoped arrow navigation, returning from a field, revisiting a missing answer, a changed form, exit focus and shortcut cleanup. The test used a synthetic field. Keyboard layouts and physical assistive devices were not exhaustively tested.
+
+### 1.14 manual pause
+
+[Local Chromium tests](../tests/pause.mjs) using simulated extension APIs verified highlight removal, inactive field shortcut, unchanged sample text, Hindi and Bengali controls, required-only progress, returning to review and exclusion of a form after a password input appeared. This test did not measure audio output.
