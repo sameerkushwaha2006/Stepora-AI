@@ -40,6 +40,13 @@ openButton.addEventListener('click',async()=>{
       return;
     }
     await chrome.scripting.executeScript({target:{tabId:tab.id},files:['site.js']});
+    if(document.querySelector<HTMLInputElement>('#follow')?.checked){
+      const reply=await chrome.runtime.sendMessage({channel:'stepora-follow',action:'enable',tab:tab.id,origin:url.origin});
+      if(!reply?.ok){
+        statusLine.textContent='Panel open. Could not enable keep-open; reopen after navigation.';
+        return;
+      }
+    }
     window.close();
   } catch {
     statusLine.textContent='Chrome could not open Stepora here. Try a regular website in a fresh tab.';
