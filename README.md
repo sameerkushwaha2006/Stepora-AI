@@ -166,3 +166,9 @@ Choose **Guide form fields** on /forms. Under Workshop, **Required fields only �
 Finish the workshop guide with a blank topic. Choose **Missing · Workshop** to return directly to that field. Pick a sample topic and choose **Back to review**. The list updates on edits and resets. Use **Check again** if the site changes a selection silently.
 
 The review uses the browser's missing-value signal for supported native required controls. **Check manually** means the browser cannot reliably check that field, including fields marked only with aria-required. The review cannot verify accuracy, custom requirements or eligibility. It never submits the form.
+
+## Review length and format in 1.11
+
+On /forms, start the job search guide with **Required fields only**. Type X in Job title and finish. Choose **Too short · Job title** to see the minimum length. Replace X with Developer and choose **Back to review**.
+
+The full guide also checks supported optional controls. The review reads browser validity flags for length and format errors. A custom error or aria-invalid="true" can show **Flagged by site**. Stepora does not read answers, copy validation messages or trigger submission. Check the original site for details. **Check again** refreshes changes made without an input event. A clear list cannot establish that the server will accept an answer.

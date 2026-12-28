@@ -96,6 +96,30 @@ function scan(){
   return Array.from(document.forms,form=>({form,steps:fields(form)})).filter(x=>x.steps.length>0);
 }
 type Choice=ReturnType<typeof scan>[number];
+const issueNames={
+  missing:['Missing','खाली','খালি'],
+  manual:['Check manually','खुद जाँचें','নিজে যাচাই করুন'],
+  format:['Check format','फ़ॉर्मैट जाँचें','বিন্যাস দেখুন'],
+  short:['Too short','बहुत छोटा','খুব ছোট'],
+  long:['Too long','बहुत लंबा','খুব বড়'],
+  flagged:['Flagged by site','वेबसाइट ने त्रुटि बताई','সাইটে ত্রুটি দেখাচ্ছে']
+} as const;
+type Issue={at:number;kind:keyof typeof issueNames};
+
+// Only inspect browser flags. Never read answers or website error messages.
+function reason({node,required}:Field):Issue['kind']|undefined{
+  if(node.willValidate){
+    const flags=node.validity;
+    if(flags.valueMissing)return 'missing';
+    if(flags.tooShort)return 'short';
+    if(flags.tooLong)return 'long';
+    if(flags.patternMismatch||flags.typeMismatch||flags.badInput)return 'format';
+    if(flags.customError)return 'flagged';
+  }
+  if(node.getAttribute('aria-invalid')?.toLowerCase()==='true')return 'flagged';
+  if(required&&(!node.required||!node.willValidate))return 'manual';
+}
+
 function route(target:Choice,requiredOnly:boolean){
   return requiredOnly?target.steps.filter(step=>step.required):target.steps;
 }
@@ -117,7 +141,7 @@ export function FormCoach({exit}:{exit:()=>void}){
   const [resume,setResume]=useState<{target:Choice;at:number}|null>(null);
   const [requiredOnly,filterRequired]=useState(false);
   const [reviewing,review]=useState(false);
-  const [issues,setIssues]=useState<{at:number;manual:boolean}[]|null>(null);
+  const [issues,setIssues]=useState<Issue[]|null>(null);
   const stepsInGuide=choice?route(choice,requiredOnly):[];
   const current=stepsInGuide[index];
   const text=current?prompts[current.key][{en:0,hi:1,bn:2}[lang]]:'';
@@ -139,18 +163,16 @@ export function FormCoach({exit}:{exit:()=>void}){
     review(false);setIssues(null);
     filterRequired(only);setResume(null);warn(false);move(at);choose(target);
   }
-  // Read only native status flags. checkValidity() would fire invalid events.
-  function missing(){
-    return stepsInGuide.flatMap(({node,required},at)=>{
-      if(!required)return [];
-      const manual=!node.required||!node.willValidate;
-      return manual||node.validity.valueMissing?[{at,manual}]:[];
+  function collectIssues():Issue[]{
+    return stepsInGuide.flatMap((field,at)=>{
+      const kind=reason(field);
+      return kind?[{at,kind}]:[];
     });
   }
   function revisit(at:number){
     if(!choice||!unchanged(choice)){reset(true);return}
-    const fresh=missing();
-    if(!fresh.some(item=>item.at===at)){setIssues(fresh);return}
+    const fresh=collectIssues();
+    if(!fresh.some(item=>item.at===at&&issues?.some(old=>old.at===at&&old.kind===item.kind))){setIssues(fresh);return}
     review(true);move(at);
     stepsInGuide[at].node.focus();
   }
@@ -158,14 +180,14 @@ export function FormCoach({exit}:{exit:()=>void}){
     if(!choice||current)return;
     const refresh=()=>{
       if(!unchanged(choice)){reset(true);return}
-      setIssues(missing());
+      setIssues(collectIssues());
     };
     refresh();
     let frame=0;
     const schedule=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;refresh()})};
     const observer=new MutationObserver(schedule);
     observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,
-      attributeFilter:['required','aria-required','aria-label','aria-labelledby','aria-hidden','aria-disabled','hidden','class','style','disabled','readonly','type','autocomplete','form','id','for','inert','contenteditable','selected']});
+      attributeFilter:['required','aria-required','aria-label','aria-labelledby','aria-hidden','aria-disabled','hidden','class','style','disabled','readonly','type','autocomplete','form','id','for','inert','contenteditable','selected','aria-invalid','pattern','minlength','maxlength','multiple']});
     const events=['input','change','reset'];
     const onEdit=(event:Event)=>{
       if(event.target===choice.form||choice.steps.some(step=>event.target===step.node))schedule();
@@ -208,6 +230,7 @@ export function FormCoach({exit}:{exit:()=>void}){
   },[choice,current]);
   const t=(en:string,hi:string,bn:string)=>({en,hi,bn})[lang];
   const name=(key:Key)=>t(key,...translated[key]);
+  const limit=current?.node instanceof HTMLInputElement?current.node:null;
   const requiredTitle=t('Required fields only','सिर्फ़ अनिवार्य फ़ील्ड','শুধু আবশ্যক ঘর');
   const resumeKey=resume?route(resume.target,requiredOnly)[resume.at]?.key:undefined;
   return <section lang={lang}>
@@ -235,6 +258,8 @@ export function FormCoach({exit}:{exit:()=>void}){
         <p>{t('Only recognized fields marked as required are shown. Check the rest yourself.','सिर्फ़ पहचानी गई अनिवार्य फ़ील्ड दिख रही हैं। बाकी फ़ॉर्म भी जाँचें।','শুধু চেনা আবশ্যক ঘর দেখানো হচ্ছে। বাকি ফর্মও দেখে নিন।')}</p></>}
       <ProgressMeter count={index} total={stepsInGuide.length} lang={lang}/>
       <div className="help" aria-live="polite">
+        {reviewing&&limit&&limit.minLength>0&&<p>{t('Minimum length','न्यूनतम लंबाई','ন্যূনতম দৈর্ঘ্য')} · {limit.minLength}</p>}
+        {reviewing&&limit&&limit.maxLength>=0&&<p>{t('Maximum length','अधिकतम लंबाई','সর্বোচ্চ দৈর্ঘ্য')} · {limit.maxLength}</p>}
         <b>{name(current.key)}{current.required?t(' · Required',' · अनिवार्य',' · আবশ্যক'):''}</b><p lang={lang}>{text}</p>
       </div>
       <Voice localized lang={lang} text={text}/>
@@ -245,13 +270,13 @@ export function FormCoach({exit}:{exit:()=>void}){
       <button className="primary" onClick={()=>unchanged(choice)?move(index+1):reset(true)}>
         {index+1===stepsInGuide.length?t('Finish guidance','निर्देश पूरे करें','নির্দেশ শেষ করুন'):t('Next field','अगली फ़ील्ड','পরের ঘর')}</button></div>}
     </>:<><h2>{t('Guidance complete','निर्देश पूरे हुए','নির্দেশ শেষ')}</h2><p>{t('Check your answers and any other fields yourself. Stepora did not submit the form.','अपने उत्तर और बाकी फ़ील्ड जाँचें। Stepora ने फ़ॉर्म जमा नहीं किया है।','আপনার উত্তর ও বাকি ঘরগুলো দেখে নিন। Stepora ফর্ম জমা দেয়নি।')}</p>
-      {issues&&stepsInGuide.some(f=>f.required)&&<div className="help">
+      {issues&&<div className="help">
         <b role="status">{issues.length?t('Fields to review','इन फ़ील्ड को जाँचें','এই ঘরগুলো দেখুন'):
-          t('No missing entries reported for supported required fields.','पहचानी गई अनिवार्य फ़ील्ड में कोई कमी नहीं दिखी।','চেনা আবশ্যক ঘরে কোনো ঘাটতি দেখা যায়নি।')}</b>
-        {issues.map(({at,manual})=><button key={at} onClick={()=>revisit(at)}>
-          {manual?t('Check manually','खुद जाँचें','নিজে যাচাই করুন'):t('Missing','खाली','খালি')} · {name(stepsInGuide[at].key)}
+          t('No issues reported for the fields in this guide.','इस गाइड की फ़ील्ड में कोई त्रुटि नहीं दिखी।','এই নির্দেশিকার ঘরগুলোতে কোনো ত্রুটি দেখা যায়নি।')}</b>
+        {issues.map(({at,kind})=><button key={at} onClick={()=>revisit(at)}>
+          {issueNames[kind][{en:0,hi:1,bn:2}[lang]]} · {name(stepsInGuide[at].key)}
         </button>)}
-        <button onClick={()=>unchanged(choice)?setIssues(missing()):reset(true)}>{t('Check again','फिर जाँचें','আবার যাচাই করুন')}</button>
+        <button onClick={()=>unchanged(choice)?setIssues(collectIssues()):reset(true)}>{t('Check again','फिर जाँचें','আবার যাচাই করুন')}</button>
       </div>}
       <button onClick={()=>reset()}>{t('Review fields again','फ़ील्ड दोबारा देखें','ঘরগুলো আবার দেখুন')}</button></>}
     {choice&&requiredOnly&&<button onClick={()=>begin(choice)}>{t('Restart with all supported fields','सभी उपलब्ध फ़ील्ड से फिर शुरू करें','সব পরিচিত ঘর নিয়ে আবার শুরু করুন')}</button>}
