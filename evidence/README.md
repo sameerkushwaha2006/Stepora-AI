@@ -170,3 +170,5 @@ The [placement test](../tests/placement.mjs) reproduced a covered bottom field a
 ### 1.21 pause and live queue refresh
 
 [Trial checks](../tests/trial.mjs) exercise a paused click and resumed Hindi instruction on page two. [Browser checks](../tests/site.mjs) cover an empty recording, two queue starts without a page reload, manual pause and a checkpoint expired while the confirmation panel remains open.
+
+The [extension test](../tests/demo.mjs) decodes every generated icon in Chromium and checks the manifest mappings. The build rejects a version mismatch between the manifest, package and lockfile.

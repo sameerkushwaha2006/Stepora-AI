@@ -236,3 +236,5 @@ Preparation removes that entry from the queue. A pending guide or draft in the t
 Use **Pause guide** or **Pause trial** to stop watching clicks without closing the panel. The current step and instruction language are kept in this tab for up to 15 minutes. Resume rechecks progress and the saved guide before highlighting anything. If the checkpoint expires, restart the guide. Save important drafts before taking a longer break. The close button discards progress.
 
 When a queue entry is ready, an open idle panel offers **Resume guide** immediately. With no panel, use **Open on this page** first. A recording with zero steps also blocks preparation. Finish or discard it to continue.
+
+The build verifies that the npm package, lockfile and manifest versions agree. It generates four PNG sizes from the Stepora stair logo for the Chrome toolbar and extensions page. Reload the unpacked extension after rebuilding to pick up new code and icons.
