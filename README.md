@@ -156,3 +156,7 @@ Stepora remembers which instructions you passed during this guide. It does not c
 ## Choose a language before starting in 1.8
 
 Open **Guide form fields**. Select English, हिन्दी or বাংলা above the list. The field list, instructions, voice controls, pause messages and completion screen follow that choice. Switching language during guidance keeps the current step. The choice lasts for this guide. The website itself stays in its original language. Audio depends on a compatible local voice.
+
+## Required fields only in 1.9
+
+Choose **Guide form fields** on /forms. Under Workshop, **Required fields only · 2/3** covers Workshop and Time slot. **Restart with all supported fields** brings Language back. The shorter option appears when recognized fields include both required and optional controls. The count only includes supported fields marked with HTML required or aria-required="true". Visual stars alone do not qualify. Finishing guidance does not validate answers or submit the form.

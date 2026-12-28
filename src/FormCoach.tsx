@@ -96,6 +96,9 @@ function scan(){
   return Array.from(document.forms,form=>({form,steps:fields(form)})).filter(x=>x.steps.length>0);
 }
 type Choice=ReturnType<typeof scan>[number];
+function route(target:Choice,requiredOnly:boolean){
+  return requiredOnly?target.steps.filter(step=>step.required):target.steps;
+}
 function sameStep(a:Field,b:Field){
   return a.node===b.node&&a.key===b.key&&a.required===b.required;
 }
@@ -112,22 +115,25 @@ export function FormCoach({exit}:{exit:()=>void}){
   const [lang,setLang]=useState<Language>('en');
   const [changed,warn]=useState(false);
   const [resume,setResume]=useState<{target:Choice;at:number}|null>(null);
-  const current=choice?.steps[index];
+  const [requiredOnly,filterRequired]=useState(false);
+  const stepsInGuide=choice?route(choice,requiredOnly):[];
+  const current=stepsInGuide[index];
   const text=current?prompts[current.key][{en:0,hi:1,bn:2}[lang]]:'';
   function reset(stale=false){
     const available=scan();
     const target=stale&&choice?available.find(item=>item.form===choice.form):undefined;
     // Only keep the consecutive, unchanged steps the learner already passed.
     let at=0;
+    const revised=target?route(target,requiredOnly):[];
     if(target&&choice){
-      while(at<index&&at<target.steps.length&&sameStep(target.steps[at],choice.steps[at]))at++;
+      while(at<index&&at<revised.length&&sameStep(revised[at],stepsInGuide[at]))at++;
     }
-    setResume(target&&at>0&&at<target.steps.length?{target,at}:null);
+    setResume(target&&at>0&&at<revised.length?{target,at}:null);
     choose(null);move(0);warn(stale);update(available);
   }
-  function begin(target:Choice,at=0){
+  function begin(target:Choice,at=0,only=false){
     if(!unchanged(target)){reset(true);return}
-    setResume(null);warn(false);move(at);choose(target);
+    filterRequired(only);setResume(null);warn(false);move(at);choose(target);
   }
   useLayoutEffect(()=>{
     if(!choice||!current)return;
@@ -161,6 +167,8 @@ export function FormCoach({exit}:{exit:()=>void}){
   },[choice,current]);
   const t=(en:string,hi:string,bn:string)=>({en,hi,bn})[lang];
   const name=(key:Key)=>t(key,...translated[key]);
+  const requiredTitle=t('Required fields only','सिर्फ़ अनिवार्य फ़ील्ड','শুধু আবশ্যক ঘর');
+  const resumeKey=resume?route(resume.target,requiredOnly)[resume.at]?.key:undefined;
   return <section lang={lang}>
     <h2>{t('Form guidance','फ़ॉर्म भरने में मदद','ফর্ম পূরণে সহায়তা')}</h2>
       <select aria-label={t('Guidance language','निर्देशों की भाषा','নির্দেশের ভাষা')} value={lang} onChange={e=>setLang(e.target.value as Language)}>
@@ -169,17 +177,22 @@ export function FormCoach({exit}:{exit:()=>void}){
     {!choice?<><p>{t('Choose a form by its supported fields. Stepora leaves answers and submission to you.','फ़ील्ड देखकर फ़ॉर्म चुनें। जवाब आपको भरने हैं और फ़ॉर्म भी आपको ही जमा करना है।','ঘরগুলো দেখে ফর্ম বেছে নিন। উত্তর লিখবেন এবং ফর্ম জমা দেবেন আপনি।')}</p>
       {changed&&<p role="alert">{t('The form changed. Review the fields again.','फ़ॉर्म बदल गया है। फ़ील्ड दोबारा देखें।','ফর্ম বদলেছে। ঘরগুলো আবার দেখুন।')}</p>}
       {!choices.length&&<p>{t('No supported fields found. Open a form and scan again.','कोई परिचित फ़ील्ड नहीं मिली। फ़ॉर्म खोलकर फिर खोजें।','পরিচিত ঘর পাওয়া যায়নি। ফর্ম খুলে আবার খুঁজুন।')}</p>}
-      {choices.map(({steps},i)=><div className="help" key={i}>
+      {choices.map(({steps},i)=><div className="help" key={i} role="group" aria-label={t('Form','फ़ॉर्म','ফর্ম')+' '+(i+1)}>
         <b>{t('Form','फ़ॉर्म','ফর্ম')} {i+1}</b><p>{steps.map(f=>name(f.key)).join(' → ')}</p>
-        {resume?.target===choices[i]&&<>
+        {resume?.target===choices[i]&&resumeKey&&<>
+          {requiredOnly&&<b>{requiredTitle}</b>}
           <p>{t('Keep '+resume.at+' unchanged '+(resume.at===1?'step':'steps')+' or start again.', 'पहले '+resume.at+' चरण नहीं बदले। आगे बढ़ें या फिर शुरू करें।','প্রথম '+resume.at+' ধাপ অপরিবর্তিত। এগিয়ে যান বা আবার শুরু করুন।')}</p>
-          <button className="primary" onClick={()=>begin(choices[i],resume.at)}>{t('Resume at '+name(steps[resume.at].key),'आगे बढ़ें — '+name(steps[resume.at].key),name(steps[resume.at].key)+' থেকে চালান')}</button>
+          <button className="primary" onClick={()=>begin(choices[i],resume.at,requiredOnly)}>{t('Resume at '+name(resumeKey),'आगे बढ़ें — '+name(resumeKey),name(resumeKey)+' থেকে চালান')}</button>
         </>}
         <button className={resume?.target===choices[i]?'':'primary'} onClick={()=>begin(choices[i])}>{resume?.target===choices[i]?t('Restart form','फिर शुरू करें · फ़ॉर्म','আবার শুরু করুন · ফর্ম'):t('Guide form','निर्देश लें · फ़ॉर्म','নির্দেশ নিন · ফর্ম')} {i+1}</button>
+        {steps.some(f=>f.required)&&steps.some(f=>!f.required)&&
+          <button onClick={()=>begin(choices[i],0,true)}>{requiredTitle} · {steps.filter(f=>f.required).length}/{steps.length}</button>}
       </div>)}
       <button onClick={()=>reset()}>{t('Scan again','फिर खोजें','আবার খুঁজুন')}</button>
     </>:current?<>
-      <ProgressMeter count={index} total={choice.steps.length} lang={lang}/>
+      {requiredOnly&&<><b>{requiredTitle}</b>
+        <p>{t('Only recognized fields marked as required are shown. Check the rest yourself.','सिर्फ़ पहचानी गई अनिवार्य फ़ील्ड दिख रही हैं। बाकी फ़ॉर्म भी जाँचें।','শুধু চেনা আবশ্যক ঘর দেখানো হচ্ছে। বাকি ফর্মও দেখে নিন।')}</p></>}
+      <ProgressMeter count={index} total={stepsInGuide.length} lang={lang}/>
       <div className="help" aria-live="polite">
         <b>{name(current.key)}{current.required?t(' · Required',' · अनिवार्य',' · আবশ্যক'):''}</b><p lang={lang}>{text}</p>
       </div>
@@ -187,9 +200,10 @@ export function FormCoach({exit}:{exit:()=>void}){
       <button onClick={()=>unchanged(choice)?current.node.focus():reset(true)}>{t('Focus field','फ़ील्ड पर जाएँ','ঘরে যান')}</button>
       <div className="tools"><button disabled={!index} onClick={()=>move(index-1)}>{t('Previous field','पिछली फ़ील्ड','আগের ঘর')}</button>
       <button className="primary" onClick={()=>unchanged(choice)?move(index+1):reset(true)}>
-        {index+1===choice.steps.length?t('Finish guidance','निर्देश पूरे करें','নির্দেশ শেষ করুন'):t('Next field','अगली फ़ील्ड','পরের ঘর')}</button></div>
+        {index+1===stepsInGuide.length?t('Finish guidance','निर्देश पूरे करें','নির্দেশ শেষ করুন'):t('Next field','अगली फ़ील्ड','পরের ঘর')}</button></div>
     </>:<><h2>{t('Guidance complete','निर्देश पूरे हुए','নির্দেশ শেষ')}</h2><p>{t('Check your answers and any other fields yourself. Stepora did not submit the form.','अपने उत्तर और बाकी फ़ील्ड जाँचें। Stepora ने फ़ॉर्म जमा नहीं किया है।','আপনার উত্তর ও বাকি ঘরগুলো দেখে নিন। Stepora ফর্ম জমা দেয়নি।')}</p>
       <button onClick={()=>reset()}>{t('Review fields again','फ़ील्ड दोबारा देखें','ঘরগুলো আবার দেখুন')}</button></>}
+    {choice&&requiredOnly&&<button onClick={()=>begin(choice)}>{t('Restart with all supported fields','सभी उपलब्ध फ़ील्ड से फिर शुरू करें','সব পরিচিত ঘর নিয়ে আবার শুরু করুন')}</button>}
     <button onClick={exit}>{t('Stop guidance','निर्देश बंद करें','নির্দেশ বন্ধ করুন')}</button>
   </section>;
 }
