@@ -127,3 +127,7 @@ FormCoach runs in the toolbar panel on explicit request. It matches a fixed set 
 ### State-aware steps
 
 The toolbar guide stores reviewed open, close, enable and disable labels in the existing button array. Replay resolves the requested direction even when the control is already in that state. Continue rechecks the target before advancing. A trusted click starts a bounded check for a changed state on the same control and panel. Leaving the step cancels pending checks. Panel IDs, references and text stay out of the guide. The planner can suggest the recorded prefix ending in an enable action. A disable action cannot fulfill a positive preference goal.
+
+### Draft rehearsal across navigation
+
+The existing tab checkpoint also accepts try and review modes. A review cursor must be zero. During a trial the same capture handler as saved playback writes the next cursor before navigation. On completion the checkpoint returns to review, including when the last step navigates. The optional copy marker is a boolean for preserving editor controls. An unsaved trial can resume without a library match. Saved playback still requires a matching guide. A user must reopen the toolbar panel and explicitly resume. Unapplied edits and undo history remain in memory.

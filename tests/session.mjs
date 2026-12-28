@@ -46,6 +46,20 @@ assert.ok(!(await call('read')).value);
 await call('write',play);
 await call('clear');
 assert.equal(memory.size,0);
+const trial={mode:'try',cursor:1,buttons:['Link · Settings','Grid'],lang:'hi',copy:true};
+for(const state of [trial,{...trial,mode:'review',cursor:0}]){
+  await call('write',{...state,url:'PRIVATE',answer:'PRIVATE'});
+  assert.deepEqual((await call('read')).value,state);
+  assert.ok(!(await call('read',null,site,8)).value);
+  assert.ok(!(await call('read',null,'https://other.example')).value);
+  await call('write',state);
+  now+=900001;
+  assert.ok(!(await call('read')).value);
+}
+for(const invalid of [{cursor:2},{mode:'review'},{buttons:['Grid','PRIVATE']}]){
+  assert.equal((await call('write',{...trial,...invalid})).ok,false);
+}
+console.log('PASS draft and trial isolation, cursor bounds, sanitized fields and expiry');
 console.log('PASS session order, validation, tab isolation, cross-origin rejection, expiry and removal');
 await import('./search.mjs');
 await import('./paths.mjs');

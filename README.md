@@ -215,4 +215,12 @@ From **Review steps**, choose **Edit steps**. Select a step by number, move it u
 
 For a saved path choose **Edit a copy**. Cancel to keep the original selection. Saving a changed sequence leaves the original available under Saved paths.
 
-**Try draft** lets you follow a draft on the current page. Use **Back to draft** to stop early. Completing the trial returns to review. The trial does not save a new guide or roll back your actions on the site. Use trusted practice pages. Link steps exclude trials and other controls can still navigate away. Save a multi-page guide before replaying it.
+**Try draft** lets you follow a draft on the current page. Use **Back to draft** to stop early. Completing the trial returns to review. The trial does not save a new guide or roll back your actions on the site. Use trusted practice pages. Version 1.19 extends this to same-origin navigation.
+
+## Try a multi-page draft in 1.19
+
+1. In /reading, record the Settings link, reopen Stepora on page two and continue recording. Choose Grid and Review steps.
+2. Choose **Try draft**. Return to page one in this tab. Reopen Stepora and choose **Resume trial**. Follow Settings and reopen Stepora on page two. Confirm that Grid is next, then resume and choose Grid.
+3. Review the draft. Reloading and reopening Stepora offers **Review draft**. Only **Save guide** adds the sequence to the guide library.
+
+Keep the same origin and tab. Each checkpoint is available for 15 minutes from its last write. Explicitly closing the panel, discarding progress or closing the tab clears progress. Opening Stepora on another origin in that tab drops the checkpoint. Unapplied editor changes are temporary. To return to review early use **Back to draft**. Page actions are real and Stepora cannot undo them.

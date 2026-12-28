@@ -158,3 +158,7 @@ The [placement test](../tests/placement.mjs) reproduced a covered bottom field a
 ### 1.18 toolbar guide editing and rehearsal
 
 [Chromium checks](../tests/sections.mjs) cover cancelling edits to a recording, moving steps in a copy, undo and redo, removal limits, a stopped trial and a completed trial. Saving and deleting the copy leaves the six original steps available. The [installed extension suite](../tests/site.mjs) exports that original for exact comparison and checks that a link sequence has no trial button.
+
+### 1.19 temporary multi-page drafts
+
+[Worker checks](../tests/session.mjs) cover expiry, tab isolation, origin changes and invalid draft cursors. [Trial checks](../tests/trial.mjs) follow the Settings link and Grid across two pages, restore Hindi instructions and return to review after reload. They compare persistent storage before and after the trial and check for a synthetic private URL marker in session storage.
