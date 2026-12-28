@@ -98,3 +98,7 @@ A 320 × 568 viewport exposed a covered Settings button. Capping the compact too
 ## Goal builder · v1.5.0
 
 Local tests passed for multilingual goals, selected spelling corrections, ambiguity, unsupported requests, origin isolation and saved prefixes. A Chromium walkthrough with simulated extension storage generated and replayed Settings → Appearance → Dark from a Hinglish prompt. The stored path omitted the query. The [installed-extension suite](../tests/site.mjs) covers discard, explicit save, playback and storage checks.
+
+### 1.6 field guidance
+
+[Form checks](../tests/forms.mjs) ran in headless Chromium against the [synthetic forms](../demo/forms.html) with simulated extension storage. Verified form selection, Hindi and Bengali prompts, focus, changed fields, exclusion of sensitive fixtures and zero submit events. [Installed extension suite](../tests/site.mjs) also checks storage for test markers in CI. No external form or real application was submitted.

@@ -1,3 +1,4 @@
+import {checkForms} from './forms.mjs';
 import { chromium } from 'playwright';
 import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -15,7 +16,7 @@ try {
   assert.deepEqual(manifest.permissions,['storage','activeTab','scripting']);
   assert.equal(manifest.host_permissions,undefined);
   assert.equal(manifest.content_scripts.some(item=>item.js.includes('site.js')),false);
-  manifest.content_scripts.push({matches:['http://127.0.0.1/practice','http://127.0.0.1/reading*','https://isolated.example/*'],js:['site.js']});
+  manifest.content_scripts.push({matches:['http://127.0.0.1/forms','http://127.0.0.1/practice','http://127.0.0.1/reading*','https://isolated.example/*'],js:['site.js']});
   await writeFile(join(dir,'manifest.json'),JSON.stringify(manifest));
   browser=await chromium.launchPersistentContext('',{channel:'chromium',headless:true,
     args:['--disable-extensions-except='+dir,'--load-extension='+dir]});
@@ -370,6 +371,10 @@ try {
   await assist.click();
   await visible('Guide complete');
   console.log('PASS nested components, scoped labels, form exclusion, duplicates, missing and renamed buttons');
+  await page.goto('http://127.0.0.1:4173/forms');
+  await checkForms(page);
+  const fieldStorage=await worker.evaluate(async()=>JSON.stringify([await chrome.storage.local.get(null),await chrome.storage.session.get(null)]));
+  assert.doesNotMatch(fieldStorage,/SYNTHETIC_TEST_ROLE|HIDDEN_TEST/);
   assert.deepEqual(errors,[]);
   console.log('PASS persistence, missing, ambiguous, alias confirmation, wrong step, completion and deletion');
 } finally {
