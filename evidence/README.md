@@ -126,3 +126,7 @@ Local tests passed for multilingual goals, selected spelling corrections, ambigu
 ### 1.10 field review
 
 [Local Chromium checks](../tests/forms.mjs) with simulated extension APIs verified direct focus, returning to review, editing a selection, reset, explicit recheck and manual handling of ARIA-only requirements. No submit or invalid event fired during the review tests. [Viewport tests](../tests/screens.mjs) include the review in English, Hindi and Bengali.
+
+### 1.11 format review
+
+[Form checks](../tests/forms.mjs) passed in local Chromium with simulated extension APIs. They covered minimum length, a reduced maximum, an optional pattern, Hindi and Bengali labels, a private custom message, a changed ARIA flag and correction. Neither the seeded private text nor the custom message appeared in the panel. No submit or invalid event was triggered in the fixture.
