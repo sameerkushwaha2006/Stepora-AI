@@ -287,6 +287,56 @@ try {
   page.once('dialog',d=>d.accept());
   await click('Delete guide');
   await visible('Guide deleted.');
+
+  await page.goto(start);
+  await page.evaluate(()=>{
+    document.querySelector('main').insertAdjacentHTML('afterbegin',`
+      <form id="pref-text"><input type="radio" name="skin-client-pref-vector-feature-custom-font-size-group" id="pref-small" value="PRIVATE_PREF_SMALL"><label for="pref-small">Small</label><input type="radio" name="skin-client-pref-vector-feature-custom-font-size-group" id="pref-standard" checked><label for="pref-standard">Standard</label></form>
+      <form id="pref-width"><input type="radio" name="skin-client-pref-vector-feature-limited-width-group" id="pref-wide" value="PRIVATE_PREF_WIDE"><label for="pref-wide">Wide</label><input type="radio" name="skin-client-pref-vector-feature-limited-width-group" id="pref-width-standard" checked><label for="pref-width-standard">Standard</label></form>
+      <form id="pref-color"><input type="radio" name="skin-client-pref-skin-theme-group" id="pref-light" checked><label for="pref-light">Light</label><input type="radio" name="skin-client-pref-skin-theme-group" id="pref-dark" value="PRIVATE_PREF_DARK"><label for="pref-dark">Dark</label></form>`);
+  });
+  const prefLabel=id=>page.locator('label[for="'+id+'"]');
+  await click('Record buttons');
+  await prefLabel('pref-standard').click();
+  await visible('Recording · 0/20');
+  await prefLabel('pref-small').click();
+  await visible('Recording · 1/20');
+  await page.locator('#pref-wide').press('Space');
+  await visible('Recording · 2/20');
+  await prefLabel('pref-width-standard').click();
+  await visible('Recording · 3/20');
+  await prefLabel('pref-dark').click();
+  await visible('Recording · 4/20');
+  await click('Review steps');
+  await visible('3. Preference · Width · Standard');
+  await click('Save guide');
+  await visible('Guide saved on this device.');
+  const prefProof=await browser.newPage();
+  await prefProof.goto('chrome-extension://'+new URL(worker.url()).host+'/dashboard.html');
+  const prefStorage=await prefProof.evaluate(async()=>JSON.stringify([await chrome.storage.local.get(null),await chrome.storage.session.get(null)]));
+  assert.doesNotMatch(prefStorage,/PRIVATE_PREF|skin-client-pref|pref-small/);
+  prefProof.once('dialog',d=>d.accept());
+  const prefFile=prefProof.waitForEvent('download');
+  await prefProof.getByText('Export toolbar JSON').click();
+  assert.deepEqual(JSON.parse(await readFile(await (await prefFile).path(),'utf8')),
+    {version:1,origin:'http://127.0.0.1:4173',buttons:['Preference · Text · Small','Preference · Width · Wide','Preference · Width · Standard','Preference · Color · Dark']});
+  await prefProof.close();
+  await page.bringToFront();
+  await click('Start guide');
+  await visible('Already selected. Continue without changing it.');
+  await click('Continue');
+  await visible('Choose “Wide” under Width.');
+  await prefLabel('pref-wide').click();
+  await visible('Choose “Standard” under Width.');
+  await prefLabel('pref-width-standard').click();
+  await visible('Already selected. Continue without changing it.');
+  await click('Continue');
+  await visible('Guide complete');
+  await click('Back to guide');
+  page.once('dialog',d=>d.accept());
+  await click('Delete guide');
+  await visible('Guide deleted.');
+  console.log('PASS preference selection, keyboard change, already-selected replay, group separation, storage and export privacy');
   await page.goto(start);
   const nav=page.getByRole('link',{name:'Settings',exact:true});
   await click('Record buttons');
@@ -577,6 +627,11 @@ try {
   await visible('Your button guide');
   await waitFollowing();
   await click('Record buttons');
+  await visible('Recording · 0/20');
+  await page.reload();
+  await visible('Continue recording?');
+  await click('Continue recording');
+  await visible('Recording · 0/20');
   await page.getByRole('link',{name:'Help',exact:true}).click();
   await visible('Continue recording?');
   await click('Continue recording');

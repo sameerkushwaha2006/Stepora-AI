@@ -180,3 +180,7 @@ The [extension test](../tests/demo.mjs) decodes every generated icon in Chromium
 ### 1.23 optional same-tab reattachment
 
 [Worker tests](../tests/follow.mjs) exercise opt-in sender and tab validation, the checked document target, same-origin scope, expiry, explicit panel close, revoked access and private path exclusion. The [installed browser suite](../tests/site.mjs) adds two fixture pages without automatic content scripts to exercise the popup opt-in and reattachment after navigation and reload. This feature still requires Chrome temporary access; it does not store URLs or grant persistent host permissions.
+
+### 1.24 reviewed appearance and empty-recording recovery
+
+User screenshots on Wikipedia showed an existing Help link step but no additional Standard step; another screenshot showed completion of the one-step link guide. The change distinguishes reviewed Text, Width and Color radio selections, adds reviewed Wikipedia navigation labels, and preserves an explicitly started empty recording. The synthetic regression covers same-label groups, moved/unknown/duplicate/missing targets, keyboard and mouse state changes, already-selected replay, zero-step refresh, and private-value exclusion in storage/export. Live user-browser retest remains separate from automated fixtures.

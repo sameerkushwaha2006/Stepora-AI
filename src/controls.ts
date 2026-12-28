@@ -15,7 +15,7 @@ const names = [
   'Show more','Show less','View details','All','General','Advanced','Show filters'
 ] as const;
 const navigationNames=['Settings','Preferences','Help','Help center','Home','Library','Overview',
-  'Language','Appearance','Accessibility','Filters','Search','सेटिंग्स','সেটিংস','मदद','সাহায্য','भाषा','ভাষা'] as const;
+  'Language','Appearance','Accessibility','Filters','Search','Talk','Help page','Contents','Main page','सेटिंग्स','সেটিংস','मदद','সাহায্য','भाषा','ভাষা'] as const;
 type LinkLabel = `Link · ${typeof navigationNames[number]}`;
 const navigation=new Map<string,LinkLabel>();
 for(const name of navigationNames)navigation.set(name.toLowerCase(),`Link · ${name}`);
@@ -35,8 +35,35 @@ for(const title of switchNames){
     switches.set(verb+' · '+title.toLowerCase(),`${verb} · ${title}`);
   }
 }
-const approved=new Set<string>([...names,...navigation.values(),...sectionActions.values(),...switches.values()]);
-export type Label = typeof names[number]|LinkLabel|SectionLabel|SwitchLabel;
+// Only reviewed, non-submitting appearance preferences on Wikipedia and its local test fixture.
+const preferences = {
+  'skin-client-pref-vector-feature-custom-font-size-group': ['Text','Small','Standard','Large'],
+  'skin-client-pref-vector-feature-limited-width-group': ['Width','Standard','Wide'],
+  'skin-client-pref-skin-theme-group': ['Color','Automatic','Light','Dark'],
+} as const;
+type PreferenceLabel = `Preference · ${'Text'|'Width'|'Color'} · ${'Small'|'Standard'|'Large'|'Wide'|'Automatic'|'Light'|'Dark'}`;
+const preferenceLabels=Object.values(preferences).flatMap(([group,...options])=>options.map(option=>`Preference · ${group} · ${option}` as PreferenceLabel));
+function preferenceOrigin(){return location.origin==='https://en.wikipedia.org'||location.origin==='http://127.0.0.1:4173';}
+function preference(el:Element):PreferenceLabel|undefined{
+  if(!preferenceOrigin()||!(el instanceof HTMLInputElement)||el.type!=='radio'||el.getRootNode()!==document||
+    el.matches(':disabled,[form],[aria-disabled="true"]')||el.closest('[hidden],[inert],[aria-hidden="true"],[contenteditable]')||
+    !el.getClientRects().length||getComputedStyle(el).visibility!=='visible')return;
+  const group=Object.hasOwn(preferences,el.name)?preferences[el.name as keyof typeof preferences]:undefined;
+  if(!group)return;
+  const form=el.form;
+  if(form&&(form.getAttribute('action')||form.getAttribute('target')||[...form.elements].some(control=>
+    !(control instanceof HTMLInputElement)||control.type!=='radio'||control.name!==el.name)))return;
+  const labels=el.labels;
+  if(!labels||labels.length!==1)return;
+  const label=labels[0];
+  if(label.closest('[hidden],[inert],[aria-hidden="true"],[contenteditable]')||
+    !label.getClientRects().length||getComputedStyle(label).visibility!=='visible'||
+    label.querySelector('a,button,input:not([type=radio]),select,textarea,[contenteditable]'))return;
+  const title=label.textContent?.trim().replace(/\s+/g,' ');
+  return preferenceLabels.find(option=>option===`Preference · ${group[0]} · ${title}`);
+}
+const approved=new Set<string>([...names,...navigation.values(),...sectionActions.values(),...switches.values(),...preferenceLabels]);
+export type Label = typeof names[number]|LinkLabel|SectionLabel|SwitchLabel|PreferenceLabel;
 const lookup = new Map(names.map(n=>[n.toLowerCase(), n]));
 const groups: Label[][] = [
   ['Link · Settings','Link · Preferences','Link · सेटिंग्स','Link · সেটিংস'],
@@ -52,7 +79,7 @@ for(const name of names){
   const target=toolbarGoal(name);
   if(target)intents.set(name,target);
 }
-export const selector = '[role="switch"],details > summary,a[href],button,[role="button"],[role="tab"],[role="menuitem"]';
+export const selector = 'input[type=radio],[role="switch"],details > summary,a[href],button,[role="button"],[role="tab"],[role="menuitem"]';
 const excluded='form,[contenteditable],[inert],[hidden],[aria-hidden="true"],[aria-disabled="true"],input,textarea,select';
 function blocked(el: Element, allowAnchor=false) {
   // closest() alone stops at a shadow boundary. Check each surrounding host too.
@@ -77,6 +104,7 @@ function eligibleLink(el:HTMLAnchorElement){
 }
 // Resolve the local state only. References and panel contents never enter a guide.
 export function controlState(el:Element){
+  if(el instanceof HTMLInputElement && preference(el))return {owner:el,on:el.checked};
   if(el.localName==='summary' && el.parentElement instanceof HTMLDetailsElement){
     return {owner:el.parentElement,on:el.parentElement.open};
   }
@@ -106,9 +134,10 @@ export function controlState(el:Element){
   return {owner:panel,on:shown};
 }
 export function stateStep(label:Label){
-  return /^(Open|Close|Enable|Disable) · /.test(label);
+  return /^(Open|Close|Enable|Disable|Preference) · /.test(label);
 }
 export function identifyButton(el: Element | null, desired?:Label): Label | undefined {
+  if(el instanceof HTMLInputElement)return preference(el);
   if (!(el instanceof HTMLElement) || !el.matches(selector) ||
     (el instanceof HTMLAnchorElement?(!eligibleLink(el)||blocked(el,true)):blocked(el)) ||
     el.matches(':disabled,[type="submit"],[type="reset"],[form]') ||
@@ -148,7 +177,16 @@ export function identifyButton(el: Element | null, desired?:Label): Label | unde
     const close=desired?desired.startsWith('Close · '):state.on;
     return sectionActions.get((close?'Close':'Open')+' · '+available[0]);
   }
-  return el instanceof HTMLAnchorElement?navigation.get(available[0]):lookup.get(available[0]);
+  if(el instanceof HTMLAnchorElement){
+    const name=navigation.get(available[0]);
+    if(name&&['Link · Talk','Link · Help page','Link · Contents','Link · Main page'].includes(name)){
+      if(!preferenceOrigin())return;
+      const url=new URL(el.href);
+      if(location.origin==='https://en.wikipedia.org'&&(!url.pathname.startsWith('/wiki/')||url.search))return;
+    }
+    return name;
+  }
+  return lookup.get(available[0]);
 }
 export function resolveControl(name:Label, nodes:Element[]) {
   const similar = groups.find(g=>g.includes(name)) ?? [];
@@ -162,7 +200,7 @@ export function resolveControl(name:Label, nodes:Element[]) {
   const pool=exact.length ? exact : related;
   const target=pool.length===1?pool[0]:null;
   const satisfied=!!target && stateStep(name) &&
-    controlState(target)?.on===/^(Open|Enable) · /.test(name);
+    controlState(target)?.on===/^(Open|Enable|Preference) · /.test(name);
   return {satisfied,suggestion:!exact.length && pool.length===1 ? intent : undefined,label:identifyButton(target,name),count:pool.length,target, renamed:!exact.length && pool.length===1};
 }
 export function unpack(data: unknown, origin:string):Label[] {

@@ -28,6 +28,12 @@ assert.equal(await call('write',item,'http://practice.example'),false);
 for(const bad of [{buttons:['secret@example.com']},{mode:'bad'},{cursor:1},{cursor:-1},{lang:'bad'},{buttons:Array(21).fill('Grid')}]){
   assert.equal((await call('write',{...item,...bad})).ok,false);
 }
+const empty={...item,buttons:[]};
+assert.ok((await call('write',empty)).ok);
+assert.deepEqual((await call('read')).value,empty);
+assert.equal((await call('write',{...empty,mode:'play'})).ok,false);
+assert.equal((await call('write',{...empty,buttons:['PRIVATE']})).ok,false);
+await call('clear');
 const [write,read]=await Promise.all([call('write',{...item,secret:'SECRET'}),call('read')]);
 assert.ok(write.ok);
 assert.deepEqual(read.value,item);
