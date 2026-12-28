@@ -166,3 +166,7 @@ The [placement test](../tests/placement.mjs) reproduced a covered bottom field a
 ### 1.20 cross-site guide queue
 
 [Popup and worker checks](../tests/queue.mjs) cover wrong origins, sender restrictions, changed tabs, duplicate entries, live progress, unavailable guides, reordering, preparation and expiry. [Installed browser checks](../tests/site.mjs) exercise two synthetic sites and Hindi playback. The temporary test manifest simulates toolbar access on those two fixtures. The distribution manifest keeps its existing permissions.
+
+### 1.21 pause and live queue refresh
+
+[Trial checks](../tests/trial.mjs) exercise a paused click and resumed Hindi instruction on page two. [Browser checks](../tests/site.mjs) cover an empty recording, two queue starts without a page reload, manual pause and a checkpoint expired while the confirmation panel remains open.

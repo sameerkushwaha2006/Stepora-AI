@@ -135,3 +135,7 @@ The existing tab checkpoint also accepts try and review modes. A review cursor m
 ### Queue for separate saved guides
 
 Only the extension popup may list or change a tab's queue. A serialized worker checks its sender URL, current active tab and saved path. Preparation verifies the first entry against the current origin and refuses to replace live progress. A single session storage write installs a playback checkpoint and advances the queue. The content script receives only the normal origin-scoped checkpoint. The queue is a temporary list of saved guide IDs and a language. No browsing path or navigation history is required. The expiry check runs on access.
+
+### Live panel and recovery
+
+The popup asks the top frame about availability before preparing a queue item. Only idle and completed panels accept a refresh. The message includes the current origin and no queue entries. A panel validates the extension sender and reads its own checkpoint again. Starting playback writes cursor zero. Manual pause detaches click handling, clears highlights and drops temporary label approvals. Resume checks the stored mode, labels, cursor, language and copy flag against the displayed state. A changed checkpoint needs fresh confirmation and an expired one cannot be replayed from stale UI.

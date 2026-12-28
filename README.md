@@ -227,6 +227,12 @@ Keep the same origin and tab. Each checkpoint is available for 15 minutes from i
 
 ## Follow guides across sites in 1.20
 
-In the Stepora popup, expand **Guide queue**. Add up to five different saved toolbar guides in order. Move a guide up or remove it to adjust the plan. Visit the first site in the same tab. Check the exact origin and starting page. Choose a language and **Prepare next guide**, then **Open on this page** and **Resume guide**. Reload first if a previous panel is still open. Once finished, visit the next site yourself and repeat.
+In the Stepora popup, expand **Guide queue**. Add up to five different saved toolbar guides in order. Move a guide up or remove it to adjust the plan. Visit the first site in the same tab. Check the exact origin and starting page. Choose a language and **Prepare next guide**, then **Open on this page** and **Resume guide**. An idle panel refreshes automatically. Finish or discard any active work before preparing another guide. Once finished, visit the next site yourself and repeat.
 
 Preparation removes that entry from the queue. A pending guide or draft in the tab blocks preparation. The remaining queue expires 15 minutes after its last change and is removed on tab close. Clear queue leaves saved guides and prepared progress alone. Removed guides become unavailable. The popup displays site names and guide labels, so avoid sharing your screen while reviewing private guides. No automatic visits, cross-site draft transfer or new persistent host permissions are involved.
+
+## Pause and resume in 1.21
+
+Use **Pause guide** or **Pause trial** to stop watching clicks without closing the panel. The current step and instruction language are kept in this tab for up to 15 minutes. Resume rechecks progress and the saved guide before highlighting anything. If the checkpoint expires, restart the guide. Save important drafts before taking a longer break. The close button discards progress.
+
+When a queue entry is ready, an open idle panel offers **Resume guide** immediately. With no panel, use **Open on this page** first. A recording with zero steps also blocks preparation. Finish or discard it to continue.

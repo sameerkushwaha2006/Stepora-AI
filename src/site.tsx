@@ -99,31 +99,61 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   },[mode,draft,lang,generated]);
   function transition(next: Mode){
     if(next==='try')checkpoint(draftProgress('try'));
-    if(next==='idle' || next==='done' || next==='record' || next==='play') checkpoint();
+    if(next==='play')saveCursor(0);
+    if(next==='idle' || next==='done' || next==='record') checkpoint();
     if(next!=='review' && next!=='saving' && next!=='edit' && next!=='try')markGenerated(false);
     recover(null);
     modeTo(next); tell(''); approve(null); update(empty); advance(0);
     if(next!=='review' && next!=='saving' && next!=='edit' && next!=='try') record([]);
   }
-  useEffect(()=>{
-    async function load(){
-      try {
-        const saved=await paths(site);
-        list(saved);
-        const state=await session('read');
-        const previous=saved.find(p=>p.buttons.join()===state?.buttons.join());
-        if(state && (state.mode!=='play' || previous)){
-          if(state.mode==='play' && previous)select(previous.id);
-          recover(state);
-          modeTo('resume');
+  async function load(expectedResume?:Progress,backToDraft=false){
+    modeTo('loading');
+    tell('');
+    try {
+      const saved=await paths(site);
+      list(saved);
+      const state=await session('read');
+      const previous=saved.find(p=>p.buttons.join()===state?.buttons.join());
+      if(state && (state.mode!=='play' || previous)){
+        if(state.mode==='play' && previous)select(previous.id);
+        if(expectedResume && state.mode===expectedResume.mode && state.cursor===expectedResume.cursor &&
+          state.lang===expectedResume.lang && state.copy===expectedResume.copy &&
+          state.buttons.join()===expectedResume.buttons.join()){
+          continueGuide(backToDraft?{...state,mode:'review',cursor:0}:state);
           return;
         }
-        if(state) checkpoint();
-      } catch {tell('Could not restore this session. You can still practice on this page.');}
-      modeTo('idle');
-    }
-    void load();
-  },[]);
+        recover(state);
+        if(expectedResume)tell('Progress changed. Check the next step before resuming.');
+        modeTo('resume');
+        return;
+      }
+      if(state){checkpoint();tell('The saved guide is no longer available.')}
+      else if(expectedResume)tell('Progress expired or was cleared. Start again.');
+    } catch {tell('Could not restore this session. You can still practice on this page.');}
+    recover(null);
+    modeTo('idle');
+  }
+  useEffect(()=>{void load()},[]);
+  useEffect(()=>{
+    // Popup messages contain no guide content. Read the tab checkpoint via the worker.
+    if(!chrome.runtime.onMessage)return;
+    const receive:Parameters<typeof chrome.runtime.onMessage.addListener>[0]=(msg,sender,reply)=>{
+      if(msg?.channel!=='stepora-panel' || sender.id!==chrome.runtime.id ||
+        sender.url!==chrome.runtime.getURL('popup.html') || msg.origin!==site)return;
+      const available=mode==='idle'||mode==='done';
+      if(available && msg.action==='refresh')void load();
+      reply({available});
+    };
+    chrome.runtime.onMessage.addListener(receive);
+    return ()=>chrome.runtime.onMessage.removeListener(receive);
+  },[mode]);
+  function pause(){
+    const state:Progress=previewing?draftProgress('try',index):{mode:'play',buttons:guide,cursor:index,lang};
+    checkpoint(state);
+    recover(state);
+    update(empty);approve(null);tell('Progress paused for up to 15 minutes in this tab.');
+    modeTo('resume');
+  }
   function continueGuide(state:Progress){
     if(state.mode!=='play'){
       record(state.buttons);
@@ -263,8 +293,8 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         <h2>{resume.mode==='try'?'Resume draft trial?':resume.mode==='review'?'Review your draft?':resume.mode==='record'?'Continue recording?':'Resume your guide?'}</h2>
         <p>{resume.mode==='review'?'Unsaved draft · '+resume.buttons.length+' steps.':resume.mode==='record'?resume.buttons.length+' recorded steps. Recording is paused.':
           'Next: '+resume.buttons[resume.cursor]+'. Check you are on the right page.'}</p>
-        <button className="primary" onClick={()=>continueGuide(resume)}>{resume.mode==='try'?'Resume trial':resume.mode==='review'?'Review draft':resume.mode==='record'?'Continue recording':'Resume guide'}</button>
-        {resume.mode==='try' && <button onClick={()=>continueGuide({...resume,mode:'review',cursor:0})}>Back to draft</button>}
+        <button className="primary" onClick={()=>void load(resume)}>{resume.mode==='try'?'Resume trial':resume.mode==='review'?'Review draft':resume.mode==='record'?'Continue recording':'Resume guide'}</button>
+        {resume.mode==='try' && <button onClick={()=>void load(resume,true)}>Back to draft</button>}
         <button onClick={()=>transition('idle')}>Discard progress</button>
       </>}
       {mode==='idle' && <><h2>{guide.length?'Your button guide':'Teach a workflow'}</h2>
@@ -336,6 +366,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         <option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option>
       </select>
       <Voice lang={lang} text={ready?instruction:hint}/>
+      <button onClick={pause}>{previewing?'Pause trial':'Pause guide'}</button>
       {previewing?<button onClick={()=>transition('review')}>Back to draft</button>:
         <button onClick={()=>transition('idle')}>Stop</button>}
     </>}

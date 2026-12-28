@@ -62,12 +62,21 @@ async function setupQueue(){
   const feedback=document.querySelector('#feedback')!;
   const list=document.querySelector('#queue-list')!;
   const describe=(guide:Saved)=>guide.origin+' · '+guide.buttons.join(' → ');
+  async function askPanel(action:'probe'|'refresh'){
+    try{
+      return await chrome.tabs.sendMessage(tab.id!,{channel:'stepora-panel',action,origin:url.origin},{frameId:0});
+    }catch{return undefined} // A tab without an injected panel has no receiver.
+  }
   let busy=false;
   async function run(action:Command,id?:string){
     if(busy)return;
     busy=true;
     feedback.textContent='';
     try{
+      if(action==='prepare' && (await askPanel('probe'))?.available===false){
+        feedback.textContent='Finish or discard the current activity in the Stepora panel first.';
+        return;
+      }
       const reply=await chrome.runtime.sendMessage({channel:'stepora-queue',action,id,tab:tab.id,lang:language.value});
       if(!reply?.ok)throw Error();
       if(reply.result.busy){
@@ -80,7 +89,10 @@ async function setupQueue(){
         select.hidden=button('add').hidden=true;
         panel.querySelector('summary')!.textContent='Queued guide ready';
         panel.open=false;
-        statusLine.textContent=feedback.textContent='Ready. Choose Open on this page, then Resume guide. If a panel is already open, reload the page first.';
+        const refreshed=await askPanel('refresh');
+        statusLine.textContent=feedback.textContent=refreshed?.available?
+          'Ready. Close this popup and choose Resume guide in the page panel.':
+          'Ready. Choose Open on this page, then Resume guide.';
         openButton.focus();
         return;
       }
