@@ -172,3 +172,7 @@ The [placement test](../tests/placement.mjs) reproduced a covered bottom field a
 [Trial checks](../tests/trial.mjs) exercise a paused click and resumed Hindi instruction on page two. [Browser checks](../tests/site.mjs) cover an empty recording, two queue starts without a page reload, manual pause and a checkpoint expired while the confirmation panel remains open.
 
 The [extension test](../tests/demo.mjs) decodes every generated icon in Chromium and checks the manifest mappings. The build rejects a version mismatch between the manifest, package and lockfile.
+
+### 1.22 completion after navigation
+
+[Worker checks](../tests/session.mjs) passed for the final-link receipt, sanitization, tab/origin separation, expiry and dismissal. [Queue checks](../tests/queue.mjs) passed for replacing a completed receipt with the next guide. A local Chromium run with simulated extension APIs confirmed full progress after navigation and reload, no synthetic private URL marker, and dismissal. The [installed extension suite](../tests/site.mjs) now includes a final-link completion regression test. Toolbar activation is still explicit; the receipt does not verify destination content.

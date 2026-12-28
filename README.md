@@ -73,7 +73,7 @@ The extension uses activeTab and scripting for user-requested injection. No perm
 2. Reopen Stepora on page two in the same tab. Choose Continue recording, then Grid → Review steps → Save guide. This adds a second path for the same origin.
 3. Return to page one and reopen Stepora. Choose Start guide, then Settings. On page two reopen Stepora and choose Resume guide. Check that Grid is highlighted as step two.
 
-A checkpoint is eligible for 15 minutes after an accepted step or resume, scoped to one tab and origin. The next page always needs your confirmation. Stepora does not store paths, so check the page yourself. Starting over, stopping, discarding, closing the panel or completing the guide clears progress. A full browser restart loses temporary progress. Saved guides remain.
+A checkpoint is eligible for 15 minutes after an accepted step or resume, scoped to one tab and origin. The next page always needs your confirmation. Stepora does not store paths, so check the page yourself. Starting over, stopping, discarding or closing the panel clears progress. Completing a non-link step clears progress, while a final navigation link retains a short-lived completion receipt. A full browser restart loses temporary progress. Saved guides remain.
 
 ## One end-to-end check
 
@@ -238,3 +238,7 @@ Use **Pause guide** or **Pause trial** to stop watching clicks without closing t
 When a queue entry is ready, an open idle panel offers **Resume guide** immediately. With no panel, use **Open on this page** first. A recording with zero steps also blocks preparation. Finish or discard it to continue.
 
 The build verifies that the npm package, lockfile and manifest versions agree. It generates four PNG sizes from the Stepora stair logo for the Chrome toolbar and extensions page. Reload the unpacked extension after rebuilding to pick up new code and icons.
+
+## Restore completion after a link in 1.22
+
+Record a single Settings link on /reading, save the guide and replay it from the starting page. When the final link navigates, reopen Stepora in the same tab and origin. The panel shows Guide complete with the full progress count for up to 15 minutes from the last click. Back to guide or closing the panel dismisses the receipt. A completed receipt does not block preparing the next queued guide. This confirms the expected click, not the destination content or success of the underlying task. Toolbar activation and the reviewed-label vocabulary are unchanged.

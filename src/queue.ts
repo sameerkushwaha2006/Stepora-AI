@@ -1,4 +1,5 @@
 import {paths} from './paths';
+import {checked} from './checkpoint';
 import type {Language} from './steps';
 
 export const queueKey=(id:number)=>'stepora-queue:'+id;
@@ -43,11 +44,11 @@ export async function queueCommand(request:{tab:number,action:Command,id?:string
     ids.push(id);
   }else if(action==='prepare' && id && index===0 && lang && ['en','hi','bn'].includes(lang)){
     const guide=(await paths()).find(p=>p.id===id);
-    const prior=(await chrome.storage.session.get(progressKey))[progressKey] as {origin:string,expires:number}|undefined;
+    const prior=(await chrome.storage.session.get(progressKey))[progressKey] as {origin:string,expires:number,value:unknown}|undefined;
     const url=await active();
     if(!guide || guide.origin!==url.origin ||
       (url.origin==='http://127.0.0.1:4173' && url.pathname==='/'))throw Error('Wrong site');
-    if(prior && prior.expires>Date.now())return {busy:true};
+    if(prior && prior.expires>Date.now() && checked(prior.value,prior.origin)?.mode!=='done')return {busy:true};
     const expires=Date.now()+lifetime;
     await chrome.storage.session.set({
       [progressKey]:{origin:guide.origin,expires,value:{mode:'play',buttons:guide.buttons,cursor:0,lang}},

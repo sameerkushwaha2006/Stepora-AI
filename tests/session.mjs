@@ -59,6 +59,21 @@ for(const state of [trial,{...trial,mode:'review',cursor:0}]){
 for(const invalid of [{cursor:2},{mode:'review'},{buttons:['Grid','PRIVATE']}]){
   assert.equal((await call('write',{...trial,...invalid})).ok,false);
 }
+const receipt={mode:'done',buttons:['Link · Settings'],cursor:1,lang:'hi'};
+for(const bad of [{cursor:0},{cursor:2},{buttons:['Grid']},{buttons:['Link · PRIVATE']}])
+  assert.equal((await call('write',{...receipt,...bad})).ok,false);
+await call('write',{...receipt,href:'PRIVATE_DESTINATION',copy:true});
+assert.deepEqual((await call('read')).value,receipt);
+assert.ok(!JSON.stringify([...memory.values()]).includes('PRIVATE_DESTINATION'));
+assert.ok(!(await call('read',null,site,8)).value);
+assert.ok(!(await call('read',null,'https://other.example')).value);
+await call('write',receipt);
+now+=900001;
+assert.ok(!(await call('read')).value);
+await call('write',receipt);
+await call('clear');
+assert.ok(!(await call('read')).value);
+console.log('PASS final-link receipt validation, privacy, origin isolation, expiry and dismissal');
 console.log('PASS draft and trial isolation, cursor bounds, sanitized fields and expiry');
 console.log('PASS session order, validation, tab isolation, cross-origin rejection, expiry and removal');
 await import('./search.mjs');

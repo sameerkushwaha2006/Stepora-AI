@@ -52,6 +52,13 @@ assert.ok(!JSON.stringify(memory).includes('PRIVATE'));
 tab.url=a;
 assert.ok((await cmd('prepare',first)).result.busy);
 assert.ok(!(await panel(a)).value);
+// A completed navigation receipt is not active progress and must not block the next item.
+const receipt={mode:'done',buttons:['Link · Help'],cursor:1,lang:'hi'};
+assert.ok((await message({channel:'stepora-progress',action:'write',value:receipt},{id:'test',origin:b,frameId:0,tab:{id:7}})).ok);
+assert.deepEqual((await cmd('prepare',first)).result,{ready:true});
+assert.equal((await panel(a)).value.mode,'play');
+await panel(a,'clear');
+await cmd('add',first);
 delete data[first];
 assert.equal((await cmd('prepare',first)).ok,false);
 await cmd('remove',first);
