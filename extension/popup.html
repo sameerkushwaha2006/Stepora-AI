@@ -33,6 +33,27 @@ details button{padding:7px;font-size:13px;margin-top:5px}
 #queue-list button{width:auto;display:inline-flex;margin-right:6px;font-size:12px;padding:4px 9px}
 #prepare{background:#5936cc;color:white}
 details [hidden]{display:none}
+body:has(#queue[open]){padding:13px 16px}
+body:has(#queue[open]) :is(h1,body>p,#open,#library,body>small){display:none}
+body:has(#queue[open]) section{margin:10px 0 0;padding:7px 10px}
+body:has(#queue[open]) #summary{display:none}
+#queue[open]{margin-top:8px;padding:8px 10px}
+#queue summary{color:#5735b8}
+#queue[open] summary{margin-bottom:5px}
+#queue[open] p{margin:5px 0;line-height:1.35;overflow-wrap:anywhere}
+#queue-list{max-height:144px;overscroll-behavior:contain}
+#queue-list li{padding:6px}
+#queue-list li b{color:#322465}
+#queue-list li span{display:block;color:#514575}
+#queue-list li div{padding:5px;line-height:1.5}
+#queue-list li button{padding:3px 6px}
+#queue-list li button[aria-expanded=true]{background:#5936cc;color:white}
+#choice,#language{padding:5px 7px}
+#launch{display:grid;grid-template-columns:1fr 1.5fr;gap:5px}
+#launch[hidden]{display:none}
+#launch p,#clear{grid-column:1/-1}
+#launch button{margin:0;font-size:12px}
+#feedback:not(:empty){padding:6px;background:#f3f0ff;border-radius:8px}
 #feedback{font-size:12px;color:#513699}
 </style>
 <header><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#5936cc"/><path d="M6 22h7v-6h6v-6h6" fill="none" stroke="white" stroke-linejoin="round" stroke-width="3"/><circle cx="25" cy="10" r="3" fill="#94f2cf"/></svg>Stepora AI<span>Local guides</span></header>
@@ -43,7 +64,7 @@ details [hidden]{display:none}
 <button id="library">My guides</button>
 <details hidden id="queue">
 <summary>Guide queue</summary>
-<p>Plan up to five saved guides in this tab. Visit each site yourself. Only the matching guide can start there.</p>
+<p>Visit each site in this tab. Check the guide before starting.</p>
 <select id="choice" aria-label="Saved guide to queue"></select>
 <button id="add">Add to queue</button>
 <ol id="queue-list"></ol>

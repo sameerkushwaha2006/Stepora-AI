@@ -467,7 +467,7 @@ try {
   await enqueue('https://isolated.example · Help',2);
   await popup.locator('#language').selectOption('hi');
   await popup.locator('#prepare').click();
-  await popup.locator('#feedback').filter({hasText:'Ready.'}).waitFor({timeout:6000});
+  await popup.locator('small[role=status]').filter({hasText:'Ready.'}).waitFor({timeout:6000});
   await page.reload();
   await click('Resume guide');
   await visible('“Settings” दबाएँ।');
@@ -483,7 +483,7 @@ try {
   await popup.locator('#queue-list li').first().waitFor();await popup.locator('#prepare').waitFor();
   assert.equal(await popup.locator('#queue-list li').count(),1);
   await popup.locator('#prepare').click();
-  await popup.locator('#feedback').filter({hasText:'Ready.'}).waitFor({timeout:6000});
+  await popup.locator('small[role=status]').filter({hasText:'Ready.'}).waitFor({timeout:6000});
   await page.reload();
   await click('Resume guide');
   await visible('Waiting for “Help”. Return to the correct view.');

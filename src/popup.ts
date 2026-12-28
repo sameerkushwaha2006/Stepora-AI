@@ -79,7 +79,8 @@ async function setupQueue(){
         list.replaceChildren();
         select.hidden=button('add').hidden=true;
         panel.querySelector('summary')!.textContent='Queued guide ready';
-        feedback.textContent='Ready. Choose Open on this page, then Resume guide. If a panel is already open, reload the page first.';
+        panel.open=false;
+        statusLine.textContent=feedback.textContent='Ready. Choose Open on this page, then Resume guide. If a panel is already open, reload the page first.';
         openButton.focus();
         return;
       }
@@ -98,8 +99,30 @@ async function setupQueue(){
         const row=document.createElement('li');
         const guide=lookup(key);
         const title=document.createElement('b');
-        title.textContent=(i+1)+'. '+(guide?describe(guide):'Guide removed from library');
+        title.textContent=(i+1)+'. '+(guide?guide.origin:'Guide removed from library');
         row.append(title);
+        if(guide){
+          const short=document.createElement('span');
+          const n=guide.buttons.length;
+          short.textContent=n===1?guide.buttons[0]:n+' steps · '+guide.buttons[0]+' → '+guide.buttons[n-1];
+          row.append(short);
+          if(n>2){
+            const see=document.createElement('button');
+            const all=document.createElement('div');
+            all.id='steps-'+i;
+            all.hidden=true;
+            all.textContent=guide.buttons.join(' → ');
+            see.setAttribute('aria-controls',all.id);
+            see.setAttribute('aria-expanded','false');
+            see.textContent='All steps';
+            see.onclick=()=>{
+              all.hidden=!all.hidden;
+              see.setAttribute('aria-expanded',String(!all.hidden));
+              see.textContent=all.hidden?'All steps':'Hide steps';
+            };
+            row.append(see,all);
+          }
+        }
         for(const command of ['up','remove'] as const){
           if(!i&&command==='up')continue;
           const btn=document.createElement('button');
@@ -117,7 +140,7 @@ async function setupQueue(){
       language.hidden=button('prepare').hidden=!matches;
       button('prepare').onclick=()=>void run('prepare',ids[0]);
       document.querySelector('#destination')!.textContent=(!first?'Remove the unavailable guide.':
-        matches?'Check you are on the starting page. Preparing moves this guide out of the queue.':
+        matches?'Check the starting page. Prepare removes the first guide from this queue.':
         'Visit '+first.origin+' in this tab and reopen Stepora.')+' Expires at '+new Date(expires).toLocaleTimeString()+'.';
       if(action==='clear')feedback.textContent='Queue cleared. Saved guides are unchanged.';
     }catch{feedback.textContent='Queue unavailable or changed. Reopen Stepora to refresh.'}
