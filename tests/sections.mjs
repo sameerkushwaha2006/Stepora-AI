@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+
+export async function checkSections(page){
+  const panel=page.getByLabel('Stepora button guide',{exact:true});
+  const click=name=>panel.getByRole('button',{name,exact:true}).click();
+  const visible=text=>panel.getByText(text,{exact:true}).waitFor();
+  const summary=page.locator('summary').first();
+  await summary.evaluate(el=>{
+    el.nextElementSibling.textContent='PRIVATE_SECTION_TEXT';
+    el.addEventListener('click',event=>event.preventDefault(),{once:true});
+  });
+  await click('Record buttons');
+  await summary.click();
+  await visible('Step unchanged. Check the section state.');
+  await visible('Recording · 0/20');
+  await summary.click();
+  await visible('Recording · 1/20');
+  await summary.press('Enter');
+  await visible('Recording · 2/20');
+  await click('Review steps');
+  await visible('1. Open · Settings');
+  await visible('2. Close · Settings');
+  await click('Save guide');
+  await visible('Guide saved on this device.');
+  await click('Start guide');
+  await visible('Open “Settings”.');
+  await summary.evaluate(el=>el.parentElement.after(el.parentElement.cloneNode(true)));
+  await visible('Multiple matches for “Open · Settings”. Waiting for one visible section.');
+  await page.locator('details').last().evaluate(el=>el.remove());
+  await summary.evaluate(el=>el.textContent='Preferences');
+  await visible('Waiting for “Open · Settings”. Return to the correct view.');
+  await summary.evaluate(el=>{el.textContent='Settings';document.querySelector('main').prepend(el.parentElement)});
+  await visible('Open “Settings”.');
+  await click('Focus target');
+  await page.keyboard.press('Enter');
+  await visible('Close “Settings”.');
+  await summary.click();
+  await visible('Guide complete');
+  await click('Back to guide');
+  await summary.evaluate(el=>el.parentElement.open=true);
+  await click('Start guide');
+  await visible('Already open. Continue without toggling.');
+  await click('Continue');
+  assert.equal(await summary.evaluate(el=>el.parentElement.open),true);
+  await visible('Close “Settings”.');
+  await summary.evaluate(el=>el.parentElement.open=false);
+  await visible('Already closed. Continue without toggling.');
+  await click('Continue');
+  await visible('Guide complete');
+  await click('Back to guide');
+  console.log('PASS section isolation, cancelled click, duplicate, rename, keyboard and already satisfied states');
+}

@@ -40,6 +40,9 @@ if(!second){
  const nav=document.createElement('p');
  nav.innerHTML='Or use the <a href="/reading/options">Settings</a> link to open the same page.';
  el('section').append(nav);
+ const help=document.createElement('details');
+ help.innerHTML='<summary style="cursor:pointer;font-weight:600">Settings</summary><p>Change the reading view on the next page. Close this section to return to the guide.</p>';
+ el('section').append(help);
 }
 if(second){
  const link=document.createElement('a');

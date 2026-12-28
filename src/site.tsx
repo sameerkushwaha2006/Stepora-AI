@@ -13,7 +13,7 @@ import {paths,savePath,deletePath,type Saved} from './paths';
 type Mode='fields'|'plan'|'resume'|'loading'|'idle'|'record'|'review'|'saving'|'play'|'done';
 import {pageControls, clickedControl} from './componentControls';
 type Match=ReturnType<typeof resolveControl>;
-const empty:Match={suggestion:undefined,label:undefined,count:0,target:null,renamed:false};
+const empty:Match={satisfied:false,suggestion:undefined,label:undefined,count:0,target:null,renamed:false};
 
 function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   const restoreFormFocus=useRef(false);
@@ -36,9 +36,15 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   const playing=mode==='play';
   const creating=mode==='record'||mode==='review';
   const expected=guide[index];
-  const actual=identifyButton(match.target);
+  const actual=identifyButton(match.target,expected);
   const ready=playing && actual && (!match.renamed || (approved?.node===match.target && approved?.label===actual));
-  const instruction=lang==='hi'?'“'+actual+'” दबाएँ।':lang==='bn'?'“'+actual+'” চাপুন।':'Choose “'+actual+'”.';
+  const section=actual?.startsWith('Open · ')||actual?.startsWith('Close · ');
+  const opening=actual?.startsWith('Open · ');
+  const title=actual?.split(' · ')[1];
+  const instruction=section?(match.satisfied?
+    (lang==='hi'?'यह चरण पहले से पूरा है।':lang==='bn'?'এই ধাপটি আগেই সম্পন্ন হয়েছে।':'Already '+(opening?'open':'closed')+'. Continue without toggling.'):
+    (lang==='hi'?'“'+title+'” '+(opening?'खोलें।':'बंद करें।'):lang==='bn'?'“'+title+'” '+(opening?'খুলুন।':'বন্ধ করুন।'):(opening?'Open':'Close')+' “'+title+'”.')):
+    lang==='hi'?'“'+actual+'” दबाएँ।':lang==='bn'?'“'+actual+'” চাপুন।':'Choose “'+actual+'”.';
 
   function focusTarget(){
     const hit=resolveControl(expected,controls());
@@ -48,6 +54,18 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     hit.target.focus({preventScroll:true});
     hit.target.scrollIntoView({block:'center'});
     if(!hit.target.matches(':focus'))tell('Use the highlighted control directly.');
+  }
+  function completeStep(){
+    if(index===guide.length-1)transition('done');
+    else{
+      checkpoint({mode:'play',buttons:guide,cursor:index+1,lang});
+      approve(null);update(empty);tell('');advance(index+1);
+    }
+  }
+  function acceptExisting(){
+    const hit=resolveControl(expected,controls());
+    if(ready&&hit.target===match.target&&hit.label===actual&&hit.satisfied)completeStep();
+    else update(hit);
   }
   function rewind(){
     if(index===0)return;
@@ -118,11 +136,11 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   useEffect(()=>{
     if(!playing && mode!=='record') return;
     const lookup=()=>resolveControl(expected,controls());
-    let frame=0;
+    let frame=0,pending=0;
     function scan(){
       const next=resolveControl(expected,pageControls(host,observer));
       if(approved && (approved.node!==next.target || approved.label!==next.label))approve(null);
-      update(old=>old.suggestion===next.suggestion && old.label===next.label && old.target===next.target && old.count===next.count && old.renamed===next.renamed?old:next);
+      update(old=>old.satisfied===next.satisfied && old.suggestion===next.suggestion && old.label===next.label && old.target===next.target && old.count===next.count && old.renamed===next.renamed?old:next);
     }
     const observer=new MutationObserver(()=>{
       cancelAnimationFrame(frame);
@@ -134,7 +152,29 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       const el=clickedControl(e,host);
       if(!el) return;
       if(el instanceof HTMLAnchorElement&&(e.button!==0||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey))return;
-      const name=identifyButton(el);
+      const name=identifyButton(el,playing?expected:undefined);
+      if(name&&el.localName==='summary'){
+        if(pending||resolveControl(name,controls()).target!==el){
+          tell('Skipped. Check for duplicate sections.');return;
+        }
+        if(playing&&(name!==expected||lookup().target!==el)){
+          tell('Step unchanged. Check the highlighted control.');return;
+        }
+        const parent=el.parentElement;
+        if(!(parent instanceof HTMLDetailsElement))return;
+        const before=parent.open;
+        // Observe the browser default action after click handlers have run.
+        pending=window.setTimeout(()=>{
+          pending=0;
+          const after=resolveControl(name,controls());
+          if(parent!==el.parentElement||before===parent.open||after.target!==el||!after.satisfied){
+            tell('Step unchanged. Check the section state.');return;
+          }
+          if(playing)completeStep();
+          else if(draft.length<20){replaceDraft([...draft,name]);tell('')}
+        },0);
+        return;
+      }
       if(mode==='record'){
         if(!name) {tell('Skipped. Choose a supported control outside forms.');return;}
         if(resolveControl(name,controls()).target!==el){
@@ -149,30 +189,26 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
           tell('Step unchanged. Check the current button and return if needed.');
           return;
         }
-        if(index===guide.length-1) transition('done');
-        else {
-          checkpoint({mode:'play',buttons:guide,cursor:index+1,lang});
-          approve(null);update(empty);tell('');advance(index+1);
-        }
+        completeStep();
       }
     }
     document.addEventListener('click',handle,true);
     if(playing)window.addEventListener('resize',scan);
     return ()=>{
       window.removeEventListener('resize',scan);
-      observer.disconnect();cancelAnimationFrame(frame);
+      clearTimeout(pending);observer.disconnect();cancelAnimationFrame(frame);
       document.removeEventListener('click',handle,true);
     };
   },[mode,index,expected,approved,guide,draft,lang,revision]);
 
   useEffect(()=>{
     const el=match.target;
-    if(!ready || !(el instanceof HTMLElement))return;
+    if(!ready || match.satisfied || !(el instanceof HTMLElement))return;
     const before=el.style.outline, offset=el.style.outlineOffset;
     el.style.outline='3px solid #7047eb'; el.style.outlineOffset='4px';
     el.scrollIntoView({block:'nearest'});
     return ()=>{el.style.outline=before; el.style.outlineOffset=offset;};
-  },[match.target,ready]);
+  },[match.target,ready,match.satisfied]);
 
   const hint=playing && !ready?recovery(lang,match.count,guide[index-1]):'';
   const path=resume?.buttons ?? (creating?draft:guide);
@@ -201,12 +237,12 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       {mode==='idle' && <><h2>{guide.length?'Your button guide':'Teach a workflow'}</h2>
         <p>Choose a path or record a new one. After navigation, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
       {mode==='record' && <><h2>Recording · {draft.length}/20</h2>
-        <p>{draft.length===20?'Limit reached. Review your steps.':'Choose a supported button, tab, menu item or same-site link. Check the destination before opening a link.'}</p></>}
+        <p>{draft.length===20?'Limit reached. Review your steps.':'Choose a supported button, tab, section, menu item or same-site link. Check the destination before opening a link.'}</p></>}
       {mode==='review' && <><h2>Review steps</h2><p>Identical paths share one entry. Other guides stay saved.</p></>}
       {playing && <><h2>{ready?'Step '+(index+1)+' of '+guide.length:'Guide paused'}</h2>
         <p lang={ready?lang:'en'}>{ready?instruction:match.renamed && actual?
           'Is “'+actual+'” the new label for “'+expected+'”?':
-          match.count>1?'Multiple matches for “'+expected+'”. Waiting for one visible '+(expected.startsWith('Link · ')?'link.':'button.'):
+          match.count>1?'Multiple matches for “'+expected+'”. Waiting for one visible '+(expected.startsWith('Link · ')?'link.':/^(Open|Close) · /.test(expected)?'section.':'button.'):
           'Waiting for “'+expected+'”. Return to the correct view.'}</p>
         {ready&&actual?.startsWith('Link · ')&&<small>Check the destination before opening. Only the link label was saved.</small>}
         {hint && <div className="help" lang={lang}>{hint}</div>}
@@ -244,9 +280,9 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       <button onClick={()=>transition('idle')}>Discard</button>
     </>}
     {playing && <>
-      {!ready && match.renamed && <button className="primary" onClick={()=>match.target && actual && identifyButton(match.target)===actual && approve({node:match.target,label:actual})}>Confirm new label</button>}
+      {!ready && match.renamed && <button className="primary" onClick={()=>match.target && actual && identifyButton(match.target,expected)===actual && approve({node:match.target,label:actual})}>Confirm new label</button>}
       <div className="tools">
-        {ready?<button onClick={focusTarget}>Focus target</button>:
+        {ready&&match.satisfied?<button className="primary" onClick={acceptExisting}>{lang==='hi'?'आगे बढ़ें':lang==='bn'?'এগিয়ে যান':'Continue'}</button>:ready?<button onClick={focusTarget}>Focus target</button>:
           <button onClick={()=>{tell('');rescan(n=>n+1)}}>Retry match</button>}
         {index>0 && <button title="Move the guide back one step without changing the page" onClick={rewind}>Previous step</button>}
       </div>
