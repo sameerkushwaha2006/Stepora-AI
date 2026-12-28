@@ -114,3 +114,7 @@ Local tests passed for multilingual goals, selected spelling corrections, ambigu
 ### 1.7 resume after a form changes
 
 [Form tests](../tests/forms.mjs) ran locally with simulated extension APIs in Chromium. The workshop retained the first two steps when a district control appeared and disappeared. Changing a previous required flag moved the proposed restart point back. A second change invalidated the pending confirmation. The sensitive-control fixture offered no resume action.
+
+### 1.8 multilingual form controls
+
+[Chromium checks](../tests/forms.mjs) with simulated extension APIs passed for Hindi form selection, a switch to Bengali after one step, a changed field, Bengali resume and Hindi completion. [Layout checks](../tests/screens.mjs) checked the active form panel in all three languages at nine viewport sizes. These checks do not assess voice quality or translation of external pages.
