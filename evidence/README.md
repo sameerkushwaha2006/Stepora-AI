@@ -16,3 +16,65 @@ Use this public index for sanitized summaries. Keep raw screenshots, prompts, re
 - Private evidence reference and redaction review
 
 Day 1 model, reasoning effort and token usage were not recorded here. Do not infer them from another session.
+
+## Local walkthrough prototype
+
+Implemented the fixed three-step walkthrough and layout fixtures using React and TypeScript. The recording stores only canonical step names, version and origin. A deterministic alias requires confirmation. This baseline allows later comparison with semantic matching.
+
+- Verified locally with npm test, including TypeScript compilation, bundling and simulated DOM checks for playback, storage contents and layout changes.
+- Playwright Chromium startup failed in the development environment with a socket permission error. The simulated checks do not establish Chrome compatibility. Check the CI run separately.
+- No real applicant data, AI inference or remote sharing was used.
+
+## Variable-length local guides
+
+The user reported completing the initial demo. A renamed control was highlighted correctly but the prompt still said Preview. The [browser regression run](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52172398457) verified the prompt fix.
+
+In v0.2 the recorder stores reviewed field identities in encounter order. The local suite checks optional fields, deduplication and the exact storage payload. A timing-sensitive pause assertion was changed to wait for the state transition. The browser suite also checks the exported file, malformed imports and translated prompts. See PR #2 checks for results. No model metrics are inferred.
+
+## Local library, editor and narration
+
+Introduced copy-on-edit paths, review before deletion and opt-in speech. Local checks passed for the legacy guide key, local voice selection, text fallback and repeat using simulated voices. The browser test exercises editor and voice controls. Audio quality on physical devices remains unverified.
+
+## Toolbar button guide
+
+Added an opt-in recorder for a narrow set of controls. The second fixture changes the page without a reload and lets us move from Settings to Appearance to Dark. Local npm test passed, including mocked tab eligibility checks. The test runner uses a disposable manifest for the second Chromium suite. Actual Chrome toolbar clicks and arbitrary sites require separate verification. See PR #2 checks for run status.
+
+## Same-tab checkpoints
+
+Added a two-page reading fixture, opt-in resume and a session worker. The local tests passed for message ordering, shape checks, origin changes, expiry, tab closure and explicit discard. The browser suite uses test-only injection to simulate reopening the panel on navigation. See the current PR checks for browser results.
+
+## Dashboard and controlled sharing
+
+[PR checks](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks) include tests for searching, removing and restoring a guide, rejecting malformed links, reviewing before saving, and asking again after the same button changes labels.
+
+## Offline search evaluation
+
+Run `node tests/search.mjs` after npm ci. On 14 hand-written paraphrases deliberately chosen to exercise nonliteral lookup, the local run returned the intended guide on 14, versus 0 with substring lookup alone. This is a regression fixture, not an independent estimate of accuracy. Nine ambiguity, exclusion and unrelated queries returned no result. Browser checks cover smart search, filtering, a seeded private query and dashboard network requests. [Earlier dashboard and sharing verification](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52175518327).
+
+## Multiple toolbar paths
+
+[Search CI](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52176036213) passed. Run `node tests/paths.mjs` for legacy records, parallel saves, malformed data, deduplication and origin isolation. The toolbar browser suite includes a file round trip and removal of one of two paths. Check [PR runs](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks) for status.
+
+## Dashboard tour and editing
+
+[Multiple-path verification](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52177013634) passed. The toolbar suite now checks a wrong choice, keyboard navigation, replay, cancellation, reorder, undo, save as copy, removal of that copy and a 360px dashboard overflow check. [Browser checks](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks).
+
+## Guided recovery
+
+[Tour and editor run](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52177719205) passed. Browser checks now include scholarship and toolbar progress, focus transfer, keyboard activation, two competing labels, Hindi hints, retry, rewind and a confirmed Night mode suggestion. [PR checks](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks).
+
+## Sharing tests
+
+[Guided recovery verification](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52178098994) passed. Run node tests/links.mjs for simulated time expiry, owner separation, malformed guides, open counts and revocation. Browser coverage opens the temporary link in a separate Chromium process without extensions. [PR checks](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks).
+
+## Public demo
+
+[Temporary reader verification](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52178771397) passed. [Landing page](https://stepora-ai-demo.vercel.app/) returned HTTP 200 via the deployment provider. tests/demo.mjs exercises the landing source through /welcome at 360, 768 and 1280 pixels and checks multilingual hints, wrong turns, keyboard completion and reset.
+
+## Cloud reader
+
+[Landing verification](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52179726423) passed. A live browser check at https://stepora-guides.vercel.app/ created a four-step sample, opened it in another tab, matched জেলা to step 3, observed one open and verified unavailability after revocation and reload. The live test used one browser. Separate simulated sessions, expiry, limits and concurrent access are covered by node tests/cloud.mjs. No private links or credentials are recorded here.
+
+## Release review · 2026-12-28
+
+Codex traced a stale step after District was cleared while Preview was missing. The [player](../src/guide.tsx) now rechecks prerequisites during a pause. The [browser suite](../tests/demo.mjs) includes this regression. Local npm test passed. A separate headless run with simulated extension storage exercised the bundled player, a Hindi replay, duplicate and renamed controls, Bengali reader search and local link revocation. The captured scholarship path contained step names and omitted the selected district value. See [CI](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks) for installed-extension checks.

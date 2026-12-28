@@ -2,17 +2,102 @@
 
 **Teach once. Guide anyone.**
 
-Stepora is a planned Chrome extension for people who keep asking “Where do I click next?” A creator demonstrates a task once. A learner follows the same steps on the live page, using their own information.
+[Try the interactive demo](https://stepora-ai-demo.vercel.app/) · [हिन्दी](https://stepora-ai-demo.vercel.app/?lang=hi#demo) · [বাংলা](https://stepora-ai-demo.vercel.app/?lang=bn#demo)
 
-**Status — Day 1, design.** No installable extension yet. The first milestone is a local demonstration on a mock scholarship portal.
+The public page simulates a three-step walkthrough without installing anything. Try a wrong button, switch the instruction language and follow the outline. Recording and saved guides require the extension. Run npm run demo and visit http://127.0.0.1:4173/welcome for the same page locally.
 
-## First walkthrough
+Stepora is a prototype Chrome extension for people who keep asking “Where do I click next?” A creator demonstrates a task once. A learner follows the same steps on the live page, using their own information.
 
-1. A creator starts recording and selects **Apply**, **District** and **Preview** on the demo site.
-2. Stepora saves the actions and target descriptions locally. The creator reviews the instructions before sharing.
-3. A learner opens the guide. Stepora highlights the next control and waits for the learner to act.
-4. The site moves **Preview**. Stepora should still find it by its role and label. If two controls match, the guide pauses.
-5. The learner checks their own details and decides whether to submit. Stepora never submits the form.
+## The 90-second tour
+
+[Presenter notes](docs/judges.md) · [Development evidence](evidence/README.md) · [Browser checks](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks)
+
+| Try | What to look for |
+| --- | --- |
+| Record a scholarship guide using Kolkata, then replay in Hindi | The next learner chooses their own district. The guide stores the step name. |
+| Change the layout to Duplicate | The guide pauses when both buttons say Preview. |
+| Switch to Renamed | Check the proposed label. Confirm it and click Review application yourself. |
+| [Open the cloud reader](https://stepora-guides.vercel.app/) | Create a sample link, search for জেলা in the reader, then revoke and refresh. |
+
+## Install from source
+
+```sh
+git clone --branch feat/local-walkthrough https://github.com/sameerkushwaha2006/Stepora-AI.git
+cd Stepora-AI
+```
+
+## Run the demo
+
+Use desktop Chrome and Node.js 22 or 24. From this directory run:
+
+```sh
+npm ci
+npm run build
+npm run demo
+```
+
+1. In Chrome, open `chrome://extensions`, turn on Developer mode and choose **Load unpacked**. Select the generated **dist** folder.
+2. Open http://127.0.0.1:4173/ using that exact address. Keep the terminal running.
+3. Choose **Record walkthrough**, **Apply**, a district and **Preview**. Use sample data. The name field is optional.
+4. Choose **Reload demo**, change the layout to **Moved**, then **Start guide**. Repeat the steps. Try **Duplicate**, **Missing** and **Renamed** to see pause and confirmation behavior.
+5. Reload the demo to start again or delete the saved guide. The guide lives in extension storage on this Chrome profile. Stopping discards an unfinished recording. Reload the demo after stopping mid-form.
+
+The scholarship walkthrough loads automatically on the local demo only. Matching uses explicit roles and labels, with one known alias. There is no external API. Guide playback never fills the form.
+
+## Guide another page
+
+1. Open http://127.0.0.1:4173/practice or a trusted HTTPS page with supported buttons.
+2. Click Stepora in the Chrome toolbar and choose **Open on this page**. The panel starts idle. Choose **Record buttons** to begin.
+3. In the practice page choose **Settings → Appearance → Dark**. Review the steps, undo any unwanted step and save locally.
+4. Reload, reopen Stepora, choose the Renamed layout and start the guide. Confirm Preferences only if it means Settings. Perform each action yourself.
+
+The extension uses activeTab and scripting for user-requested injection. No permanent access to all sites is requested. The recorder recognizes a [small vocabulary](src/controls.ts) of unique visible buttons and tabs. It skips links, form controls, editable regions and unfamiliar labels. Clicks still perform the page’s own actions. Use only trusted, non-sensitive pages. A guide stores the site origin and canonical labels in the current browser profile. Distinct paths are saved separately. Reopen on the intended page after navigation. This mode has no iframe support or automatic clicking.
+
+## Continue after navigation
+
+1. Open http://127.0.0.1:4173/reading and activate Stepora from the toolbar. Choose Record buttons and click Settings. This navigates to a new page.
+2. Reopen Stepora on page two in the same tab. Choose Continue recording, then Grid → Review steps → Save guide. This adds a second path for the same origin.
+3. Return to page one and reopen Stepora. Choose Start guide, then Settings. On page two reopen Stepora and choose Resume guide. Check that Grid is highlighted as step two.
+
+A checkpoint is eligible for 15 minutes after an accepted step or resume, scoped to one tab and origin. The next page always needs your confirmation. Stepora does not store paths, so check the page yourself. Starting over, stopping, discarding, closing the panel or completing the guide clears progress. A full browser restart loses temporary progress. Saved guides remain.
+
+## One end-to-end check
+
+- **Create.** On Original, record Apply → Year → Programme → District → Preview. Optional fields can be skipped or reordered. Changes to an answer do not add duplicate steps. Preview saves each distinct order as a separate guide. Repeated paths reuse their existing entry.
+- **Transfer.** Reload and export JSON. Check the file contains only origin, version and step names. A second Chrome profile with the same extension and demo can import this file, review the steps and confirm saving. Each profile has a local library. Exports contain one path at a time.
+- **Learn.** Choose Hindi or Bengali, switch to Moved and start the guide. Use different answers. Check each instruction and highlight follows the recorded order. The control labels remain in English.
+- **Recover.** Before Preview, switch to Duplicate or Missing. Expect a pause. Switch to Renamed and confirm the alternative only if correct. The prompt must name Review application. Complete the guide.
+- **Edit.** Reload, select a saved path and choose Edit steps. Move fields, add or remove optional steps and save a copy. Identical paths are deduplicated. Switch between saved guides to compare their order.
+- **Listen.** During playback, click Voice off to enable speech or Repeat to hear the current step. Only installed local voices matching the selected language are used. A written hint appears if none is available. Audio stops on pause or exit.
+- **Clean up.** Reload and confirm deletion of the selected guide. The exported file remains on disk until deleted separately.
+
+## Checks
+
+- `npm test` builds the extension and runs the simulated DOM suite. The suite mocks Chrome storage, visibility and trusted events.
+- `npx playwright install chromium` and `npm run test:browser` run the extension in a fresh Chromium profile. The second suite injects the recorder into local fixtures and a mocked second origin using a disposable manifest. Toolbar activation is mocked in the local suite. Stop the demo server first to free port 4173.
+- After source changes, rebuild, reload the extension and refresh the demo page.
+
+## Search, recovery and sharing
+
+Local search ranks a small set of known goals using TF-IDF similarity. It can decline weak matches. Target resolution uses a separate set of supported roles, labels and aliases. Instructions use translated templates. No model API key is required.
+
+**Optional · [Cloud reader](https://stepora-guides.vercel.app/)** — Choose Try a sample guide → Create 30-minute link. Open the QR or link on another device. In Find a step, enter জেলা. Refresh opens on the creator page and try Revoke link. Reopen the cloud reader in the same browser to manage active links. The extension also offers My guides → Share link → Review for cloud sharing for saved scholarship paths. Creating a cloud link is optional. Toolbar JSON and private answers stay out of cloud storage.
+
+The creator session uses a one-hour browser cookie. No email account or cross-device login is included. Opens include reloads and stop counting at 500. A copied guide may outlive revocation. The reader matches a limited vocabulary locally and cannot answer general questions.
+
+**Local temporary reader** — Build the project, run npm run demo and choose My guides → Share link → Temporary link & QR on a scholarship card. Review the steps before creating a link. Open the reader without an extension on the same computer, switch languages and refresh the open count. Keep the creator tab open to revoke. Links last up to 30 minutes and disappear on restart. The offline phone QR contains plain step names. Copies of text cannot be revoked.
+
+**Guided recovery** — On /practice, record Settings → Appearance → Dark with the Original layout. Reload and choose Night mode before starting the saved guide. Check the offline suggestion, then confirm if appropriate. Focus target moves keyboard focus. Press Enter yourself. Two alternatives demonstrates a deliberate pause. Retry match rescans the page. Previous step moves the guide back without undoing a page action. The progress bar counts completed steps in the current run.
+
+**Try a guide** — Open My guides → Try a 3-step tour. Follow the outline to change the sample workspace theme. You can replay the tour without running a server. For a saved toolbar guide, choose Edit steps, reorder or remove a step and save a copy. Check that the shortened sequence still works on the original site. The editor cannot check the live page from the dashboard.
+
+**Multiple guides per site** — Save both practice workflows. Reopen the toolbar and select a saved path by its last button and sequence. To transfer one, choose My guides → Export toolbar JSON. The file shows the site origin and button names. Review these before sharing. On another device, use Import toolbar JSON and check every step before saving. Open the starting page yourself and launch Stepora. No local demo server is needed for a supported HTTPS site.
+
+**Offline smart search** — Record Settings → Appearance → Dark in the practice portal and save. In My guides, try “dark mode kaise lagaye” or “কালো থিম চাই”. Check the suggested step. Switch Smart search off to compare literal results. With a saved scholarship path, try “छात्रवृत्ति”. Search only retrieves saved paths and never starts one. No API key required.
+
+**My guides** — Open the extension popup and choose My guides. Search saved steps, filter by guide type or remove a guide after confirmation. Share a scholarship path with another Stepora user who has the practice server running. Open the link in a new tab and review before saving. The link carries step names only. Toolbar guides stay local unless you export a file.
+
+**Resume across pages** — Record three to five steps on a practice scholarship form, share a small JSON file and follow the guide in English, Hindi or Bengali. Translated step instructions are written templates. Edit step order, keep multiple paths locally and optionally hear instructions with an installed local voice. Scholarship matching uses rules. No remote AI or public hosting is involved.
 
 ## 30-day roadmap
 

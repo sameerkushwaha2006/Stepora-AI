@@ -14,7 +14,21 @@ The first user is helping a family member navigate a scholarship form. The learn
 | Shared TypeScript matcher | Rank candidate elements and explain uncertain matches |
 | Later Node.js API and MongoDB | Store explicitly published guide versions and handle link revocation |
 
-## Example step
+## Current transfer format
+
+The local extension reads and writes exactly three keys. It accepts only version 1 and the demo origin. Apply and Preview are mandatory endpoints. Inside them District must appear once and Programme and Year may each appear once. An imported guide requires confirmation. No instructions, selectors or answers come from the file.
+
+```json
+{"version":1,"origin":"http://127.0.0.1:4173","steps":["Apply","Year","District","Preview"]}
+```
+
+## Library and speech
+
+Each distinct sequence has its own storage key derived from the allowlisted steps. The previous single-guide key stays readable. Identical paths reuse an entry. A separate pointer selects the most recently saved path. The editor requires Apply, District and Preview and only allows changing the order of intermediate fields.
+
+Speech is off by default. It reads translated templates, never DOM text or answers. A local voice must match the instruction language. No matching voice means text only. Pausing, changing steps or leaving playback cancels active narration.
+
+## Future step descriptor
 
 ```json
 {
@@ -49,3 +63,51 @@ The example origin is a placeholder. Use a local fixture during development. All
 | Voice unavailable | Written instruction remains usable |
 
 Measure correct highlights, incorrect highlights and pauses separately on both layouts. Record actual counts before claiming improvements.
+
+## Toolbar recorder
+
+The popup checks the active tab and requests injection of a separate content script on the top-level document. HTTPS and the local practice page are supported. The recorder is idle until the user starts recording. It stores up to 20 canonical action names per guide, scoped to the origin. The allowlist and fixed alias groups live in src/controls.ts. The recorder never reads input values or stores selectors. Exact unique buttons take precedence. A related label needs confirmation. Missing or ambiguous matches pause playback. The panel follows DOM changes within the document. A full navigation removes the panel. The content script sends a checkpoint during click capture before the site navigates. A Manifest V3 worker serializes operations and keeps one checkpoint per tab in chrome.storage.session. Tab identity and origin come from the message sender. A different origin cannot read the checkpoint. Opening the recorder there clears it. Expired checkpoints are discarded on access. Tab close clears the entry. No history or path permission is used.
+
+Reactivation requires a toolbar click and explicit resume. Playback must still match the saved sequence. Matching is origin-scoped, so identical controls on two pages under one origin cannot be distinguished by URL. Browser back/forward cache and immediate page shutdown may interrupt recording.
+
+## My guides
+
+The options page reads validated local entries, filters in memory and listens for storage changes. A practice link encodes the version and a closed list of step names in a localhost fragment. It is neither a cloud upload nor an invitation token. Opening the practice page checks the full sequence and asks for review before saving. Use a fresh tab. Toolbar paths are never linked. Removing a saved guide does not stop an already active tab.
+
+Button matching uses reviewed label groups including selected Hindi and Bengali equivalents. It prefers a unique exact label. Related labels require approval bound to both node and name. The panel explains the rule used. This is deterministic matching, not a trained model.
+
+## Offline search
+
+Literal substring matches take precedence in the selected category. On a miss, the dashboard compares the query with authored multilingual examples for nine goals using cosine similarity on binary term frequencies weighted by inverse document frequency. The best example per goal wins. Reject scores under 0.56 or margins below 0.14. These are heuristic cutoffs, not probabilities. A small exclusion list suppresses some negative requests. The nearest-neighbour index is built on device and queries stay in component state. Search never changes matching or recording. Toolbar paths must end at the requested label. A scholarship path must include the step. The system may miss unfamiliar phrases, complex negations or spelling variants.
+
+## Multiple toolbar paths
+
+A validated origin plus ordered canonical labels identifies a path. Older single-path records remain readable in place. Saving the same sequence reuses its key. A recent pointer selects the default, while a matching session takes precedence when resuming. Open panels keep their current snapshot until reopened. Different pages with identical sequences on the same origin share an entry.
+
+Toolbar JSON transfer is opt-in and discloses the origin. Import accepts at most 8192 bytes, exactly version, origin and buttons, and 1–20 reviewed labels. Only canonical HTTPS origins or the practice origin pass. Review and save are separate. The extension never navigates to an imported origin. A valid label cannot establish that a website is safe. Use trusted sources only.
+
+## Guided introduction and editing
+
+The dashboard tour runs entirely inside a native modal dialog. Three practice buttons change component state. It neither opens a tab nor records clicks. Escape dismisses it. Toolbar edits use a bounded history of 50 snapshots and allow moving or dropping existing labels only. The last step cannot be removed. Saving calls the same validated path writer as recording, preserving the original and reusing existing sequences. Reordering steps cannot guarantee that a page will expose the next control. The learner should check the path before sharing it.
+
+## Guided recovery and progress
+
+The toolbar precomputes goals for reviewed labels using the existing multilingual nearest-neighbour model. Only Dark, Light, Grid and List are eligible. No arbitrary DOM text enters the model. Unique exact matches take precedence. A unique nonliteral suggestion requires confirmation and a tie pauses. This small classifier cannot establish what a website button actually does. Review the action before clicking. The learner can move focus to a fresh, confirmed target. No site action is triggered by Stepora.
+
+The meter reports completed actions, including after resuming a toolbar checkpoint. It does not store history or measure task success on the destination site. Previous step changes the cursor and checkpoint, never the page. The learner returns to the correct view manually. English, Hindi and Bengali recovery prompts use templates. Speech depends on a compatible local voice.
+
+## Temporary reader
+
+Local mode binds to 127.0.0.1:4173. The dashboard opens /share with the reviewed practice sequence in the fragment. A POST after confirmation creates a random reader ID and separate owner capability held in the creator page's memory. The reader passes the ID in a POST body. The service holds at most 500 allowlisted scholarship sequences for 30 minutes per process. Only the owner can retrieve counts or revoke. Counts are successful reads, including reloads, not unique people or completions. Revocation blocks new reads. Already rendered content and plain-text QR copies remain visible.
+
+Optional single-instance staging mode uses STEPORA_PUBLIC_ORIGIN set to a canonical HTTPS origin and PORT behind a trusted proxy preserving Host. Build first and start node demo/server.mjs. Open the hosted /share page manually and paste the practice link. Hosted QR codes encode the temporary reader URL. No hosted URL is configured in the extension. Do not expose this prototype to unrestricted public traffic. Creation has no accounts or per-user limits. Use a private staging environment with edge access controls. No durable database or cross-instance synchronization. QR generation runs locally using qrcode-generator under MIT.
+
+## Public demo
+
+Only demo/landing.html is deployed as index.html on the Stepora demo project. It is a standalone practice simulation. No recording, extension data, sharing API or secrets are deployed. Copy demo link includes the language selection only. The public deployment is a snapshot, independent of later branch pushes.
+
+## Phase 7 cloud reader
+
+The separate Stepora Guides deployment uses cloud/api/guide.mjs with a private Vercel Blob store. Stage it with npm ci, npm run build and node cloud/stage.mjs from the root. Deploy cloud/ with public/ as the static directory and the API as a Node function. Connect private storage server-side. Never put the storage credential in dist or Git. The local server remains independent.
+
+The server accepts only the fixed scholarship vocabulary. It generates independent reader IDs and anonymous creator sessions, keeping a digest of the creator credential. Creator management is tied to a one-hour HttpOnly cookie. Reader IDs are carried in fragments. Read access expires after 30 minutes. Expired records are omitted on subsequent writes and the small shared storage object has a one-day TTL from its last write. Conditional writes retry conflicts. Read counts include reloads and cap at 500 per link. Six active links per session and 120 total limit prototype state. This is a demo with no user identity verification, distributed rate limiter or long-term analytics. Only public sample workflows belong here. The reader step finder uses the on-device index without posting the query.
