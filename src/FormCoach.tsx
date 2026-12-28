@@ -87,10 +87,13 @@ function scan(){
   return Array.from(document.forms,form=>({form,steps:fields(form)})).filter(x=>x.steps.length>0);
 }
 type Choice=ReturnType<typeof scan>[number];
+function sameStep(a:Field,b:Field){
+  return a.node===b.node&&a.key===b.key&&a.required===b.required;
+}
 function unchanged(choice:Choice){
   const next=fields(choice.form);
   return choice.form.isConnected && next.length===choice.steps.length && next.every((f,i)=>
-    f.node===choice.steps[i].node&&f.key===choice.steps[i].key&&f.required===choice.steps[i].required);
+    sameStep(f,choice.steps[i]));
 }
 
 export function FormCoach({exit}:{exit:()=>void}){
@@ -99,10 +102,23 @@ export function FormCoach({exit}:{exit:()=>void}){
   const [index,move]=useState(0);
   const [lang,setLang]=useState<Language>('en');
   const [changed,warn]=useState(false);
+  const [resume,setResume]=useState<{target:Choice;at:number}|null>(null);
   const current=choice?.steps[index];
   const text=current?prompts[current.key][{en:0,hi:1,bn:2}[lang]]:'';
   function reset(stale=false){
-    choose(null);move(0);warn(stale);update(scan());
+    const available=scan();
+    const target=stale&&choice?available.find(item=>item.form===choice.form):undefined;
+    // Only keep the consecutive, unchanged steps the learner already passed.
+    let at=0;
+    if(target&&choice){
+      while(at<index&&at<target.steps.length&&sameStep(target.steps[at],choice.steps[at]))at++;
+    }
+    setResume(target&&at>0&&at<target.steps.length?{target,at}:null);
+    choose(null);move(0);warn(stale);update(available);
+  }
+  function begin(target:Choice,at=0){
+    if(!unchanged(target)){reset(true);return}
+    setResume(null);warn(false);move(at);choose(target);
   }
   useLayoutEffect(()=>{
     if(!choice||!current)return;
@@ -141,7 +157,11 @@ export function FormCoach({exit}:{exit:()=>void}){
       {!choices.length&&<p>No supported fields found. Open a form and scan again.</p>}
       {choices.map(({steps},i)=><div className="help" key={i}>
         <b>Form {i+1}</b><p>{steps.map(f=>f.key).join(' → ')}</p>
-        <button className="primary" onClick={()=>choose(choices[i])}>Guide form {i+1}</button>
+        {resume?.target===choices[i]&&<>
+          <p>Keep {resume.at} unchanged {resume.at===1?'step':'steps'} or start again.</p>
+          <button className="primary" onClick={()=>begin(choices[i],resume.at)}>Resume at {steps[resume.at].key}</button>
+        </>}
+        <button className={resume?.target===choices[i]?'':'primary'} onClick={()=>begin(choices[i])}>{resume?.target===choices[i]?'Restart form':'Guide form'} {i+1}</button>
       </div>)}
       <button onClick={()=>reset()}>Scan again</button>
     </>:current?<>

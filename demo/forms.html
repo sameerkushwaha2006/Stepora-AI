@@ -16,6 +16,7 @@ h2 span{color:#6242c4;background:#eeeaff;padding:5px 9px;border-radius:9px;font-
 div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:16px}
 label{font-size:14px;font-weight:600;min-width:0}
 input,select{display:block;width:100%;margin-top:7px;padding:12px 10px;font:15px system-ui;color:#292344;border:1px solid #c8c5db;background:#fafaff;border-radius:10px}
+#toggle-location{background:#f1efff;color:#4926a8;border:1px solid #d6cff7;border-radius:9px;padding:9px 14px;margin-top:16px;cursor:pointer;font:600 14px system-ui}
 small{color:#605c78}
 @media(max-width:920px){main{margin:24px 5% 48vh}}
 </style>
@@ -28,8 +29,10 @@ small{color:#605c78}
 <div>
 <label>Workshop *<select required><option value="">Choose a topic</option><option>Web design</option><option>Data science</option></select></label>
 <label>Time slot *<select required><option value="">Choose a slot</option><option>10 am</option><option>3 pm</option></select></label>
+<label hidden id="location">District<input autocomplete="off" placeholder="Sample district"></label>
 <label>Preferred language<select><option>English</option><option>Hindi</option><option>Bengali</option></select></label>
 </div>
+<button type="button" id="toggle-location" aria-controls="location" aria-expanded="false">Add district field</button>
 </form>
 <form autocomplete="off">
 <h2><span>02</span>Job search</h2>
@@ -42,5 +45,13 @@ small{color:#605c78}
 </form>
 <small>Practice only. Your answers stay on this page. Nothing is submitted.</small>
 </main>
-<script>document.addEventListener('submit',e=>e.preventDefault())</script>
+<script>
+const toggle=document.querySelector('#toggle-location');
+const locationField=document.querySelector('#location');
+toggle.onclick=()=>{
+  locationField.hidden=!locationField.hidden;
+  toggle.textContent=locationField.hidden?'Add district field':'Remove district field';
+  toggle.setAttribute('aria-expanded',String(!locationField.hidden));
+};
+document.addEventListener('submit',e=>e.preventDefault())</script>
 </html>

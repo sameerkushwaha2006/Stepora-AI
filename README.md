@@ -146,3 +146,9 @@ After building, stop the running demo and install Chromium as described above.
 Start the demo and visit http://127.0.0.1:4173/forms. Open Stepora from the toolbar, enable it on this page and choose **Guide form fields**. Pick the workshop or job search form. Try a different instruction language, focus the highlighted field and use Next or Previous. Finish ends the guide without submitting. Use sample data only.
 
 Guidance covers ten recognized labels on supported text, search and select fields. Instructions are available in English, Hindi and Bengali. An unrecognized field may be skipped, so finishing does not certify that the form is valid or complete. This feature does not record answers or save a replay.
+
+## Resume after a change in 1.7
+
+On /forms, guide the workshop form. Choose Next field twice to reach Language. Click **Add district field** on the practice page. Review the updated order, then select **Resume at District** or **Restart form 1**. Remove the field to try the reverse transition.
+
+Stepora remembers which instructions you passed during this guide. It does not check whether an answer is complete. Only consecutive unchanged steps from the beginning carry over. Closing the guide or reloading clears this progress.
