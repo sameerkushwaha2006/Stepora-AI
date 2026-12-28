@@ -1,0 +1,7 @@
+{
+  "name":"stepora-guides",
+  "private":true,
+  "version":"1.0.0",
+  "type":"module",
+  "dependencies":{"@vercel/blob":"3.0.1"}
+}

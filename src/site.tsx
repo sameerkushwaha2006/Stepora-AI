@@ -1,0 +1,276 @@
+import {ProgressMeter,recovery} from './ProgressMeter';
+import { session, type Progress } from './checkpoint';
+import { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { identifyButton, resolveControl, selector, type Label } from './controls';
+import { Voice } from './Voice';
+import type { Language } from './steps';
+
+const site=location.origin;
+import {paths,savePath,deletePath,type Saved} from './paths';
+type Mode='resume'|'loading'|'idle'|'record'|'review'|'saving'|'play'|'done';
+const controls=()=>Array.from(document.querySelectorAll(selector));
+type Match=ReturnType<typeof resolveControl>;
+const empty:Match={suggestion:undefined,label:undefined,count:0,target:null,renamed:false};
+
+function SitePanel({close}:{close:()=>void}){
+  const [mode,modeTo]=useState<Mode>('loading');
+  const [resume,recover]=useState<Progress|null>(null);
+  const [draft,record]=useState<Label[]>([]);
+  const [items,list]=useState<Saved[]>([]);
+  const [selected,select]=useState('');
+  const current=items.find(p=>p.id===selected)??items[0];
+  const guide=current?.buttons??[];
+  const [index,advance]=useState(0);
+  const [match,update]=useState<Match>(empty);
+  const [approved,approve]=useState<{node:Element,label:Label}|null>(null);
+  const [revision,rescan]=useState(0);
+  const [notice,tell]=useState('');
+  const [left,move]=useState(false);
+  const [lang,setLang]=useState<Language>('en');
+  const playing=mode==='play';
+  const creating=mode==='record'||mode==='review';
+  const expected=guide[index];
+  const actual=identifyButton(match.target);
+  const ready=playing && actual && (!match.renamed || (approved?.node===match.target && approved?.label===actual));
+  const instruction=lang==='hi'?'“'+actual+'” दबाएँ।':lang==='bn'?'“'+actual+'” চাপুন।':'Choose “'+actual+'”.';
+
+  function focusTarget(){
+    const hit=resolveControl(expected,controls());
+    if(!ready || !(hit.target instanceof HTMLElement) || hit.target!==match.target || hit.label!==actual){
+      approve(null);update(hit);return;
+    }
+    hit.target.focus({preventScroll:true});
+    hit.target.scrollIntoView({block:'center'});
+    if(document.activeElement!==hit.target)tell('Use the highlighted control directly.');
+  }
+  function rewind(){
+    if(index===0)return;
+    const cursor=index-1;
+    advance(cursor);approve(null);update(empty);tell('');
+    checkpoint({mode:'play',buttons:guide,cursor,lang});
+  }
+  function checkpoint(value?:Progress){
+    void session(value?'write':'clear',value).catch(()=>tell('Session unavailable. Continue on this page only.'));
+  }
+  function transition(next: Mode){
+    if(next==='idle' || next==='done' || next==='record' || next==='play') checkpoint();
+    recover(null);
+    modeTo(next); tell(''); approve(null); update(empty); advance(0);
+    if(next!=='review' && next!=='saving') record([]);
+  }
+  useEffect(()=>{
+    async function load(){
+      try {
+        const saved=await paths(site);
+        list(saved);
+        const state=await session('read');
+        const previous=saved.find(p=>p.buttons.join()===state?.buttons.join());
+        if(state && (state.mode==='record' || previous)){
+          if(state.mode==='play' && previous)select(previous.id);
+          recover(state);
+          modeTo('resume');
+          return;
+        }
+        if(state) checkpoint();
+      } catch {tell('Could not restore this session. You can still practice on this page.');}
+      modeTo('idle');
+    }
+    void load();
+  },[]);
+  function continueGuide(state:Progress){
+    if(state.mode==='record') record(state.buttons);
+    advance(state.cursor);
+    setLang(state.lang);
+    modeTo(state.mode);
+    recover(null);
+    checkpoint(state);
+  }
+  function replaceDraft(buttons:Label[]){
+    record(buttons);
+    checkpoint(buttons.length ? {mode:'record',buttons,cursor:0,lang} : undefined);
+  }
+  async function persist(remove=false){
+    transition('saving');
+    try {
+      if(remove){
+        await deletePath(current.id);
+        select('');
+      }else{
+        const saved=await savePath({version:1,origin:site,buttons:draft});
+        select(saved.id);
+      }
+      list(await paths(site));
+      transition('idle');
+      tell(remove?'Guide deleted.':'Guide saved on this device.');
+    } catch {
+      modeTo(remove?'idle':'review');
+      tell('Storage unavailable. Try again.');
+    }
+  }
+
+  useEffect(()=>{
+    if(!playing && mode!=='record') return;
+    const lookup=()=>resolveControl(expected,controls());
+    let frame=0;
+    function scan(){
+      const next=lookup();
+      if(approved && (approved.node!==next.target || approved.label!==next.label))approve(null);
+      update(old=>old.suggestion===next.suggestion && old.label===next.label && old.target===next.target && old.count===next.count && old.renamed===next.renamed?old:next);
+    }
+    const observer=new MutationObserver(()=>{
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(scan);
+    });
+    if(playing){
+      scan();
+      observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,
+        attributeFilter:['type','form','contenteditable','class','style','disabled','hidden','aria-label','aria-disabled','aria-hidden','inert','role']});
+    }
+    function handle(e:MouseEvent){
+      if(!e.isTrusted || !(e.target instanceof Element)) return;
+      const el=e.target.closest(selector);
+      if(!el) return;
+      const name=identifyButton(el);
+      if(mode==='record'){
+        if(!name) {tell('Skipped. Only supported buttons outside forms can be recorded.');return;}
+        if(resolveControl(name,controls()).target!==el){
+          tell('Skipped. Several buttons have this label.');return;
+        }
+        if (draft.length>=20) return;
+        replaceDraft([...draft,name]);
+        tell('');
+      } else {
+        const hit=lookup();
+        if(!name || !hit.target || el!==hit.target || (hit.renamed && (approved?.node!==el || approved.label!==name))){
+          tell('Step unchanged. Check the current button and return if needed.');
+          return;
+        }
+        if(index===guide.length-1) transition('done');
+        else {
+          checkpoint({mode:'play',buttons:guide,cursor:index+1,lang});
+          approve(null);update(empty);tell('');advance(index+1);
+        }
+      }
+    }
+    document.addEventListener('click',handle,true);
+    if(playing)window.addEventListener('resize',scan);
+    return ()=>{
+      window.removeEventListener('resize',scan);
+      observer.disconnect();cancelAnimationFrame(frame);
+      document.removeEventListener('click',handle,true);
+    };
+  },[mode,index,expected,approved,guide,draft,lang,revision]);
+
+  useEffect(()=>{
+    const el=match.target;
+    if(!ready || !(el instanceof HTMLElement))return;
+    const before=el.style.outline, offset=el.style.outlineOffset;
+    el.style.outline='3px solid #7047eb'; el.style.outlineOffset='4px';
+    el.scrollIntoView({block:'nearest'});
+    return ()=>{el.style.outline=before; el.style.outlineOffset=offset;};
+  },[match.target,ready]);
+
+  const hint=playing && !ready?recovery(lang,match.count,guide[index-1]):'';
+  const path=resume?.buttons ?? (creating?draft:guide);
+  return <aside className={left?'left':''} aria-label="Stepora button guide">
+    <header><strong>✦ Stepora AI</strong><button onClick={()=>move(!left)}>Move</button>
+    <button aria-label="Close Stepora" onClick={()=>{checkpoint();close();}}>×</button></header>
+    <small>{location.host}</small>
+    {(playing || mode==='done' || resume?.mode==='play') &&
+      <ProgressMeter lang={resume?.lang??lang} total={path.length} count={mode==='done'?path.length:resume?.cursor??index}/>}
+    <div aria-live="polite">
+      {mode==='resume' && resume && <>
+        <h2>{resume.mode==='record'?'Continue recording?':'Resume your guide?'}</h2>
+        <p>{resume.mode==='record'?resume.buttons.length+' recorded steps. Recording is paused.':
+          'Next: '+resume.buttons[resume.cursor]+'. Check you are on the right page.'}</p>
+        <button className="primary" onClick={()=>continueGuide(resume)}>{resume.mode==='record'?'Continue recording':'Resume guide'}</button>
+        <button onClick={()=>transition('idle')}>Discard progress</button>
+      </>}
+      {mode==='idle' && <><h2>{guide.length?'Your button guide':'Teach a workflow'}</h2>
+        <p>Choose a path or record a new one. After navigation, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
+      {mode==='record' && <><h2>Recording · {draft.length}/20</h2>
+        <p>{draft.length===20?'Limit reached. Review your steps.':'Click safe navigation buttons such as Settings, Appearance and Dark. Avoid sensitive actions.'}</p></>}
+      {mode==='review' && <><h2>Review steps</h2><p>Identical paths share one entry. Other guides stay saved.</p></>}
+      {playing && <><h2>{ready?'Step '+(index+1)+' of '+guide.length:'Guide paused'}</h2>
+        <p lang={ready?lang:'en'}>{ready?instruction:match.renamed && actual?
+          'Is “'+actual+'” the new label for “'+expected+'”?':
+          match.count>1?'Multiple matches for “'+expected+'”. Waiting for one visible button.':
+          'Waiting for “'+expected+'”. Return to the correct view.'}</p>
+        {hint && <div className="help" lang={lang}>{hint}</div>}
+        {actual && <small>{match.suggestion?'Offline suggestion · '+match.suggestion:match.renamed?'Related label · check the meaning':'Exact label · one match'}</small>}</>}
+      {mode==='done' && <h2>Guide complete</h2>}
+      {mode==='saving' && <p>Saving…</p>}
+      {mode==='loading' && <p>Loading…</p>}
+      {notice && <p role="status">{notice}</p>}
+    </div>
+    {mode==='idle' && items.length>1 && <label>Saved paths · {items.length}
+      <select value={current.id} aria-label="Saved paths" onChange={e=>{select(e.target.value);tell('')}}>
+        {items.map((p,i)=><option key={p.id} value={p.id}>{i+1}. {p.buttons.at(-1)} · {p.buttons.join(' → ')}</option>)}
+      </select></label>}
+    {path.length>0 && <ol>{path.map((name,i)=><li key={i} aria-current={playing && i===index?'step':undefined}>{i+1}. {name}</li>)}</ol>}
+    {mode==='idle' && <>
+      {guide.length>0 && <button className="primary" onClick={()=>transition('play')}>Start guide</button>}
+      <button className={guide.length?'':'primary'} onClick={()=>transition('record')}>Record buttons</button>
+      {guide.length>0 && <button onClick={()=>{if(confirm('Delete only the selected guide?')) void persist(true);}}>Delete guide</button>}
+    </>}
+    {creating && <>
+      {mode==='record'?<button className="primary" disabled={!draft.length} onClick={()=>transition('review')}>Review steps</button>:
+        <button className="primary" disabled={!draft.length} onClick={()=>void persist()}>Save guide</button>}
+      <button disabled={!draft.length} onClick={()=>replaceDraft(draft.slice(0,-1))}>Undo last</button>
+      {mode==='review' && <button onClick={()=>modeTo('record')}>Resume recording</button>}
+      <button onClick={()=>transition('idle')}>Discard</button>
+    </>}
+    {playing && <>
+      {!ready && match.renamed && <button className="primary" onClick={()=>match.target && actual && identifyButton(match.target)===actual && approve({node:match.target,label:actual})}>Confirm new label</button>}
+      <div className="tools">
+        {ready?<button onClick={focusTarget}>Focus target</button>:
+          <button onClick={()=>{tell('');rescan(n=>n+1)}}>Retry match</button>}
+        {index>0 && <button title="Move the guide back one step without changing the page" onClick={rewind}>Previous step</button>}
+      </div>
+      <select aria-label="Instructions"  value={lang} onChange={e=>setLang(e.target.value as Language)}>
+        <option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option>
+      </select>
+      <Voice lang={lang} text={ready?instruction:hint}/>
+      <button onClick={()=>transition('idle')}>Stop</button>
+    </>}
+    {mode==='done' && <button onClick={()=>transition('idle')}>Back to guide</button>}
+  </aside>;
+}
+
+function mount(){
+  const host=document.createElement('div');
+  host.id='stepora-button-panel';
+  const shadow=host.attachShadow({mode:'open'});
+  const css=document.createElement('style');
+  css.textContent=`
+    :host{all:initial}
+    aside{position:fixed;right:16px;bottom:18px;z-index:2147483647;background:white;color:#221d36;
+      width:min(300px,80vw);border:1px solid #ded9ee;border-radius:20px;padding:20px;
+      box-shadow:0 12px 42px #22133a26;max-height:77vh;overflow:auto;font:14px/1.5 system-ui}
+    aside.left{left:16px;right:auto}
+    header,.tools{display:flex;align-items:center;gap:6px}
+    strong{margin-right:auto;font-size:16px;color:#633ece}
+    header button{width:auto;margin:0}
+    small{display:block;margin-top:6px;color:#746996;overflow-wrap:anywhere}
+    h2{font-size:21px;margin:14px 0 4px} p{margin:6px 0 12px;color:#57516e}
+    button,select{width:100%;padding:10px;border-radius:10px;color:#473773;background:#f3f0ff;
+      font:600 13px system-ui;border:0;cursor:pointer;margin-top:6px}
+    button.primary,li[aria-current]{background:#6037cd;color:white}
+    .help{background:#f2efff;color:#392676;padding:10px;border-radius:9px}
+    :focus-visible{outline:3px solid #6538d0;outline-offset:2px}
+    button:disabled{opacity:.5;cursor:default}
+    ol{display:flex;list-style:none;flex-wrap:wrap;gap:5px;padding:0;max-height:130px;overflow:auto}
+    li{border-radius:8px;background:#f1f0fa;padding:5px 8px;font-size:12px}
+  `;
+  shadow.append(css);
+  document.body.append(host);
+  const root=createRoot(shadow);
+  function close(){root.unmount();host.remove();window.removeEventListener('pagehide',close);}
+  window.addEventListener('pagehide',close);
+  root.render(<SitePanel close={close}/>);
+}
+
+if((location.protocol==='https:' || site==='http://127.0.0.1:4173') &&
+  !(site==='http://127.0.0.1:4173' && location.pathname==='/') &&
+  !document.getElementById('stepora-button-panel')) mount();

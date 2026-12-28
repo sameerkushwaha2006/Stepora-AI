@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading room • Stepora</title>
+<style>
+body{background:#f7f6f1;color:#192b30;font:16px/1.65 system-ui;margin:0}
+main{margin:10vh 5vw 360px;max-width:620px}
+small{font-weight:700;letter-spacing:.14em;color:#226855}
+h1{font:normal 46px/1.12 Georgia;margin:20px 0}
+section{background:white;padding:28px;border-radius:20px;border:1px solid #e2e0db}
+button{font:600 16px system-ui;padding:12px 24px;background:#1c5649;color:white;border:0;border-radius:10px;cursor:pointer}
+button:focus-visible{outline:3px solid #7c58de;outline-offset:4px}
+a{color:#1c5649}
+</style>
+<main>
+<small>READING ROOM · PAGE <span id="position"></span> OF 2</small>
+<h1></h1>
+<section>
+<p id="hint"></p>
+<button type="button"></button>
+<p role="status"></p>
+</section>
+<p>Practice only. This uses the same local site guide as <a href="/practice">Reading preferences</a>.</p>
+</main>
+<script>
+const second=location.pathname==='/reading/options';
+const el=s=>document.querySelector(s);
+el('#position').textContent=second?'2':'1';
+el('h1').textContent=second?'Choose a view':'Your reading space';
+el('#hint').textContent=second?
+  'Reopen Stepora from the toolbar and resume. Choose Grid. If recording, review and save your steps.':
+  'Open Stepora from the toolbar. Record buttons or start your saved guide. Settings will open a new page in this tab.';
+el('button').textContent=second?'Grid':'Settings';
+el('button').onclick=()=>{
+  if(!second){location.assign('/reading/options');return;}
+  el('[role=status]').textContent='Grid selected. Practice complete.';
+};
+if(second){
+ const link=document.createElement('a');
+ link.href='/reading';link.textContent='Back to page one';el('main').append(link);
+}
+</script>
+</html>
