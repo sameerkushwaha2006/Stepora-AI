@@ -179,7 +179,7 @@ function wikiLink(el:HTMLAnchorElement, text:string, desired?:Label):Label|undef
   // MediaWiki labels a protected page's source link action=edit. Do not accept
   // an ordinary Edit link, unprotected editor, or arbitrary action query.
   if((top||tools)&&text==='view source'&&/^ca-viewsource(?:-more)?$/.test(item)&&
-    /this page is protected\. you can view its source/i.test(el.title)&&action('edit'))
+    /^this page is protected\.\s+you can view its source(?:\s+\[[\w-]+\])?$/i.test(el.title)&&action('edit'))
     return tools?'Link · Tools · View source':'Link · View source';
   if(tools){
     if(text==='what links here'&&item==='t-whatlinkshere'&&!url.search&&path.startsWith('/wiki/Special:WhatLinksHere/'))return 'Link · Tools · What links here';

@@ -164,7 +164,7 @@ for(const href of ['/w/index.php?title=PRIVATE_ARTICLE&action=delete','/w/index.
 }
 hist.href='/w/index.php?title=PRIVATE_ARTICLE&action=history';
 const source=get('ca-viewsource').firstElementChild;source.title='Edit this page';assert.equal(wc.identifyButton(source),undefined);
-source.title='This page is protected. You can view its source';source.textContent='Edit';assert.equal(wc.identifyButton(source),undefined);
+source.title='This page is protected.\nYou can view its source [alt-e]';assert.equal(wc.identifyButton(source),'Link · View source');source.textContent='Edit';assert.equal(wc.identifyButton(source),undefined);
 assert.ok(!links().some(a=>a.textContent==='Upload file'&&wc.identifyButton(a)));
 assert.equal(wc.identifyButton(wd.querySelector('form input')),undefined);
 assert.equal(wc.identifyButton(wd.querySelector('form a')),undefined);
