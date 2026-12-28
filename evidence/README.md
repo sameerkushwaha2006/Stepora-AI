@@ -134,3 +134,7 @@ Local tests passed for multilingual goals, selected spelling corrections, ambigu
 ### 1.12 form panel positioning
 
 The [placement test](../tests/placement.mjs) reproduced a covered bottom field at 360 × 640 in local headless Chromium before the fix. With simulated extension APIs the updated panel cleared the fixed field at the top and bottom, retained focus while the field moved, and passed resize, manual Move and cleanup checks. Additional sizes included 1024 × 600 and 360 × 340. These are browser viewports, not physical phone tests.
+
+### 1.13 keyboard controls
+
+[Keyboard tests](../tests/keyboard.mjs) passed locally in Chromium with simulated extension APIs. They exercised form choice, normal text editing, scoped arrow navigation, returning from a field, revisiting a missing answer, a changed form, exit focus and shortcut cleanup. The test used a synthetic field. Keyboard layouts and physical assistive devices were not exhaustively tested.

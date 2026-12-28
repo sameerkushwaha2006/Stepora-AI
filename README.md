@@ -176,3 +176,9 @@ The full guide also checks supported optional controls. The review reads browser
 ## Keep the field in view in 1.12
 
 When the guide overlaps a highlighted form field, Stepora moves the panel to the side or above or below the field when space permits. Use **Move** to choose the position for the current step. Automatic placement resumes at the next field. Very small viewports or oversized controls can still require scrolling.
+
+## Keyboard navigation in 1.13
+
+Open **Guide form fields**. Choose a language and use Tab and Enter to select a form. On **Focus field**, use Left and Right to move between steps. Right on the last step opens review. Enter focuses the highlighted field. Use Ctrl + Shift + Space in that field to return to the guide. When revisiting an issue, Right on **Focus field** returns to review. Stop guidance returns focus to **Guide form fields**.
+
+Arrow keys inside website inputs keep their normal editing behavior. The return shortcut is attached only to the current control. Some operating systems and input methods reserve shortcuts. Tab navigation remains available.

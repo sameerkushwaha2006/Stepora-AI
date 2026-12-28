@@ -2,7 +2,7 @@ import {FormCoach} from './FormCoach';
 import { GoalBuilder } from './GoalBuilder';
 import {ProgressMeter,recovery} from './ProgressMeter';
 import { session, type Progress } from './checkpoint';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { identifyButton, resolveControl, type Label } from './controls';
 import { Voice } from './Voice';
@@ -16,6 +16,7 @@ type Match=ReturnType<typeof resolveControl>;
 const empty:Match={suggestion:undefined,label:undefined,count:0,target:null,renamed:false};
 
 function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
+  const restoreFormFocus=useRef(false);
   const controls=()=>pageControls(host);
   const [mode,modeTo]=useState<Mode>('loading');
   const [resume,recover]=useState<Progress|null>(null);
@@ -213,7 +214,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       {mode==='loading' && <p>Loading…</p>}
       {notice && <p role="status">{notice}</p>}
     </div>
-    {mode==='fields' && <FormCoach exit={()=>modeTo('idle')}/> }
+    {mode==='fields' && <FormCoach exit={()=>{restoreFormFocus.current=true;modeTo('idle')}}/> }
     {mode==='plan' && <GoalBuilder items={items} controls={controls} cancel={()=>transition('idle')}
       choose={steps=>{record(steps);markGenerated(true);transition('review')}}/>}
     {mode==='idle' && items.length>1 && <label>Saved paths · {items.length}
@@ -223,7 +224,12 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     {mode!=='plan' && mode!=='fields' && path.length>0 && <ol>{path.map((name,i)=><li key={i} aria-current={playing && i===index?'step':undefined}>{i+1}. {name}</li>)}</ol>}
     {mode==='idle' && <>
       {guide.length>0 && <button className="primary" onClick={()=>transition('play')}>Start guide</button>}
-      <button onClick={()=>transition('fields')}>Guide form fields</button>
+      <button ref={node=>{
+        if(node&&restoreFormFocus.current){
+          restoreFormFocus.current=false;
+          node.focus();
+        }
+      }} onClick={()=>transition('fields')}>Guide form fields</button>
       <button onClick={()=>transition('plan')}>Build from a goal</button>
       <button className={guide.length?'':'primary'} onClick={()=>transition('record')}>Record buttons</button>
       {guide.length>0 && <button onClick={()=>{if(confirm('Delete only the selected guide?')) void persist(true);}}>Delete guide</button>}
