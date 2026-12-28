@@ -39,6 +39,13 @@ try {
   await click('Record walkthrough');
   await page.locator('#apply[data-stepora-target]').click();
   await page.fill('input[autocomplete=off]','PRIVATE_SAMPLE');
+  await layout('Missing');
+  await page.locator('#district').press('ArrowDown');
+  await visible('Guide paused');
+  await page.locator('#district').press('ArrowUp');
+  await page.locator('#district[data-stepora-target]').waitFor();
+  await layout('Original');
+  console.log('PASS recording detects cleared district during a missing Preview');
   await page.locator('#district[data-stepora-target]').press('ArrowDown');
   await page.locator('button[data-stepora-target]').waitFor();
   await click('Preview');
@@ -53,6 +60,8 @@ try {
   await dashboard.getByText(/No matching guides/).waitFor();
   await dashboard.getByLabel('Find guides').fill('district');
   await dashboard.getByText('Share link').click();
+  assert.equal(await dashboard.getByText(/Review for cloud sharing/).getAttribute('href'),
+    'https://stepora-guides.vercel.app/share#stepora=1.Apply.District.Preview');
   const link=await dashboard.getByLabel('Practice link').inputValue();
   assert.equal(link,'http://127.0.0.1:4173/#stepora=1.Apply.District.Preview');
   const shareUrl=await dashboard.getByText(/Temporary link/).getAttribute('href');

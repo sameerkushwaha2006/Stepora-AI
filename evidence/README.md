@@ -74,3 +74,7 @@ Run `node tests/search.mjs` after npm ci. On 14 hand-written paraphrases deliber
 ## Cloud reader
 
 [Landing verification](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52179726423) passed. A live browser check at https://stepora-guides.vercel.app/ created a four-step sample, opened it in another tab, matched জেলা to step 3, observed one open and verified unavailability after revocation and reload. The live test used one browser. Separate simulated sessions, expiry, limits and concurrent access are covered by node tests/cloud.mjs. No private links or credentials are recorded here.
+
+## Release review · 2026-12-28
+
+Codex traced a stale step after District was cleared while Preview was missing. The [player](../src/guide.tsx) now rechecks prerequisites during a pause. The [browser suite](../tests/demo.mjs) includes this regression. Local npm test passed. A separate headless run with simulated extension storage exercised the bundled player, a Hindi replay, duplicate and renamed controls, Bengali reader search and local link revocation. The captured scholarship path contained step names and omitted the selected district value. See [CI](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks) for installed-extension checks.

@@ -40,11 +40,11 @@ function Guide({card}:{card:Card}){
       <button className="danger" onClick={()=>{set('delete');say('')}}>Remove</button></footer>
     {!link && action==='edit' && <PathEditor origin={card.title} steps={card.steps} close={()=>set('')}
       done={()=>{set('');say('Path saved. The original is still available.')}}/>}
-    {link && action==='share' && <aside>Use the practice link with Stepora and the demo server. For a read-only guide without the extension, choose Temporary link &amp; QR.
+    {link && action==='share' && <aside><strong>Share this guide</strong><p>Choose cloud sharing for another device. The practice link and temporary local reader require your demo server.</p>
       <input readOnly aria-label="Practice link" value={link} onFocus={e=>e.target.select()}/>
-      <a target="_blank" rel="noreferrer" href={'https://stepora-guides.vercel.app/share'+new URL(link).hash}>Review for cloud sharing ↗</a>
-      <a className="primary" target="_blank" rel="noreferrer" href={origin+"/share"+new URL(link).hash}>Temporary link &amp; QR ↗</a>
-      <button onClick={async()=>{try{await navigator.clipboard.writeText(link);say('Link copied.')}catch{say('Select the link above and copy it manually.')}}}>Copy link</button></aside>}
+      <section><a className="primary" target="_blank" rel="noreferrer" href={'https://stepora-guides.vercel.app/share'+new URL(link).hash}>Review for cloud sharing ↗</a>
+      <a target="_blank" rel="noreferrer" href={origin+"/share"+new URL(link).hash}>Temporary link &amp; QR · local ↗</a>
+      <button onClick={async()=>{try{await navigator.clipboard.writeText(link);say('Link copied.')}catch{say('Select the link above and copy it manually.')}}}>Copy practice link</button></section></aside>}
     {action==='delete' && <aside>Remove this guide from this device? <button onClick={erase}>Confirm removal</button> <button onClick={()=>set('')}>Cancel</button></aside>}
     <div role="status">{feedback}</div>
   </article>

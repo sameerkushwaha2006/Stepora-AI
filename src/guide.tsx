@@ -119,16 +119,17 @@ function Panel({portal}: {portal: HTMLElement}) {
       ? alternatives[0] : null;
     const target = matches.length === 1 ? matches[0] : (possible === approved ? possible : null);
     suggest(possible);
+    if(approved && approved!==possible)approve(null);
     if (!target) {
       setPaused(possible ? 'Preview may now be called “Review application”. Is that correct?' :
         matches.length > 1 ? 'Two controls match. Restore Original layout to continue.' :
         'Target missing. Restore Original layout or reload the demo.');
-      return;
+    } else {
+      setPaused('');
+      target.dataset.steporaTarget = 'true';
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:'center',behavior:'instant'});
     }
-    setPaused('');
-    target.dataset.steporaTarget = 'true';
-    target.focus({preventScroll:true});
-    target.scrollIntoView({block:'center',behavior:'instant'});
     let advancing = false;
     function observe(event: Event) {
       if (advancing || !event.isTrusted || !(event.target instanceof HTMLElement)) return;
@@ -145,6 +146,7 @@ function Panel({portal}: {portal: HTMLElement}) {
         setMessage('');
         return;
       }
+      if (!target) return;
       if (el !== target) {
         setMessage('Try the highlighted control to continue.');
         return;
@@ -162,7 +164,7 @@ function Panel({portal}: {portal: HTMLElement}) {
     portal.addEventListener('click', observe, true);
     portal.addEventListener('change', observe, true);
     return () => {
-      delete target.dataset.steporaTarget;
+      if(target) delete target.dataset.steporaTarget;
       portal.removeEventListener('click', observe, true);
       portal.removeEventListener('change', observe, true);
     };
@@ -254,7 +256,8 @@ if (location.origin === origin && location.pathname === '/' && portal) {
     button{font:600 14px system-ui;cursor:pointer;width:100%;padding:12px;background:#623cce;
       border:0;border-radius:10px;color:white;margin-top:6px}
     .light{background:#f1edff;color:#4e30aa}.link{color:#514a68;background:white}
-    aside{max-height:72vh;overflow:auto}
+    aside{box-sizing:border-box;width:min(346px,90vw);max-height:76vh;overflow:auto;overscroll-behavior:contain}
+    select{max-width:100%}
     label,.tools{display:flex;justify-content:space-between;align-items:center;font-size:13px}
     label{margin:12px 0}
     select{font:inherit;padding:6px;border-radius:8px;border:1px solid #d8d2ea;background:white}
