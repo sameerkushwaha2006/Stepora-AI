@@ -1,3 +1,4 @@
+import {checkPlacement} from './placement.mjs';
 import {checkForms} from './forms.mjs';
 import { chromium } from 'playwright';
 import { resolve, join } from 'node:path';
@@ -372,6 +373,7 @@ try {
   await visible('Guide complete');
   console.log('PASS nested components, scoped labels, form exclusion, duplicates, missing and renamed buttons');
   await page.goto('http://127.0.0.1:4173/forms');
+  await checkPlacement(page);
   await checkForms(page);
   const fieldStorage=await worker.evaluate(async()=>JSON.stringify([await chrome.storage.local.get(null),await chrome.storage.session.get(null)]));
   assert.doesNotMatch(fieldStorage,/SYNTHETIC_TEST_ROLE|HIDDEN_TEST/);

@@ -172,3 +172,7 @@ The review uses the browser's missing-value signal for supported native required
 On /forms, start the job search guide with **Required fields only**. Type X in Job title and finish. Choose **Too short · Job title** to see the minimum length. Replace X with Developer and choose **Back to review**.
 
 The full guide also checks supported optional controls. The review reads browser validity flags for length and format errors. A custom error or aria-invalid="true" can show **Flagged by site**. Stepora does not read answers, copy validation messages or trigger submission. Check the original site for details. **Check again** refreshes changes made without an input event. A clear list cannot establish that the server will accept an answer.
+
+## Keep the field in view in 1.12
+
+When the guide overlaps a highlighted form field, Stepora moves the panel to the side or above or below the field when space permits. Use **Move** to choose the position for the current step. Automatic placement resumes at the next field. Very small viewports or oversized controls can still require scrolling.

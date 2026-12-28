@@ -175,7 +175,15 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   const hint=playing && !ready?recovery(lang,match.count,guide[index-1]):'';
   const path=resume?.buttons ?? (creating?draft:guide);
   return <aside className={left?'left':''} aria-label="Stepora button guide">
-    <header><strong>✦ Stepora AI</strong><button onClick={()=>move(!left)}>Move</button>
+    <header><strong>✦ Stepora AI</strong><button onClick={event=>{
+      const panel=event.currentTarget.closest('aside')!;
+      const dock=panel.dataset.dock;
+      if(mode==='fields'&&panel.querySelector('progress'))panel.dataset.manual='true';
+      delete panel.dataset.dock;
+      panel.style.removeProperty('--available');
+      const narrow=window.matchMedia('(max-width:720px)').matches;
+      move(dock?(narrow?dock!=='top':dock!=='left'):!left);
+    }}>Move</button>
     <button aria-label="Close Stepora" onClick={()=>{checkpoint();close();}}>×</button></header>
     <small>{location.host}</small>
     {(playing || mode==='done' || resume?.mode==='play') &&
@@ -260,6 +268,15 @@ function mount(){
         max-height:42vh;padding:14px;overscroll-behavior:contain}
       aside.left{top:8px;bottom:auto;left:10px}
       .tools{flex-wrap:wrap}
+    }
+    aside[data-dock="left"]{left:16px;right:auto;top:auto;bottom:18px}
+    aside[data-dock="right"]{right:16px;left:auto;top:auto;bottom:18px}
+    aside[data-dock="top"],aside[data-dock="bottom"]{
+      box-sizing:border-box;width:min(342px,calc(100vw - 20px));left:auto;right:10px;
+      max-height:min(77vh,var(--available));top:auto;bottom:8px}
+    aside[data-dock="top"]{top:8px;bottom:auto}
+    @media(max-width:720px){
+      aside[data-dock="top"],aside[data-dock="bottom"]{max-height:min(42vh,var(--available))}
     }
     header,.tools{display:flex;align-items:center;gap:6px}
     strong{margin-right:auto;font-size:16px;color:#633ece}
