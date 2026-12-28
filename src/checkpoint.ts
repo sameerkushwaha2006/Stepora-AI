@@ -2,7 +2,8 @@ import { unpack, type Label } from './controls';
 import type { Language } from './steps';
 
 export type Progress = {
-  mode:'record'|'play';
+  mode:'record'|'play'|'try'|'review';
+  copy?:true;
   buttons:Label[];
   cursor:number;
   lang:Language;
@@ -11,12 +12,14 @@ export type Progress = {
 export function checked(value:unknown, origin:string):Progress|null {
   if (!value || typeof value!=='object') return null;
   const {mode, buttons, cursor, lang}=value as Partial<Progress>;
-  if(mode!=='record' && mode!=='play') return null;
+  if(mode!=='record' && mode!=='play' && mode!=='try' && mode!=='review') return null;
   if(lang!=='en' && lang!=='hi' && lang!=='bn') return null;
   const safe=unpack({version:1,buttons,origin}, origin);
   if(!safe.length || typeof cursor!=='number' || !Number.isInteger(cursor) || cursor<0 ||
-     cursor>=safe.length || (mode==='record' && cursor!==0)) return null;
-  return {mode,buttons:safe,cursor,lang};
+     cursor>=safe.length || ((mode==='record'||mode==='review') && cursor!==0)) return null;
+  const result:Progress={mode,buttons:safe,cursor,lang};
+  if((mode==='try'||mode==='review') && (value as Partial<Progress>).copy===true)result.copy=true;
+  return result;
 }
 
 export async function session(action:'read'|'clear'|'write', value?:Progress){

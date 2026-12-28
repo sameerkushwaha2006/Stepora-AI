@@ -63,13 +63,20 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     hit.target.scrollIntoView({block:'center'});
     if(!hit.target.matches(':focus'))tell('Use the highlighted control directly.');
   }
+  function draftProgress(mode:'try'|'review',cursor=0,language=lang):Progress{
+    return {mode,buttons:draft,cursor,lang:language,copy:generated?true:undefined};
+  }
+  function saveCursor(cursor:number,language=lang){
+    checkpoint(previewing?draftProgress('try',cursor,language):{mode:'play',buttons:guide,cursor,lang:language});
+  }
+  // Keep capture-time writes synchronous with the click that starts a navigation.
   function completeStep(){
     if(index===guide.length-1){
-      if(previewing){transition('review');tell('Draft walkthrough complete. Review before saving.')}
+      if(previewing){checkpoint(draftProgress('review'));transition('review');tell('Draft walkthrough complete. Review before saving.')}
       else transition('done');
     }
     else{
-      if(!previewing)checkpoint({mode:'play',buttons:guide,cursor:index+1,lang});
+      saveCursor(index+1);
       approve(null);update(empty);tell('');advance(index+1);
     }
   }
@@ -82,12 +89,16 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     if(index===0)return;
     const cursor=index-1;
     advance(cursor);approve(null);update(empty);tell('');
-    if(!previewing)checkpoint({mode:'play',buttons:guide,cursor,lang});
+    saveCursor(cursor);
   }
   function checkpoint(value?:Progress){
     void session(value?'write':'clear',value).catch(()=>tell('Session unavailable. Continue on this page only.'));
   }
+  useEffect(()=>{
+    if(mode==='review')checkpoint(draft.length?draftProgress('review'):undefined);
+  },[mode,draft,lang,generated]);
   function transition(next: Mode){
+    if(next==='try')checkpoint(draftProgress('try'));
     if(next==='idle' || next==='done' || next==='record' || next==='play') checkpoint();
     if(next!=='review' && next!=='saving' && next!=='edit' && next!=='try')markGenerated(false);
     recover(null);
@@ -101,7 +112,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         list(saved);
         const state=await session('read');
         const previous=saved.find(p=>p.buttons.join()===state?.buttons.join());
-        if(state && (state.mode==='record' || previous)){
+        if(state && (state.mode!=='play' || previous)){
           if(state.mode==='play' && previous)select(previous.id);
           recover(state);
           modeTo('resume');
@@ -114,7 +125,10 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     void load();
   },[]);
   function continueGuide(state:Progress){
-    if(state.mode==='record') record(state.buttons);
+    if(state.mode!=='play'){
+      record(state.buttons);
+      markGenerated(state.copy===true);
+    }
     advance(state.cursor);
     setLang(state.lang);
     modeTo(state.mode);
@@ -242,22 +256,23 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     }}>Move</button>
     <button aria-label="Close Stepora" onClick={()=>{checkpoint();close();}}>×</button></header>
     <small>{location.host}</small>
-    {(playing || mode==='done' || resume?.mode==='play') &&
+    {(playing || mode==='done' || resume?.mode==='play' || resume?.mode==='try') &&
       <ProgressMeter lang={resume?.lang??lang} total={path.length} count={mode==='done'?path.length:resume?.cursor??index}/>}
     <div aria-live="polite">
       {mode==='resume' && resume && <>
-        <h2>{resume.mode==='record'?'Continue recording?':'Resume your guide?'}</h2>
-        <p>{resume.mode==='record'?resume.buttons.length+' recorded steps. Recording is paused.':
+        <h2>{resume.mode==='try'?'Resume draft trial?':resume.mode==='review'?'Review your draft?':resume.mode==='record'?'Continue recording?':'Resume your guide?'}</h2>
+        <p>{resume.mode==='review'?'Unsaved draft · '+resume.buttons.length+' steps.':resume.mode==='record'?resume.buttons.length+' recorded steps. Recording is paused.':
           'Next: '+resume.buttons[resume.cursor]+'. Check you are on the right page.'}</p>
-        <button className="primary" onClick={()=>continueGuide(resume)}>{resume.mode==='record'?'Continue recording':'Resume guide'}</button>
+        <button className="primary" onClick={()=>continueGuide(resume)}>{resume.mode==='try'?'Resume trial':resume.mode==='review'?'Review draft':resume.mode==='record'?'Continue recording':'Resume guide'}</button>
+        {resume.mode==='try' && <button onClick={()=>continueGuide({...resume,mode:'review',cursor:0})}>Back to draft</button>}
         <button onClick={()=>transition('idle')}>Discard progress</button>
       </>}
       {mode==='idle' && <><h2>{guide.length?'Your button guide':'Teach a workflow'}</h2>
         <p>Choose a path or record a new one. After navigation, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
       {mode==='record' && <><h2>Recording · {draft.length}/20</h2>
         <p>{draft.length===20?'Limit reached. Review your steps.':'Choose a supported button, tab, section, switch, menu item or same-site link. Check the destination before opening a link.'}</p></>}
-      {mode==='review' && <><h2>Review steps</h2><p>Try draft uses this page. Clicks are real. Navigation ends the trial. Save first for a multi-page guide.</p></>}
-      {previewing && <small>Draft trial · clicks affect this page</small>}
+      {mode==='review' && <><h2>Review steps</h2><p>Clicks are real. Start the trial, then return to the first page in this tab. Reopen Stepora after navigation on the same site.</p></>}
+      {previewing && <small>Draft trial · reopen Stepora in this tab after navigation</small>}
       {playing && <><h2>{ready?'Step '+(index+1)+' of '+guide.length:'Guide paused'}</h2>
         <p lang={ready?lang:'en'}>{ready?instruction:match.renamed && actual?
           'Is “'+actual+'” the new label for “'+expected+'”?':
@@ -303,11 +318,11 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     {creating && <>
       {mode==='record'?<button className="primary" disabled={!draft.length} onClick={()=>transition('review')}>Review steps</button>:
         <button className="primary" disabled={!draft.length} onClick={()=>void persist()}>Save guide</button>}
-      {mode==='review' && draft.length>0 && !draft.some(step=>step.startsWith('Link · ')) &&
+      {mode==='review' && draft.length>0 &&
         <button onClick={()=>transition('try')}>Try draft</button>}
       {mode==='review' && <button disabled={!draft.length} onClick={()=>{setEditingCopy(false);transition('edit')}}>Edit steps</button>}
       {!generated && <button disabled={!draft.length} onClick={()=>replaceDraft(draft.slice(0,-1))}>Undo last</button>}
-      {mode==='review' && !generated && <button onClick={()=>modeTo('record')}>Resume recording</button>}
+      {mode==='review' && !generated && <button onClick={()=>{replaceDraft(draft);modeTo('record')}}>Resume recording</button>}
       <button onClick={()=>transition('idle')}>Discard</button>
     </>}
     {playing && <>
@@ -317,7 +332,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
           <button onClick={()=>{tell('');rescan(n=>n+1)}}>Retry match</button>}
         {index>0 && <button title="Move the guide back one step without changing the page" onClick={rewind}>Previous step</button>}
       </div>
-      <select aria-label="Instructions"  value={lang} onChange={e=>setLang(e.target.value as Language)}>
+      <select aria-label="Instructions"  value={lang} onChange={e=>{const next=e.target.value as Language;setLang(next);saveCursor(index,next)}}>
         <option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option>
       </select>
       <Voice lang={lang} text={ready?instruction:hint}/>
