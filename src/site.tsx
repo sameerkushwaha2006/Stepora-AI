@@ -246,6 +246,12 @@ function mount(){
       width:min(300px,80vw);border:1px solid #ded9ee;border-radius:20px;padding:20px;
       box-shadow:0 12px 42px #22133a26;max-height:77vh;overflow:auto;font:14px/1.5 system-ui}
     aside.left{left:16px;right:auto}
+    @media(max-width:720px){
+      aside{box-sizing:border-box;right:10px;bottom:8px;width:min(340px,calc(100vw - 20px));
+        max-height:42vh;padding:14px;overscroll-behavior:contain}
+      aside.left{top:8px;bottom:auto;left:10px}
+      .tools{flex-wrap:wrap}
+    }
     header,.tools{display:flex;align-items:center;gap:6px}
     strong{margin-right:auto;font-size:16px;color:#633ece}
     header button{width:auto;margin:0}
