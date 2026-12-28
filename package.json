@@ -5,7 +5,7 @@
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
     "demo": "node demo/server.mjs",
-    "test": "npm run build && node tests/local.mjs && node tests/session.mjs",
+    "test": "npm run build && node tests/local.mjs && node tests/session.mjs && node tests/planner.mjs",
     "test:browser": "npm run build && node tests/demo.mjs && node tests/site.mjs"
   },
   "dependencies": {

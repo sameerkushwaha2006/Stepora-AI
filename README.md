@@ -44,6 +44,12 @@ npm run demo
 
 The scholarship walkthrough loads automatically on the local demo only. Matching uses explicit roles and labels, with one known alias. There is no external API. Guide playback never fills the form.
 
+## Build a guide from a goal
+
+Open Stepora on the local /practice page. Choose **Build from a goal**, type “dark mode kaise lagaye” and select **Suggest steps**. Review Settings → Appearance → Dark, save, then start the guide. Each click stays with the learner.
+
+The planner understands selected phrases for dark/light mode, grid/list view, language, accessibility, help and filters. It uses visible approved controls or prefixes of saved paths on the same origin. Only /practice has built-in multi-step templates. The prompt stays out of extension storage. The host page may observe text in the panel, so keep private data out.
+
 ## Guide another page
 
 On the local /practice page, record Settings → Appearance → Dark. Reload, set Button layout to Web component and replay. The same guide now reaches buttons inside open shadow roots. Closed roots, slotted controls and iframes remain unsupported.
