@@ -292,6 +292,7 @@ try {
   await click('Grid');
   await click('Review steps');
   await visible('1. Link · Settings');
+  assert.equal(await page.getByRole('button',{name:'Try draft',exact:true}).count(),0);
   await click('Save guide');
   await visible('Guide saved on this device.');
   const proof=await browser.newPage();

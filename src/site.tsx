@@ -1,3 +1,4 @@
+import {PathEditor} from './PathEditor';
 import {FormCoach} from './FormCoach';
 import { GoalBuilder } from './GoalBuilder';
 import {ProgressMeter,recovery} from './ProgressMeter';
@@ -10,7 +11,7 @@ import type { Language } from './steps';
 
 const site=location.origin;
 import {paths,savePath,deletePath,type Saved} from './paths';
-type Mode='fields'|'plan'|'resume'|'loading'|'idle'|'record'|'review'|'saving'|'play'|'done';
+type Mode='try'|'edit'|'fields'|'plan'|'resume'|'loading'|'idle'|'record'|'review'|'saving'|'play'|'done';
 import {pageControls, clickedControl} from './componentControls';
 type Match=ReturnType<typeof resolveControl>;
 const empty:Match={satisfied:false,suggestion:undefined,label:undefined,count:0,target:null,renamed:false};
@@ -24,16 +25,18 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   const [items,list]=useState<Saved[]>([]);
   const [selected,select]=useState('');
   const current=items.find(p=>p.id===selected)??items[0];
-  const guide=current?.buttons??[];
+  const previewing=mode==='try';
+  const guide=previewing?draft:current?.buttons??[];
   const [index,advance]=useState(0);
   const [match,update]=useState<Match>(empty);
   const [approved,approve]=useState<{node:Element,label:Label}|null>(null);
   const [revision,rescan]=useState(0);
+  const [editingCopy,setEditingCopy]=useState(false);
   const [generated,markGenerated]=useState(false);
   const [notice,tell]=useState('');
   const [left,move]=useState(false);
   const [lang,setLang]=useState<Language>('en');
-  const playing=mode==='play';
+  const playing=mode==='play'||previewing;
   const creating=mode==='record'||mode==='review';
   const expected=guide[index];
   const actual=identifyButton(match.target,expected);
@@ -61,9 +64,12 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     if(!hit.target.matches(':focus'))tell('Use the highlighted control directly.');
   }
   function completeStep(){
-    if(index===guide.length-1)transition('done');
+    if(index===guide.length-1){
+      if(previewing){transition('review');tell('Draft walkthrough complete. Review before saving.')}
+      else transition('done');
+    }
     else{
-      checkpoint({mode:'play',buttons:guide,cursor:index+1,lang});
+      if(!previewing)checkpoint({mode:'play',buttons:guide,cursor:index+1,lang});
       approve(null);update(empty);tell('');advance(index+1);
     }
   }
@@ -76,17 +82,17 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     if(index===0)return;
     const cursor=index-1;
     advance(cursor);approve(null);update(empty);tell('');
-    checkpoint({mode:'play',buttons:guide,cursor,lang});
+    if(!previewing)checkpoint({mode:'play',buttons:guide,cursor,lang});
   }
   function checkpoint(value?:Progress){
     void session(value?'write':'clear',value).catch(()=>tell('Session unavailable. Continue on this page only.'));
   }
   function transition(next: Mode){
     if(next==='idle' || next==='done' || next==='record' || next==='play') checkpoint();
-    if(next!=='review' && next!=='saving')markGenerated(false);
+    if(next!=='review' && next!=='saving' && next!=='edit' && next!=='try')markGenerated(false);
     recover(null);
     modeTo(next); tell(''); approve(null); update(empty); advance(0);
-    if(next!=='review' && next!=='saving') record([]);
+    if(next!=='review' && next!=='saving' && next!=='edit' && next!=='try') record([]);
   }
   useEffect(()=>{
     async function load(){
@@ -250,7 +256,8 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         <p>Choose a path or record a new one. After navigation, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
       {mode==='record' && <><h2>Recording · {draft.length}/20</h2>
         <p>{draft.length===20?'Limit reached. Review your steps.':'Choose a supported button, tab, section, switch, menu item or same-site link. Check the destination before opening a link.'}</p></>}
-      {mode==='review' && <><h2>Review steps</h2><p>Identical paths share one entry. Other guides stay saved.</p></>}
+      {mode==='review' && <><h2>Review steps</h2><p>Try draft uses this page. Clicks are real. Navigation ends the trial. Save first for a multi-page guide.</p></>}
+      {previewing && <small>Draft trial · clicks affect this page</small>}
       {playing && <><h2>{ready?'Step '+(index+1)+' of '+guide.length:'Guide paused'}</h2>
         <p lang={ready?lang:'en'}>{ready?instruction:match.renamed && actual?
           'Is “'+actual+'” the new label for “'+expected+'”?':
@@ -264,6 +271,12 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       {mode==='loading' && <p>Loading…</p>}
       {notice && <p role="status">{notice}</p>}
     </div>
+    {mode==='edit' && <PathEditor steps={draft}
+      apply={steps=>{
+        if(generated)record(steps);else replaceDraft(steps);
+        modeTo('review');tell('Draft updated. Save to keep this path.');
+      }}
+      cancel={()=>transition(editingCopy?'idle':'review')}/>}
     {mode==='fields' && <FormCoach exit={()=>{restoreFormFocus.current=true;modeTo('idle')}}/> }
     {mode==='plan' && <GoalBuilder items={items} controls={controls} cancel={()=>transition('idle')}
       choose={steps=>{record(steps);markGenerated(true);transition('review')}}/>}
@@ -271,7 +284,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       <select value={current.id} aria-label="Saved paths" onChange={e=>{select(e.target.value);tell('')}}>
         {items.map((p,i)=><option key={p.id} value={p.id}>{i+1}. {p.buttons.at(-1)} · {p.buttons.join(' → ')}</option>)}
       </select></label>}
-    {mode!=='plan' && mode!=='fields' && path.length>0 && <ol>{path.map((name,i)=><li key={i} aria-current={playing && i===index?'step':undefined}>{i+1}. {name}</li>)}</ol>}
+    {mode!=='plan' && mode!=='edit' && mode!=='fields' && path.length>0 && <ol>{path.map((name,i)=><li key={i} aria-current={playing && i===index?'step':undefined}>{i+1}. {name}</li>)}</ol>}
     {mode==='idle' && <>
       {guide.length>0 && <button className="primary" onClick={()=>transition('play')}>Start guide</button>}
       <button ref={node=>{
@@ -282,11 +295,17 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       }} onClick={()=>transition('fields')}>Guide form fields</button>
       <button onClick={()=>transition('plan')}>Build from a goal</button>
       <button className={guide.length?'':'primary'} onClick={()=>transition('record')}>Record buttons</button>
+      {guide.length>0 && <button onClick={()=>{
+        setEditingCopy(true);record([...guide]);markGenerated(true);transition('edit');
+      }}>Edit a copy</button>}
       {guide.length>0 && <button onClick={()=>{if(confirm('Delete only the selected guide?')) void persist(true);}}>Delete guide</button>}
     </>}
     {creating && <>
       {mode==='record'?<button className="primary" disabled={!draft.length} onClick={()=>transition('review')}>Review steps</button>:
         <button className="primary" disabled={!draft.length} onClick={()=>void persist()}>Save guide</button>}
+      {mode==='review' && draft.length>0 && !draft.some(step=>step.startsWith('Link · ')) &&
+        <button onClick={()=>transition('try')}>Try draft</button>}
+      {mode==='review' && <button disabled={!draft.length} onClick={()=>{setEditingCopy(false);transition('edit')}}>Edit steps</button>}
       {!generated && <button disabled={!draft.length} onClick={()=>replaceDraft(draft.slice(0,-1))}>Undo last</button>}
       {mode==='review' && !generated && <button onClick={()=>modeTo('record')}>Resume recording</button>}
       <button onClick={()=>transition('idle')}>Discard</button>
@@ -302,7 +321,8 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         <option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option>
       </select>
       <Voice lang={lang} text={ready?instruction:hint}/>
-      <button onClick={()=>transition('idle')}>Stop</button>
+      {previewing?<button onClick={()=>transition('review')}>Back to draft</button>:
+        <button onClick={()=>transition('idle')}>Stop</button>}
     </>}
     {mode==='done' && <button onClick={()=>transition('idle')}>Back to guide</button>}
   </aside>;
@@ -341,6 +361,8 @@ function mount(){
     h2{font-size:21px;margin:14px 0 4px} p{margin:6px 0 12px;color:#57516e}
     button,select{width:100%;padding:10px;border-radius:10px;color:#473773;background:#f3f0ff;
       font:600 13px system-ui;border:0;cursor:pointer;margin-top:6px}
+    .path-editor select{margin-bottom:6px}
+    .path-editor [role=status]{margin-top:8px;color:#493687}
     .builder input{font:inherit;box-sizing:border-box;width:100%;padding:11px;border:1px solid #c5b8eb;border-radius:10px;background:white;color:#231e37}
     .examples{display:flex;gap:5px;flex-wrap:wrap;margin:3px 0 6px}
     .examples button{width:auto;padding:6px 9px;font-size:12px}
