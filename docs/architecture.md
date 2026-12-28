@@ -119,3 +119,7 @@ The toolbar discovers open shadow roots recursively during scans and checks clic
 ## Goal builder
 
 A small multilingual dictionary normalizes spelling variants before local TF-IDF ranking. Explicit conflicts, common negative terms and weak matches produce no suggestions. This heuristic can miss complex wording. Only eight navigation goals and reviewed language buttons are eligible. Paths come from visible controls, same-origin saved prefixes or known practice layouts. The planner never joins unrelated paths. It offers up to four deduplicated options, shortest first. The first control must resolve uniquely at suggestion time. Later steps are checked during replay, including confirmation of aliases. Review and save are separate. The goal input is part of an in-page panel and is visible to host scripts. Only validated guide descriptors go into extension storage.
+
+### Optional form guidance
+
+FormCoach runs in the toolbar panel on explicit request. It matches a fixed set of field labels and uses local instructions. It skips ambiguous targets and excludes forms with recognized sensitive controls. This heuristic cannot identify every custom control. The user chooses the form and moves through fields manually. The guide holds element references in memory and checks for changes before continuing. It neither submits nor stores answers. No additional host permission is required.

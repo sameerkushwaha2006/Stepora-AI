@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Field practice · Stepora AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6fb;color:#211b42;font:16px/1.5 system-ui}
+main{max-width:780px;margin:5vh 380px 64px 5vw}
+header{display:flex;align-items:center;gap:12px;color:#5634be;font-weight:750}
+header b{background:#5835c8;color:white;border-radius:12px;padding:8px 15px;font-size:20px}
+h1{font-size:clamp(30px,4vw,46px);letter-spacing:-1.6px;line-height:1.1;margin:30px 0 10px}
+p{color:#565370;margin:0 0 22px}
+form{background:white;border:1px solid #e1deee;box-shadow:0 8px 30px #29194f07;border-radius:20px;padding:clamp(16px,3vw,30px);margin:16px 0}
+h2{font-size:21px;margin:0 0 18px;display:flex;align-items:center;gap:12px}
+h2 span{color:#6242c4;background:#eeeaff;padding:5px 9px;border-radius:9px;font-size:14px}
+div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:16px}
+label{font-size:14px;font-weight:600;min-width:0}
+input,select{display:block;width:100%;margin-top:7px;padding:12px 10px;font:15px system-ui;color:#292344;border:1px solid #c8c5db;background:#fafaff;border-radius:10px}
+small{color:#605c78}
+@media(max-width:920px){main{margin:24px 5% 48vh}}
+</style>
+<main>
+<header><b>S</b> Stepora AI · Practice portal</header>
+<h1>Find your next opportunity</h1>
+<p>Open Stepora and choose <strong>Guide form fields</strong>. Use sample answers only.</p>
+<form autocomplete="off">
+<h2><span>01</span>Workshop registration</h2>
+<div>
+<label>Workshop *<select required><option value="">Choose a topic</option><option>Web design</option><option>Data science</option></select></label>
+<label>Time slot *<select required><option value="">Choose a slot</option><option>10 am</option><option>3 pm</option></select></label>
+<label>Preferred language<select><option>English</option><option>Hindi</option><option>Bengali</option></select></label>
+</div>
+</form>
+<form autocomplete="off">
+<h2><span>02</span>Job search</h2>
+<div>
+<label>Job title *<input id="role" type="search" required placeholder="Software engineer"></label>
+<label>City<input id="city" placeholder="Kolkata"></label>
+<label>Work mode<select><option>Remote</option><option>Hybrid</option><option>On-site</option></select></label>
+<label>Experience level<select><option>Entry level</option><option>Experienced</option></select></label>
+</div>
+</form>
+<small>Practice only. Your answers stay on this page. Nothing is submitted.</small>
+</main>
+<script>document.addEventListener('submit',e=>e.preventDefault())</script>
+</html>

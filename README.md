@@ -140,3 +140,9 @@ After building, stop the running demo and install Chromium as described above.
 - `node tests/screens.mjs` checks four pages at nine viewport sizes with simulated extension APIs.
 - `node tests/load.mjs` checks the loopback reader at 1, 10, 50 and 100 concurrent clients.
 - `node tests/public.mjs` contacts four fixed public pages using a disposable test manifest. The hosted walkthrough exercises recording and playback. The other checks open and dismiss the panel without acting on the underlying page. External availability can vary.
+
+## Try form guidance in 1.6
+
+Start the demo and visit http://127.0.0.1:4173/forms. Open Stepora from the toolbar, enable it on this page and choose **Guide form fields**. Pick the workshop or job search form. Try a different instruction language, focus the highlighted field and use Next or Previous. Finish ends the guide without submitting. Use sample data only.
+
+Guidance covers ten recognized labels on supported text, search and select fields. Instructions are available in English, Hindi and Bengali. An unrecognized field may be skipped, so finishing does not certify that the form is valid or complete. This feature does not record answers or save a replay.

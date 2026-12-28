@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+export async function checkForms(page){
+  const panel=page.getByLabel('Stepora button guide',{exact:true});
+  const click=name=>panel.getByRole('button',{name,exact:true}).click();
+  const visible=text=>panel.getByText(text,{exact:true}).waitFor();
+  await page.evaluate(()=>{
+    window.submissions=0;
+    document.addEventListener('submit',()=>window.submissions++);
+    const forms=['type="password"','autocomplete="one-time-code"','autocomplete="cc-number"'];
+    for(const attr of forms){
+      const f=document.createElement('form');
+      f.innerHTML='<label>State<input></label><input '+attr+'>';
+      document.body.append(f);
+    }
+    document.forms[1].insertAdjacentHTML('beforeend','<label>District<input></label><label>District<input></label><label>State<input aria-label="City"></label><label>Private field<input value="HIDDEN_TEST"></label>');
+  });
+  await click('Guide form fields');
+  await visible('Workshop → Time slot → Language');
+  await visible('Job title → City → Work mode → Experience level');
+  assert.equal(await panel.getByRole('button',{name:/^Guide form \d/}).count(),2);
+  await click('Guide form 1');
+  await visible('Workshop · Required');
+  await click('Next field');
+  await click('Previous field');
+  await visible('Workshop · Required');
+  await click('Stop guidance');
+  await click('Guide form fields');
+  await click('Guide form 2');
+  await panel.getByLabel('Guidance language').selectOption('hi');
+  await visible('जिस पद की तलाश है उसका नाम लिखें।');
+  await click('Focus field');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'role');
+  await page.locator('#role').fill('SYNTHETIC_TEST_ROLE');
+  await click('Next field');
+  await panel.getByLabel('Guidance language').selectOption('bn');
+  await visible('আপনার শহরের নাম লিখুন।');
+  await page.locator('#city').evaluate(el=>el.disabled=true);
+  await visible('The form changed. Review the fields again.');
+  await visible('Job title → Work mode → Experience level');
+  await click('Guide form 2');
+  await click('Next field');
+  await click('Next field');
+  await click('Finish guidance');
+  await visible('Guidance complete');
+  assert.equal(await page.evaluate(()=>window.submissions),0);
+  assert.equal(await page.locator('#role').inputValue(),'SYNTHETIC_TEST_ROLE');
+  assert.doesNotMatch(await panel.innerText(),/SYNTHETIC_TEST_ROLE|HIDDEN_TEST/);
+  await click('Stop guidance');
+  console.log('PASS form selection, privacy exclusions, bilingual prompts, dynamic field changes, no submission');
+}

@@ -8,7 +8,7 @@ if(!local && (new URL(base).origin!==base||!base.startsWith('https://')))throw E
 const read=name=>readFileSync(new URL(name,import.meta.url));
 const routes=new Map([['/welcome','landing.html'],['/share','share.html'],['/share.js','../dist/sharePage.js']]);
 if(local){
-  for(const [path,file] of Object.entries({'/':'index.html','/practice':'practice.html','/reading':'pages.html','/reading/options':'pages.html'}))routes.set(path,file);
+  for(const [path,file] of Object.entries({'/':'index.html','/forms':'forms.html','/practice':'practice.html','/reading':'pages.html','/reading/options':'pages.html'}))routes.set(path,file);
 }else routes.set('/','share.html');
 const store=links();
 export const server=createServer(async(req,res)=>{
