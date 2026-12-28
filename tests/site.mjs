@@ -258,6 +258,32 @@ try {
   await page.goto(start);
   await visible('Your button guide');
   console.log('PASS two-page record and playback, second tab, discard, completion and foreign origin');
+  await page.goto('https://isolated.example/');
+  await visible('Teach a workflow');
+  await page.evaluate(()=>document.body.insertAdjacentHTML('afterbegin',
+    '<span id="caption">Language settings</span><div role="menuitem" tabindex="0" aria-labelledby="caption"></div>'+
+    '<span id="unsafe">PRIVATE_NAME</span><button id="conflict" aria-labelledby="unsafe">Settings</button>'+
+    '<span id="twice">Help</span><span id="twice">Help</span><button id="ambiguous" aria-labelledby="twice">Help</button>'));
+  const item=page.locator('[role=menuitem]');
+  await item.evaluate(el=>el.style.cssText='width:80px;height:30px');
+  await click('Record buttons');
+  await page.locator('#conflict').click();
+  await page.locator('#ambiguous').click();
+  await visible('Recording · 0/20');
+  await item.click();
+  await visible('Recording · 1/20');
+  await click('Review steps');
+  await click('Save guide');
+  await visible('Guide saved on this device.');
+  await click('Start guide');
+  await visible('Choose “Language settings”.');
+  await page.locator('#caption').evaluate(el=>el.textContent='ভাষা');
+  await visible('Is “ভাষা” the new label for “Language settings”?');
+  await click('Confirm new label');
+  await visible('Choose “ভাষা”.');
+  await item.click();
+  await visible('Guide complete');
+  console.log('PASS menu items, referenced labels, ambiguity and localized alias confirmation');
   assert.deepEqual(errors,[]);
   console.log('PASS persistence, missing, ambiguous, alias confirmation, wrong step, completion and deletion');
 } finally {

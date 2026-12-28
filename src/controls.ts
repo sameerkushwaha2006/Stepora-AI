@@ -1,6 +1,9 @@
-import {infer} from './search';
+import {toolbarGoal} from './search';
 // A closed vocabulary prevents storing arbitrary page text, user names or form values.
 const names = [
+  'Accessibility settings','Ease of access','सुगम्यता','অ্যাক্সেসিবিলিটি',
+  'Language settings','Choose language','भाषा','ভাষা','Help centre','Support center',
+  'Search filters','Filter options','फ़िल्टर','ফিল্টার',
   'Night mode','Night theme','Day mode','Light theme','Tile view','List view','Show rows',
   'डार्क मोड','लाइट मोड','কালো থিম','সাদা থিম','ग्रिड व्यू','গ্রিড ভিউ',
   'मदद','সাহায্য','अगला','পরবর্তী',
@@ -21,17 +24,29 @@ const groups: Label[][] = [
 // Only classify reviewed labels, never raw page text. Do this once per bundle.
 const intents=new Map<string,string>();
 for(const name of names){
-  const target=infer(name)?.target;
-  if(target && ['Dark','Light','Grid','List'].includes(target))intents.set(name,target);
+  const target=toolbarGoal(name);
+  if(target)intents.set(name,target);
 }
-export const selector = 'button,[role="button"],[role="tab"]';
+export const selector = 'button,[role="button"],[role="tab"],[role="menuitem"]';
 export function identifyButton(el: Element | null): Label | undefined {
   if (!(el instanceof HTMLElement) || !el.matches(selector) ||
     el.closest('form,[contenteditable],[inert],[hidden],[aria-hidden="true"],[aria-disabled="true"],a,input,textarea,select') ||
     el.matches(':disabled,[type="submit"],[type="reset"],[form]') ||
     el.querySelector('input,textarea,select,[contenteditable]') ||
     !el.getClientRects().length || getComputedStyle(el).visibility !== 'visible') return;
-  const available = [el.getAttribute('aria-label'), el.innerText ?? el.textContent]
+  // Resolve one explicit text label only. Refuse ambiguous IDs and editable sources.
+  let referenced:string|undefined;
+  if(el.hasAttribute('aria-labelledby')){
+    const id=el.getAttribute('aria-labelledby')!.trim();
+    if(!id || /\s/.test(id) || id.length>128)return;
+    const refs=el.ownerDocument.querySelectorAll('#'+CSS.escape(id));
+    const ref=refs[0];
+    if(refs.length!==1 || !(ref instanceof HTMLElement) ||
+      !ref.matches('span,div,p,label,strong,small,b') || ref.childElementCount ||
+      ref.closest('form,[contenteditable],textarea,select') || !ref.textContent?.trim())return;
+    referenced=ref.textContent;
+  }
+  const available = [referenced, el.getAttribute('aria-label'), el.innerText ?? el.textContent]
     .map(t=>t?.trim().replace(/\s+/g,' ').toLowerCase()).filter((t):t is string=>!!t);
   if (new Set(available).size!==1) return;
   return lookup.get(available[0]);

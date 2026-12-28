@@ -125,7 +125,7 @@ function SitePanel({close}:{close:()=>void}){
     if(playing){
       scan();
       observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,
-        attributeFilter:['type','form','contenteditable','class','style','disabled','hidden','aria-label','aria-disabled','aria-hidden','inert','role']});
+        attributeFilter:['type','form','contenteditable','class','style','disabled','hidden','aria-label','aria-labelledby','id','aria-disabled','aria-hidden','inert','role']});
     }
     function handle(e:MouseEvent){
       if(!e.isTrusted || !(e.target instanceof Element)) return;
@@ -190,7 +190,7 @@ function SitePanel({close}:{close:()=>void}){
       {mode==='idle' && <><h2>{guide.length?'Your button guide':'Teach a workflow'}</h2>
         <p>Choose a path or record a new one. After navigation, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
       {mode==='record' && <><h2>Recording · {draft.length}/20</h2>
-        <p>{draft.length===20?'Limit reached. Review your steps.':'Click safe navigation buttons such as Settings, Appearance and Dark. Avoid sensitive actions.'}</p></>}
+        <p>{draft.length===20?'Limit reached. Review your steps.':'Choose a supported button, tab or menu item. Avoid sensitive actions.'}</p></>}
       {mode==='review' && <><h2>Review steps</h2><p>Identical paths share one entry. Other guides stay saved.</p></>}
       {playing && <><h2>{ready?'Step '+(index+1)+' of '+guide.length:'Guide paused'}</h2>
         <p lang={ready?lang:'en'}>{ready?instruction:match.renamed && actual?

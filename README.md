@@ -46,6 +46,11 @@ The scholarship walkthrough loads automatically on the local demo only. Matching
 
 ## Guide another page
 
+The popup shows the current host and its saved button guide count. Open Stepora on a trusted page to try a button, tab or non-link menu item. A simple text label referenced by aria-labelledby can identify an icon button. Conflicting names and duplicate references are skipped. Links, forms, frames and arbitrary text are outside this recorder.
+
+On /practice, record just Language settings, save and reload. Switch Button layout to Hindi labels and confirm भाषा when prompted during replay. Choose Hindi to read the story. Search My guides for “bhasha kaise badle”. The offline search can also match accessibility, help and filter guides. Review a suggested replacement before choosing it.
+
+
 1. Open http://127.0.0.1:4173/practice or a trusted HTTPS page with supported buttons.
 2. Click Stepora in the Chrome toolbar and choose **Open on this page**. The panel starts idle. Choose **Record buttons** to begin.
 3. In the practice page choose **Settings → Appearance → Dark**. Review the steps, undo any unwanted step and save locally.

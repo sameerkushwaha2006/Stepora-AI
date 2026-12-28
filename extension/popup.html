@@ -3,19 +3,32 @@
 <meta charset="utf-8">
 <title>Stepora AI</title>
 <style>
-body{width:276px;margin:0;padding:20px;color:#242038;font:14px/1.5 system-ui}
-strong{color:#6244cc;font-size:17px}
-h1{font-size:20px;letter-spacing:-.6px;margin-bottom:0}
-p{color:#58546b}
-button{font:600 14px system-ui;border:none;background:#5736c3;color:white;width:100%;border-radius:10px;padding:12px;cursor:pointer}
-small{display:block;margin-top:12px}
-body{width:292px;background:#f7f6fc;padding:0 20px 20px}strong{display:block;margin:0 -20px;padding:16px 20px;background:linear-gradient(115deg,#2a2057,#6c4ad5);color:white;letter-spacing:-.4px}h1{font-size:23px;margin-top:20px}p{margin:6px 0 18px}small{color:#564f70;border-top:1px solid #dfdbef;padding-top:12px}button:hover{filter:brightness(.95)}button:focus-visible{outline:3px solid #9474dd;outline-offset:2px}
+*{box-sizing:border-box}
+body{width:348px;margin:0;padding:20px;color:#221c3e;background:#f8f8fd;font:14px/1.5 system-ui}
+header,section,button{display:flex;align-items:center;gap:10px}
+header{font-weight:750;font-size:17px;letter-spacing:-.4px}
+svg{display:block}
+header span{margin-left:auto;font-size:11px;color:#514575;letter-spacing:0}
+h1{font-size:24px;letter-spacing:-.8px;margin:20px 0 4px}
+p{color:#5b5870;margin:0 0 16px}
+section{padding:13px;background:white;border-radius:13px;border:1px solid #e3e1f1;margin-bottom:14px}
+section div{min-width:0}
+b,output{display:block;overflow-wrap:anywhere}
+output{color:#605981;font-size:13px}
+section svg{flex:none;color:#6642d5}
+button{justify-content:center;font:650 14px system-ui;border:1px solid #ded9ee;background:white;color:#463283;width:100%;border-radius:11px;padding:12px;cursor:pointer}
+#open{color:white;background:#5936cc;border-color:transparent;margin-bottom:8px}
+button:focus-visible{outline:3px solid #8467de;outline-offset:2px}
+button:hover{filter:brightness(.95)}
+button:disabled{opacity:.6}
+small{display:block;margin-top:15px;font-size:12px;color:#635e78}
 </style>
-<strong>✦ Stepora AI</strong>
+<header><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#5936cc"/><path d="M6 22h7v-6h6v-6h6" fill="none" stroke="white" stroke-linejoin="round" stroke-width="3"/><circle cx="25" cy="10" r="3" fill="#94f2cf"/></svg>Stepora AI<span>Local guides</span></header>
 <h1>Guide this tab</h1>
-<p>Record or follow steps on a trusted page. Open My guides for a quick interactive tour.</p>
-<button>Open on this page</button>
-<button id="library" style="margin-top:8px;background:#eeeaff;color:#422597">My guides</button>
-<small role="status">Only approved button names and the site origin can be saved. Resume is available for 15 minutes after a step.</small>
+<p>Follow a saved path or show someone how to complete a task.</p>
+<section><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M5 6.5h2m1 0h2"/></svg><div><b id="site">Current tab</b><output id="summary">Checking this page…</output></div></section>
+<button id="open">Open on this page</button>
+<button id="library">My guides</button>
+<small role="status">Recording starts when you choose Record buttons. Only approved labels and the site origin go into a guide.</small>
 <script src="popup.js"></script>
 </html>
