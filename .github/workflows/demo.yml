@@ -16,3 +16,8 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+      - run: node tests/screens.mjs
+      - name: Public compatibility smoke (optional)
+        if: github.head_ref == 'qa/viewport-reader-141' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        run: node tests/public.mjs

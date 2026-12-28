@@ -90,3 +90,7 @@ Local tests checked site-specific popup counts and six extra multilingual or ali
 ## Toolbar v1.4.0
 
 Local build and npm test passed. The [browser suite](../tests/site.mjs) exercises keyboard focus in the reading demo and a nested test component with scoped labels, a form boundary and live layout changes. See [GitHub checks](https://github.com/sameerkushwaha2006/Stepora-AI/actions) for the browser result.
+
+## Compatibility · v1.4.1
+
+A 320 × 568 viewport exposed a covered Settings button. Capping the compact toolbar height and letting Move switch edges fixed the local test. Chromium passed 36 page and viewport combinations with simulated extension storage. The loopback reader served 1,610 verified reads, with p95 of 396.2 ms at 100 concurrent clients in one run. This measures local requests, not production capacity. Public smoke results are reported separately in the Actions step logs.

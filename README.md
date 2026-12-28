@@ -126,3 +126,11 @@ The creator session uses a one-hour browser cookie. No email account or cross-de
 Live assistance and community publishing are stretch goals. The first demo should work without a paid API.
 
 [Architecture and acceptance tests](docs/architecture.md) · [Contributor guide](AGENTS.md) · [Development evidence](evidence/README.md)
+
+## Compatibility checks
+
+After building, stop the running demo and install Chromium as described above.
+
+- `node tests/screens.mjs` checks four pages at nine viewport sizes with simulated extension APIs.
+- `node tests/load.mjs` checks the loopback reader at 1, 10, 50 and 100 concurrent clients.
+- `node tests/public.mjs` contacts four fixed public pages using a disposable test manifest. The hosted walkthrough exercises recording and playback. The other checks open and dismiss the panel without acting on the underlying page. External availability can vary.
