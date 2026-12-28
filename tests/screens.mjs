@@ -27,6 +27,12 @@ try{
             await panel.locator('section select').selectOption(lang);
             if(await panel.evaluate(el=>el.scrollWidth-el.clientWidth)>1)failures.push([width,lang,'required fields overflow']);
           }
+          await panel.getByRole('button',{name:'Finish guidance'}).click();
+          await panel.getByText('Missing · Job title',{exact:true}).waitFor();
+          for(const lang of ['hi','bn','en']){
+            await panel.locator('section select').selectOption(lang);
+            if(await panel.evaluate(el=>el.scrollWidth-el.clientWidth)>1)failures.push([width,lang,'review overflow']);
+          }
           await panel.getByRole('button',{name:'Restart with all supported fields'}).click();
         }
         if(path==='/forms'){

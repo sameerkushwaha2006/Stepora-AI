@@ -160,3 +160,9 @@ Open **Guide form fields**. Select English, हिन्दी or বাংল�
 ## Required fields only in 1.9
 
 Choose **Guide form fields** on /forms. Under Workshop, **Required fields only · 2/3** covers Workshop and Time slot. **Restart with all supported fields** brings Language back. The shorter option appears when recognized fields include both required and optional controls. The count only includes supported fields marked with HTML required or aria-required="true". Visual stars alone do not qualify. Finishing guidance does not validate answers or submit the form.
+
+## Review missing fields in 1.10
+
+Finish the workshop guide with a blank topic. Choose **Missing · Workshop** to return directly to that field. Pick a sample topic and choose **Back to review**. The list updates on edits and resets. Use **Check again** if the site changes a selection silently.
+
+The review uses the browser's missing-value signal for supported native required controls. **Check manually** means the browser cannot reliably check that field, including fields marked only with aria-required. The review cannot verify accuracy, custom requirements or eligibility. It never submits the form.

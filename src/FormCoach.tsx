@@ -116,10 +116,13 @@ export function FormCoach({exit}:{exit:()=>void}){
   const [changed,warn]=useState(false);
   const [resume,setResume]=useState<{target:Choice;at:number}|null>(null);
   const [requiredOnly,filterRequired]=useState(false);
+  const [reviewing,review]=useState(false);
+  const [issues,setIssues]=useState<{at:number;manual:boolean}[]|null>(null);
   const stepsInGuide=choice?route(choice,requiredOnly):[];
   const current=stepsInGuide[index];
   const text=current?prompts[current.key][{en:0,hi:1,bn:2}[lang]]:'';
   function reset(stale=false){
+    review(false);setIssues(null);
     const available=scan();
     const target=stale&&choice?available.find(item=>item.form===choice.form):undefined;
     // Only keep the consecutive, unchanged steps the learner already passed.
@@ -133,8 +136,46 @@ export function FormCoach({exit}:{exit:()=>void}){
   }
   function begin(target:Choice,at=0,only=false){
     if(!unchanged(target)){reset(true);return}
+    review(false);setIssues(null);
     filterRequired(only);setResume(null);warn(false);move(at);choose(target);
   }
+  // Read only native status flags. checkValidity() would fire invalid events.
+  function missing(){
+    return stepsInGuide.flatMap(({node,required},at)=>{
+      if(!required)return [];
+      const manual=!node.required||!node.willValidate;
+      return manual||node.validity.valueMissing?[{at,manual}]:[];
+    });
+  }
+  function revisit(at:number){
+    if(!choice||!unchanged(choice)){reset(true);return}
+    const fresh=missing();
+    if(!fresh.some(item=>item.at===at)){setIssues(fresh);return}
+    review(true);move(at);
+    stepsInGuide[at].node.focus();
+  }
+  useLayoutEffect(()=>{
+    if(!choice||current)return;
+    const refresh=()=>{
+      if(!unchanged(choice)){reset(true);return}
+      setIssues(missing());
+    };
+    refresh();
+    let frame=0;
+    const schedule=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;refresh()})};
+    const observer=new MutationObserver(schedule);
+    observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,
+      attributeFilter:['required','aria-required','aria-label','aria-labelledby','aria-hidden','aria-disabled','hidden','class','style','disabled','readonly','type','autocomplete','form','id','for','inert','contenteditable','selected']});
+    const events=['input','change','reset'];
+    const onEdit=(event:Event)=>{
+      if(event.target===choice.form||choice.steps.some(step=>event.target===step.node))schedule();
+    };
+    for(const event of events)document.addEventListener(event,onEdit,true);
+    return ()=>{
+      observer.disconnect();cancelAnimationFrame(frame);
+      for(const event of events)document.removeEventListener(event,onEdit,true);
+    };
+  },[choice,current,requiredOnly]);
   useLayoutEffect(()=>{
     if(!choice||!current)return;
     if(!unchanged(choice)){reset(true);return}
@@ -198,10 +239,20 @@ export function FormCoach({exit}:{exit:()=>void}){
       </div>
       <Voice localized lang={lang} text={text}/>
       <button onClick={()=>unchanged(choice)?current.node.focus():reset(true)}>{t('Focus field','फ़ील्ड पर जाएँ','ঘরে যান')}</button>
+      {reviewing?<button className="primary" onClick={()=>unchanged(choice)?move(stepsInGuide.length):reset(true)}>
+        {t('Back to review','समीक्षा पर लौटें','পর্যালোচনায় ফিরুন')}</button>:
       <div className="tools"><button disabled={!index} onClick={()=>move(index-1)}>{t('Previous field','पिछली फ़ील्ड','আগের ঘর')}</button>
       <button className="primary" onClick={()=>unchanged(choice)?move(index+1):reset(true)}>
-        {index+1===stepsInGuide.length?t('Finish guidance','निर्देश पूरे करें','নির্দেশ শেষ করুন'):t('Next field','अगली फ़ील्ड','পরের ঘর')}</button></div>
+        {index+1===stepsInGuide.length?t('Finish guidance','निर्देश पूरे करें','নির্দেশ শেষ করুন'):t('Next field','अगली फ़ील्ड','পরের ঘর')}</button></div>}
     </>:<><h2>{t('Guidance complete','निर्देश पूरे हुए','নির্দেশ শেষ')}</h2><p>{t('Check your answers and any other fields yourself. Stepora did not submit the form.','अपने उत्तर और बाकी फ़ील्ड जाँचें। Stepora ने फ़ॉर्म जमा नहीं किया है।','আপনার উত্তর ও বাকি ঘরগুলো দেখে নিন। Stepora ফর্ম জমা দেয়নি।')}</p>
+      {issues&&stepsInGuide.some(f=>f.required)&&<div className="help">
+        <b role="status">{issues.length?t('Fields to review','इन फ़ील्ड को जाँचें','এই ঘরগুলো দেখুন'):
+          t('No missing entries reported for supported required fields.','पहचानी गई अनिवार्य फ़ील्ड में कोई कमी नहीं दिखी।','চেনা আবশ্যক ঘরে কোনো ঘাটতি দেখা যায়নি।')}</b>
+        {issues.map(({at,manual})=><button key={at} onClick={()=>revisit(at)}>
+          {manual?t('Check manually','खुद जाँचें','নিজে যাচাই করুন'):t('Missing','खाली','খালি')} · {name(stepsInGuide[at].key)}
+        </button>)}
+        <button onClick={()=>unchanged(choice)?setIssues(missing()):reset(true)}>{t('Check again','फिर जाँचें','আবার যাচাই করুন')}</button>
+      </div>}
       <button onClick={()=>reset()}>{t('Review fields again','फ़ील्ड दोबारा देखें','ঘরগুলো আবার দেখুন')}</button></>}
     {choice&&requiredOnly&&<button onClick={()=>begin(choice)}>{t('Restart with all supported fields','सभी उपलब्ध फ़ील्ड से फिर शुरू करें','সব পরিচিত ঘর নিয়ে আবার শুরু করুন')}</button>}
     <button onClick={exit}>{t('Stop guidance','निर्देश बंद करें','নির্দেশ বন্ধ করুন')}</button>

@@ -5,6 +5,8 @@ export async function checkForms(page){
   const visible=text=>panel.getByText(text,{exact:true}).waitFor();
   await page.evaluate(()=>{
     window.submissions=0;
+    window.invalidEvents=0;
+    document.addEventListener('invalid',()=>window.invalidEvents++,true);
     document.addEventListener('submit',()=>window.submissions++);
     const forms=['type="password"','autocomplete="one-time-code"','autocomplete="cc-number"'];
     for(const attr of forms){
@@ -26,6 +28,21 @@ export async function checkForms(page){
   await visible('1 of 2 steps completed');
   await click('Finish guidance');
   await visible('Guidance complete');
+  await visible('Missing · Workshop');
+  await click('Missing · Time slot');
+  assert.equal(await page.evaluate(()=>document.activeElement===document.forms[0].querySelectorAll('select')[1]),true);
+  const controls=page.locator('form').first().locator('select');
+  await controls.nth(1).selectOption({index:1});
+  await click('Back to review');
+  await visible('Missing · Workshop');
+  assert.equal(await panel.getByText('Missing · Time slot').count(),0);
+  await controls.first().selectOption({index:1});
+  await visible('No missing entries reported for supported required fields.');
+  await page.evaluate(()=>document.forms[0].reset());
+  await visible('Missing · Time slot');
+  await controls.nth(1).evaluate(el=>el.selectedIndex=1);
+  await click('Check again');
+  assert.equal(await panel.getByText('Missing · Time slot').count(),0);
   await click('Restart with all supported fields');
   await visible('0 of 4 steps completed');
   await click('Stop guidance');
@@ -35,6 +52,10 @@ export async function checkForms(page){
   await click('Required fields only · 2/4');
   await click('Next field');
   await visible('City · Required');
+  await click('Finish guidance');
+  await visible('Missing · Job title');
+  await click('Check manually · City');
+  await click('Back to review');
   await page.locator('#city').evaluate(el=>el.removeAttribute('aria-required'));
   await visible('The form changed. Review the fields again.');
   assert.equal(await panel.getByRole('button',{name:/^Resume at/}).count(),0);
@@ -45,6 +66,12 @@ export async function checkForms(page){
   await visible('শুধু আবশ্যক ঘর');
   await click('নির্দেশ শেষ করুন');
   await visible('নির্দেশ শেষ');
+  await visible('খালি · পদের নাম');
+  await panel.getByLabel('নির্দেশের ভাষা').selectOption('hi');
+  await visible('खाली · पद का नाम');
+  await panel.getByLabel('निर्देशों की भाषा').selectOption('bn');
+  assert.equal(await page.evaluate(()=>window.invalidEvents),0);
+  console.log('PASS missing field review, direct focus, corrections, reset, manual ARIA and zero invalid events');
   await click('নির্দেশ বন্ধ করুন');
   assert.equal(await page.evaluate(()=>window.submissions),0);
   console.log('PASS required-only guidance, filtered resume, full restart and ARIA changes');
