@@ -184,3 +184,7 @@ The [extension test](../tests/demo.mjs) decodes every generated icon in Chromium
 ### 1.24 reviewed appearance and empty-recording recovery
 
 User screenshots on Wikipedia showed an existing Help link step but no additional Standard step; another screenshot showed completion of the one-step link guide. The change distinguishes reviewed Text, Width and Color radio selections, adds reviewed Wikipedia navigation labels, and preserves an explicitly started empty recording. The synthetic regression covers same-label groups, moved/unknown/duplicate/missing targets, keyboard and mouse state changes, already-selected replay, zero-step refresh, and private-value exclusion in storage/export. Live user-browser retest remains separate from automated fixtures.
+
+### 1.25 reviewed Wiki menu and link capture
+
+User confirmed 1.24's same-tab reattachment works but reported missing Main menu, Tools and navigation steps. Live DOM inspection verified checkbox-backed Vector dropdowns, visible labels, and separate Tools/top-tab link locations. New synthetic and installed browser checks cover explicit menu open/close, keyboard, navigation across Help/Contents/Tools, query restrictions, duplicate pause and storage/export exclusion. Optional live Wikipedia checks exercise anonymous menu and read-only navigation without accounts, edits or form submissions. See the linked PR and CI for measured outcomes.

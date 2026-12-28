@@ -1,5 +1,6 @@
 import {checkTrial} from './trial.mjs';
 import {checkSections} from './sections.mjs';
+import {wikiFixture,menuId} from './wiki-fixture.mjs';
 import {checkPause} from './pause.mjs';
 import {checkKeyboard} from './keyboard.mjs';
 import {checkPlacement} from './placement.mjs';
@@ -24,7 +25,7 @@ try {
   // The headless popup runs in a background tab and cannot get a toolbar
   // gesture. Simulate activeTab on only the two synthetic test origins.
   manifest.host_permissions=['http://127.0.0.1/*','https://isolated.example/*'];
-  manifest.content_scripts.push({matches:['http://127.0.0.1/forms','http://127.0.0.1/practice','http://127.0.0.1/reading*','https://isolated.example/*'],exclude_globs:['https://isolated.example/follow*'],js:['site.js']});
+  manifest.content_scripts.push({matches:['http://127.0.0.1/forms','http://127.0.0.1/practice','http://127.0.0.1/reading*','http://127.0.0.1/wiki/*','http://127.0.0.1/w/index.php*','https://isolated.example/*'],exclude_globs:['https://isolated.example/follow*'],js:['site.js']});
   await writeFile(join(dir,'manifest.json'),JSON.stringify(manifest));
   browser=await chromium.launchPersistentContext('',{channel:'chromium',headless:true,
     args:['--disable-extensions-except='+dir,'--load-extension='+dir]});
@@ -337,6 +338,58 @@ try {
   await click('Delete guide');
   await visible('Guide deleted.');
   console.log('PASS preference selection, keyboard change, already-selected replay, group separation, storage and export privacy');
+
+  // Installed extension: synthetic Wikipedia-like pages, real browser input and full navigation.
+  const wikiOrigin='http://127.0.0.1:4173';
+  await page.route(wikiOrigin+'/wiki/**',r=>r.fulfill({contentType:'text/html',body:wikiFixture}));
+  await page.route(wikiOrigin+'/w/index.php*',r=>r.fulfill({contentType:'text/html',body:wikiFixture}));
+  await page.goto(wikiOrigin+'/wiki/Main_Page');
+  const menu=kind=>page.locator('#'+menuId(kind));
+  const mainLink=name=>page.locator('#vector-main-menu-dropdown').getByRole('link',{name,exact:true});
+  const toolLink=name=>page.locator('#vector-page-tools-dropdown').getByRole('link',{name,exact:true});
+  const menuSteps=['Open · Main menu','Close · Main menu','Open · Main menu','Link · Main menu · Help','Open · Main menu','Link · Main menu · Contents','Open · Tools','Link · Tools · Page information','Link · View history','Link · View source'];
+  await click('Record buttons');
+  await menu('main').click();await visible('Recording · 1/20');
+  await page.locator('#'+menuId('main')).press('Space');await visible('Recording · 2/20');
+  await menu('main').click();await visible('Recording · 3/20');
+  await mainLink('Help').click();await click('Continue recording');await visible('Recording · 4/20');
+  await menu('main').click();await visible('Recording · 5/20');
+  await mainLink('Contents').click();await click('Continue recording');await visible('Recording · 6/20');
+  await menu('tools').click();await visible('Recording · 7/20');
+  await toolLink('Page information').click();await click('Continue recording');await visible('Recording · 8/20');
+  await page.locator('#ca-history a').click();await click('Continue recording');await visible('Recording · 9/20');
+  await page.locator('#ca-viewsource a').click();await click('Continue recording');await visible('Recording · 10/20');
+  await click('Review steps');await visible('10. Link · View source');await click('Save guide');await visible('Guide saved on this device.');
+  const wikiProof=await browser.newPage();
+  await wikiProof.goto('chrome-extension://'+new URL(worker.url()).host+'/dashboard.html');
+  const wikiStorage=await wikiProof.evaluate(async()=>JSON.stringify([await chrome.storage.local.get(null),await chrome.storage.session.get(null)]));
+  assert.doesNotMatch(wikiStorage,/PRIVATE_ARTICLE|PRIVATE_CHECKBOX|vector-main-menu-dropdown|action=history|action=edit/);
+  wikiProof.once('dialog',d=>d.accept());
+  const wikiFile=wikiProof.waitForEvent('download');
+  await wikiProof.getByText('Export toolbar JSON').click();
+  assert.deepEqual(JSON.parse(await readFile(await (await wikiFile).path(),'utf8')),
+    {version:1,origin:wikiOrigin,buttons:menuSteps});
+  await wikiProof.close();await page.bringToFront();
+  await page.goto(wikiOrigin+'/wiki/Main_Page');
+  await click('Start guide');await visible('Open “Main menu”.');
+  await menu('main').click();await visible('Close “Main menu”.');
+  await menu('main').click();await visible('Open “Main menu”.');
+  await menu('main').click();await visible('Choose “Link · Main menu · Help”.');
+  await mainLink('Help').evaluate(a=>a.after(a.cloneNode(true)));
+  await visible('Multiple matches for “Link · Main menu · Help”. Waiting for one visible link.');
+  await page.locator('#vector-main-menu-dropdown a').filter({hasText:/^Help$/}).last().evaluate(a=>a.remove());
+  await visible('Choose “Link · Main menu · Help”.');
+  await mainLink('Help').click();await click('Resume guide');
+  await visible('Open “Main menu”.');await menu('main').click();await visible('Choose “Link · Main menu · Contents”.');
+  await mainLink('Contents').click();await click('Resume guide');
+  await visible('Open “Tools”.');await menu('tools').click();await visible('Choose “Link · Tools · Page information”.');
+  await toolLink('Page information').click();await click('Resume guide');
+  await visible('Choose “Link · View history”.');await page.locator('#ca-history a').click();await click('Resume guide');
+  await visible('Choose “Link · View source”.');await page.locator('#ca-viewsource a').click();
+  await visible('Guide complete');await click('Back to guide');
+  page.once('dialog',d=>d.accept());await click('Delete guide');await visible('Guide deleted.');
+  await page.unroute(wikiOrigin+'/wiki/**');await page.unroute(wikiOrigin+'/w/index.php*');
+  console.log('PASS Wiki menu open/close mouse and keyboard, Help/Contents, Tools, safe query replay, duplicate pause and storage/export privacy');
   await page.goto(start);
   const nav=page.getByRole('link',{name:'Settings',exact:true});
   await click('Record buttons');

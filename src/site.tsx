@@ -5,7 +5,7 @@ import {ProgressMeter,recovery} from './ProgressMeter';
 import { session, type Progress } from './checkpoint';
 import { useEffect, useState, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { controlState, stateStep, identifyButton, resolveControl, type Label } from './controls';
+import { controlState, stateStep, identifyButton, resolveControl, wikiMenu, type Label } from './controls';
 import { Voice } from './Voice';
 import type { Language } from './steps';
 
@@ -218,12 +218,42 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       frame=requestAnimationFrame(scan);
     });
     if(playing)scan();
+    function queueMenu(el:HTMLInputElement, on:boolean){
+      const menu=wikiMenu(el);
+      if(!menu||pending)return;
+      const name:Label=`${on?'Open':'Close'} · ${menu.title}`;
+      // Vector may update ARIA and menu visibility after native activation.
+      // Confirm the actual state, whether activation arrives through click,
+      // keyboard or change. Never change the checkbox ourselves.
+      const deadline=performance.now()+750;
+      const verify=()=>{
+        pending=0;
+        const state=controlState(el);
+        if(el.isConnected && (!state||state.on!==on) && performance.now()<deadline){
+          pending=window.setTimeout(verify,50);
+          return;
+        }
+        const hit=resolveControl(name,controls());
+        if(!state||state.owner!==menu.content||hit.target!==el||!hit.satisfied){
+          if(playing)scan();tell('Step unchanged. Check the menu state or duplicate controls.');return;
+        }
+        if(playing){
+          if(name!==expected){scan();tell('Step unchanged. Use the highlighted menu.');return;}
+          completeStep();
+        }else if(draft.length<20){replaceDraft([...draft,name]);tell('')}
+      };
+      pending=window.setTimeout(verify,0);
+    }
     function handle(e:MouseEvent){
       if(!e.isTrusted) return;
       const el=clickedControl(e,host);
       if(!el) return;
-      // Radios are recorded only after a genuine selection change, not a repeated click.
-      if(el instanceof HTMLInputElement)return;
+      // A checkbox has already toggled at native click dispatch. A cancelled
+      // activation is reverted before the deferred state check.
+      if(el instanceof HTMLInputElement){
+        if(e.button===0&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey)queueMenu(el,el.checked);
+        return;
+      }
       if(el instanceof HTMLAnchorElement&&(e.button!==0||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey))return;
       const name=identifyButton(el,playing?expected:undefined);
       if(pending){tell('Waiting for the previous control to change.');return;}
@@ -273,8 +303,10 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       }
     }
     function changed(e:Event){
-      if(!e.isTrusted||pending||!(e.target instanceof HTMLInputElement)||!e.target.checked||e.target.type!=='radio')return;
+      if(!e.isTrusted||pending||!(e.target instanceof HTMLInputElement))return;
       const el=e.target;
+      if(wikiMenu(el)){queueMenu(el,el.checked);return;}
+      if(!el.checked||el.type!=='radio')return;
       const name=identifyButton(el);
       if(!name?.startsWith('Preference · ')){if(playing)scan();return;}
       const hit=resolveControl(name,controls());
@@ -284,12 +316,19 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         completeStep();
       }else if(draft.length<20){replaceDraft([...draft,name]);tell('')}
     }
+    function menuKey(e:KeyboardEvent){
+      if(e.isTrusted&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&
+        (e.key===' '||e.key==='Enter')&&e.target instanceof HTMLInputElement&&wikiMenu(e.target))
+        queueMenu(e.target,!e.target.checked);
+    }
+    document.addEventListener('keydown',menuKey,true);
     document.addEventListener('change',changed,true);
     document.addEventListener('click',handle,true);
     if(playing)window.addEventListener('resize',scan);
     return ()=>{
       window.removeEventListener('resize',scan);
       clearTimeout(pending);observer.disconnect();cancelAnimationFrame(frame);
+      document.removeEventListener('keydown',menuKey,true);
       document.removeEventListener('change',changed,true);
       document.removeEventListener('click',handle,true);
     };
@@ -333,7 +372,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       {mode==='idle' && <><h2>{guide.length?'Your button guide':'Teach a workflow'}</h2>
         <p>Choose a path or record a new one. After navigation, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
       {mode==='record' && <><h2>Recording · {draft.length}/20</h2>
-        <p>{draft.length===20?'Limit reached. Review your steps.':'Choose a supported button, tab, section, switch, supported appearance preference, menu item or same-site link. Check the destination before opening a link.'}</p></>}
+        <p>{draft.length===20?'Limit reached. Review your steps.':'Choose a supported button, tab, section, switch, supported appearance preference, reviewed menu, menu item or same-site link. Check the destination before opening a link.'}</p></>}
       {mode==='review' && <><h2>Review steps</h2><p>Clicks are real. Start the trial, then return to the first page in this tab. Reopen Stepora after navigation on the same site.</p></>}
       {previewing && <small>Draft trial · reopen Stepora in this tab after navigation</small>}
       {playing && <><h2>{ready?'Step '+(index+1)+' of '+guide.length:'Guide paused'}</h2>
