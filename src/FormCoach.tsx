@@ -16,8 +16,17 @@ const prompts={
   'Time slot':['Choose a convenient time slot.','अपने लिए सही समय चुनें।','আপনার সুবিধামতো সময় বেছে নিন।']
 } as const;
 type Key=keyof typeof prompts;
+const translated:Record<Key,[string,string]>={
+  City:['शहर','শহর'],District:['ज़िला','জেলা'],State:['राज्य','রাজ্য'],
+  Language:['भाषा','ভাষা'],Programme:['कोर्स','কোর্স'],'Job title':['पद का नाम','পদের নাম'],
+  'Work mode':['काम का तरीका','কাজের ধরন'],'Experience level':['अनुभव का स्तर','অভিজ্ঞতার স্তর'],
+  Workshop:['कार्यशाला','কর্মশালা'],'Time slot':['समय का स्लॉट','সময়ের স্লট']
+};
 const labels=new Map<string,Key>();
-for(const key of Object.keys(prompts) as Key[])labels.set(key.toLowerCase(),key);
+for(const key of Object.keys(prompts) as Key[]){
+  labels.set(key.toLowerCase(),key);
+  for(const name of translated[key])labels.set(name,key);
+}
 for(const [label,key] of Object.entries({
   'शहर':'City','শহর':'City','जिला':'District','জেলা':'District','राज्य':'State','রাজ্য':'State',
   'भाषा':'Language','ভাষা':'Language','Preferred language':'Language','Course':'Programme',
@@ -150,35 +159,37 @@ export function FormCoach({exit}:{exit:()=>void}){
       window.removeEventListener('scroll',schedule,true);window.removeEventListener('resize',schedule);
     };
   },[choice,current]);
-  return <section>
-    <h2>Form guidance</h2>
-    {!choice?<><p>Choose a form by its supported fields. Stepora leaves answers and submission to you.</p>
-      {changed&&<p role="alert">The form changed. Review the fields again.</p>}
-      {!choices.length&&<p>No supported fields found. Open a form and scan again.</p>}
+  const t=(en:string,hi:string,bn:string)=>({en,hi,bn})[lang];
+  const name=(key:Key)=>t(key,...translated[key]);
+  return <section lang={lang}>
+    <h2>{t('Form guidance','फ़ॉर्म भरने में मदद','ফর্ম পূরণে সহায়তা')}</h2>
+      <select aria-label={t('Guidance language','निर्देशों की भाषा','নির্দেশের ভাষা')} value={lang} onChange={e=>setLang(e.target.value as Language)}>
+        <option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option>
+      </select>
+    {!choice?<><p>{t('Choose a form by its supported fields. Stepora leaves answers and submission to you.','फ़ील्ड देखकर फ़ॉर्म चुनें। जवाब आपको भरने हैं और फ़ॉर्म भी आपको ही जमा करना है।','ঘরগুলো দেখে ফর্ম বেছে নিন। উত্তর লিখবেন এবং ফর্ম জমা দেবেন আপনি।')}</p>
+      {changed&&<p role="alert">{t('The form changed. Review the fields again.','फ़ॉर्म बदल गया है। फ़ील्ड दोबारा देखें।','ফর্ম বদলেছে। ঘরগুলো আবার দেখুন।')}</p>}
+      {!choices.length&&<p>{t('No supported fields found. Open a form and scan again.','कोई परिचित फ़ील्ड नहीं मिली। फ़ॉर्म खोलकर फिर खोजें।','পরিচিত ঘর পাওয়া যায়নি। ফর্ম খুলে আবার খুঁজুন।')}</p>}
       {choices.map(({steps},i)=><div className="help" key={i}>
-        <b>Form {i+1}</b><p>{steps.map(f=>f.key).join(' → ')}</p>
+        <b>{t('Form','फ़ॉर्म','ফর্ম')} {i+1}</b><p>{steps.map(f=>name(f.key)).join(' → ')}</p>
         {resume?.target===choices[i]&&<>
-          <p>Keep {resume.at} unchanged {resume.at===1?'step':'steps'} or start again.</p>
-          <button className="primary" onClick={()=>begin(choices[i],resume.at)}>Resume at {steps[resume.at].key}</button>
+          <p>{t('Keep '+resume.at+' unchanged '+(resume.at===1?'step':'steps')+' or start again.', 'पहले '+resume.at+' चरण नहीं बदले। आगे बढ़ें या फिर शुरू करें।','প্রথম '+resume.at+' ধাপ অপরিবর্তিত। এগিয়ে যান বা আবার শুরু করুন।')}</p>
+          <button className="primary" onClick={()=>begin(choices[i],resume.at)}>{t('Resume at '+name(steps[resume.at].key),'आगे बढ़ें — '+name(steps[resume.at].key),name(steps[resume.at].key)+' থেকে চালান')}</button>
         </>}
-        <button className={resume?.target===choices[i]?'':'primary'} onClick={()=>begin(choices[i])}>{resume?.target===choices[i]?'Restart form':'Guide form'} {i+1}</button>
+        <button className={resume?.target===choices[i]?'':'primary'} onClick={()=>begin(choices[i])}>{resume?.target===choices[i]?t('Restart form','फिर शुरू करें · फ़ॉर्म','আবার শুরু করুন · ফর্ম'):t('Guide form','निर्देश लें · फ़ॉर्म','নির্দেশ নিন · ফর্ম')} {i+1}</button>
       </div>)}
-      <button onClick={()=>reset()}>Scan again</button>
+      <button onClick={()=>reset()}>{t('Scan again','फिर खोजें','আবার খুঁজুন')}</button>
     </>:current?<>
       <ProgressMeter count={index} total={choice.steps.length} lang={lang}/>
       <div className="help" aria-live="polite">
-        <b>{current.key}{current.required?' · Required':''}</b><p lang={lang}>{text}</p>
+        <b>{name(current.key)}{current.required?t(' · Required',' · अनिवार्य',' · আবশ্যক'):''}</b><p lang={lang}>{text}</p>
       </div>
-      <select aria-label="Guidance language" value={lang} onChange={e=>setLang(e.target.value as Language)}>
-        <option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option>
-      </select>
-      <Voice lang={lang} text={text}/>
-      <button onClick={()=>unchanged(choice)?current.node.focus():reset(true)}>Focus field</button>
-      <div className="tools"><button disabled={!index} onClick={()=>move(index-1)}>Previous field</button>
+      <Voice localized lang={lang} text={text}/>
+      <button onClick={()=>unchanged(choice)?current.node.focus():reset(true)}>{t('Focus field','फ़ील्ड पर जाएँ','ঘরে যান')}</button>
+      <div className="tools"><button disabled={!index} onClick={()=>move(index-1)}>{t('Previous field','पिछली फ़ील्ड','আগের ঘর')}</button>
       <button className="primary" onClick={()=>unchanged(choice)?move(index+1):reset(true)}>
-        {index+1===choice.steps.length?'Finish guidance':'Next field'}</button></div>
-    </>:<><h2>Guidance complete</h2><p>Check your answers and any other fields yourself. Stepora did not submit the form.</p>
-      <button onClick={()=>reset()}>Review fields again</button></>}
-    <button onClick={exit}>Stop guidance</button>
+        {index+1===choice.steps.length?t('Finish guidance','निर्देश पूरे करें','নির্দেশ শেষ করুন'):t('Next field','अगली फ़ील्ड','পরের ঘর')}</button></div>
+    </>:<><h2>{t('Guidance complete','निर्देश पूरे हुए','নির্দেশ শেষ')}</h2><p>{t('Check your answers and any other fields yourself. Stepora did not submit the form.','अपने उत्तर और बाकी फ़ील्ड जाँचें। Stepora ने फ़ॉर्म जमा नहीं किया है।','আপনার উত্তর ও বাকি ঘরগুলো দেখে নিন। Stepora ফর্ম জমা দেয়নি।')}</p>
+      <button onClick={()=>reset()}>{t('Review fields again','फ़ील्ड दोबारा देखें','ঘরগুলো আবার দেখুন')}</button></>}
+    <button onClick={exit}>{t('Stop guidance','निर्देश बंद करें','নির্দেশ বন্ধ করুন')}</button>
   </section>;
 }

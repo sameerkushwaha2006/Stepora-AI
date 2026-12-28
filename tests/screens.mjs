@@ -22,6 +22,13 @@ try{
         const panel=p.locator('aside');
         await panel.getByRole('button',{name:path==='/'?'Record walkthrough':path==='/forms'?'Guide form fields':'Record buttons'}).click();
         if(path==='/forms')await panel.getByRole('button',{name:'Guide form 2'}).click();
+        if(path==='/forms'){
+          for(const lang of ['hi','bn','en']){
+            await panel.locator('section select').selectOption(lang);
+            const box=await panel.evaluate(el=>el.scrollWidth-el.clientWidth);
+            if(box>1)failures.push([width,lang,'form controls overflow',box]);
+          }
+        }
         const bounds=await panel.boundingBox();
         if(bounds.x<0 || bounds.x+bounds.width>width || bounds.y<0 || bounds.y+bounds.height>height)failures.push([width,path,'panel']);
         const target=path==='/forms'?p.locator('#role'):p.getByRole('button',{name:path==='/'?'Apply':'Settings',exact:true});

@@ -152,3 +152,7 @@ Guidance covers ten recognized labels on supported text, search and select field
 On /forms, guide the workshop form. Choose Next field twice to reach Language. Click **Add district field** on the practice page. Review the updated order, then select **Resume at District** or **Restart form 1**. Remove the field to try the reverse transition.
 
 Stepora remembers which instructions you passed during this guide. It does not check whether an answer is complete. Only consecutive unchanged steps from the beginning carry over. Closing the guide or reloading clears this progress.
+
+## Choose a language before starting in 1.8
+
+Open **Guide form fields**. Select English, हिन्दी or বাংলা above the list. The field list, instructions, voice controls, pause messages and completion screen follow that choice. Switching language during guidance keeps the current step. The choice lasts for this guide. The website itself stays in its original language. Audio depends on a compatible local voice.

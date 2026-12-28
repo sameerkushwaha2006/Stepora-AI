@@ -46,27 +46,35 @@ export async function checkForms(page){
   await click('Stop guidance');
   console.log('PASS resume after adding and removing a field, changed requirement and stale confirmation');
   await click('Guide form fields');
-  await click('Guide form 2');
   await panel.getByLabel('Guidance language').selectOption('hi');
+  await visible('पद का नाम → शहर → काम का तरीका → अनुभव का स्तर');
+  await click('निर्देश लें · फ़ॉर्म 2');
+  await visible('पद का नाम · अनिवार्य');
   await visible('जिस पद की तलाश है उसका नाम लिखें।');
-  await click('Focus field');
+  await visible('आवाज़ बंद');
+  await click('फ़ील्ड पर जाएँ');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'role');
   await page.locator('#role').fill('SYNTHETIC_TEST_ROLE');
-  await click('Next field');
-  await panel.getByLabel('Guidance language').selectOption('bn');
+  await click('अगली फ़ील्ड');
+  await panel.getByLabel('निर्देशों की भाषा').selectOption('bn');
   await visible('আপনার শহরের নাম লিখুন।');
+  await visible('4টির মধ্যে 1টি ধাপ শেষ');
   await page.locator('#city').evaluate(el=>el.disabled=true);
-  await visible('The form changed. Review the fields again.');
-  await visible('Job title → Work mode → Experience level');
-  await click('Restart form 2');
-  await click('Next field');
-  await click('Next field');
-  await click('Finish guidance');
-  await visible('Guidance complete');
+  await visible('ফর্ম বদলেছে। ঘরগুলো আবার দেখুন।');
+  await visible('পদের নাম → কাজের ধরন → অভিজ্ঞতার স্তর');
+  await visible('আবার শুরু করুন · ফর্ম 2');
+  await click('কাজের ধরন থেকে চালান');
+  await visible('3টির মধ্যে 1টি ধাপ শেষ');
+  await click('পরের ঘর');
+  await click('নির্দেশ শেষ করুন');
+  await visible('নির্দেশ শেষ');
+  await panel.getByLabel('নির্দেশের ভাষা').selectOption('hi');
+  await visible('निर्देश पूरे हुए');
   assert.equal(await page.evaluate(()=>window.submissions),0);
   assert.equal(await page.locator('#role').inputValue(),'SYNTHETIC_TEST_ROLE');
   assert.doesNotMatch(await panel.innerText(),/SYNTHETIC_TEST_ROLE|HIDDEN_TEST/);
-  await click('Stop guidance');
+  await click('निर्देश बंद करें');
+  console.log('PASS localized form selection, language switch, retained progress, Bengali resume and Hindi completion');
   await page.evaluate(()=>{
     document.body.insertAdjacentHTML('beforeend',`
       <form id="external"><span id="place">शहर</span><input aria-labelledby="place"></form>
