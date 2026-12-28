@@ -139,3 +139,7 @@ Only the extension popup may list or change a tab's queue. A serialized worker c
 ### Live panel and recovery
 
 The popup asks the top frame about availability before preparing a queue item. Only idle and completed panels accept a refresh. The message includes the current origin and no queue entries. A panel validates the extension sender and reads its own checkpoint again. Starting playback writes cursor zero. Manual pause detaches click handling, clears highlights and drops temporary label approvals. Resume checks the stored mode, labels, cursor, language and copy flag against the displayed state. A changed checkpoint needs fresh confirmation and an expired one cannot be replayed from stale UI.
+
+### Completion after a final navigation
+
+A final approved link click creates a sanitized done checkpoint with cursor equal to the guide length. The existing origin, tab, expiry and saved-guide checks apply. On explicit toolbar reactivation a matching receipt shows completion without activating any page controls. Closing or returning to the library clears it; a queue preparation may replace a completed receipt. Non-link completion still clears progress. The receipt measures accepted clicks, not destination success. No paths or new permissions are stored.

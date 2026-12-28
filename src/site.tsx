@@ -73,7 +73,12 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   function completeStep(){
     if(index===guide.length-1){
       if(previewing){checkpoint(draftProgress('review'));transition('review');tell('Draft walkthrough complete. Review before saving.')}
-      else transition('done');
+      else {
+        // A final navigation can destroy the panel before the completion screen paints.
+        if(expected?.startsWith('Link · '))checkpoint({mode:'done',buttons:guide,cursor:guide.length,lang});
+        else checkpoint();
+        transition('done');
+      }
     }
     else{
       saveCursor(index+1);
@@ -100,7 +105,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   function transition(next: Mode){
     if(next==='try')checkpoint(draftProgress('try'));
     if(next==='play')saveCursor(0);
-    if(next==='idle' || next==='done' || next==='record') checkpoint();
+    if(next==='idle' || next==='record') checkpoint();
     if(next!=='review' && next!=='saving' && next!=='edit' && next!=='try')markGenerated(false);
     recover(null);
     modeTo(next); tell(''); approve(null); update(empty); advance(0);
@@ -114,8 +119,14 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       list(saved);
       const state=await session('read');
       const previous=saved.find(p=>p.buttons.join()===state?.buttons.join());
-      if(state && (state.mode!=='play' || previous)){
-        if(state.mode==='play' && previous)select(previous.id);
+      if(state && ((state.mode!=='play' && state.mode!=='done') || previous)){
+        if((state.mode==='play'||state.mode==='done') && previous)select(previous.id);
+        if(state.mode==='done'){
+          // Reopening the panel is an explicit gesture. Never inject on navigation.
+          setLang(state.lang);advance(state.cursor);recover(null);modeTo('done');
+          tell('All guide actions recorded. Check that the destination meets your goal.');
+          return;
+        }
         if(expectedResume && state.mode===expectedResume.mode && state.cursor===expectedResume.cursor &&
           state.lang===expectedResume.lang && state.copy===expectedResume.copy &&
           state.buttons.join()===expectedResume.buttons.join()){

@@ -32,6 +32,7 @@ async function mount(url='http://127.0.0.1:4173/') {
   await tick();
   const page = win.document;
   const panel = page.body.lastElementChild.shadowRoot;
+  if(panel)await until(()=>panel.querySelector('aside'));
   const press = async text=>{
     const button = [...panel.querySelectorAll('button')].find(b=>b.textContent===text);
     assert.ok(button,text+' missing: '+panel.querySelector('aside').textContent);
