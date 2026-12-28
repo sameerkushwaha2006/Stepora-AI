@@ -154,3 +154,7 @@ The [placement test](../tests/placement.mjs) reproduced a covered bottom field a
 ### 1.17 custom sections, switches and goal planning
 
 [Local tests](../tests/navigation.mjs) cover inconsistent state, excluded forms and unapproved labels. [Planner checks](../tests/planner.mjs) cover multilingual high contrast queries and reject a disable-only path. [Chromium coverage](../tests/sections.mjs) exercises a delayed expansion, duplicate panel IDs, keyboard activation, switch state and explicit continuation. The [installed extension test](../tests/site.mjs) checks stored data and the exact six exported labels against synthetic fixtures.
+
+### 1.18 toolbar guide editing and rehearsal
+
+[Chromium checks](../tests/sections.mjs) cover cancelling edits to a recording, moving steps in a copy, undo and redo, removal limits, a stopped trial and a completed trial. Saving and deleting the copy leaves the six original steps available. The [installed extension suite](../tests/site.mjs) exports that original for exact comparison and checks that a link sequence has no trial button.

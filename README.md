@@ -208,3 +208,11 @@ In 1.16 only native details elements with an approved first summary label are su
 3. Replay with the setting already enabled. Use **Continue** to keep it on when the enable step appears.
 
 The extension checks approved controls with a single aria-controls panel and aria-expanded, or a switch with aria-checked. It allows up to 750 ms for a state update. A missing panel, conflicting state, duplicated label or replaced target can interrupt the guide. Only the approved action and name are saved for each step. Switches report the site's declared state. Stepora cannot verify the site's visual effect or whether a preference persists after reload.
+
+## Edit and try toolbar guides in 1.18
+
+From **Review steps**, choose **Edit steps**. Select a step by number, move it up or down, or remove it. Keep at least one step. Undo and redo are available during the edit. **Apply to draft** returns to review. **Save guide** stores the resulting sequence. An identical sequence reuses its existing entry.
+
+For a saved path choose **Edit a copy**. Cancel to keep the original selection. Saving a changed sequence leaves the original available under Saved paths.
+
+**Try draft** lets you follow a draft on the current page. Use **Back to draft** to stop early. Completing the trial returns to review. The trial does not save a new guide or roll back your actions on the site. Use trusted practice pages. Link steps exclude trials and other controls can still navigate away. Save a multi-page guide before replaying it.
