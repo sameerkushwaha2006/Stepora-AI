@@ -22,6 +22,18 @@ button:focus-visible{outline:3px solid #8467de;outline-offset:2px}
 button:hover{filter:brightness(.95)}
 button:disabled{opacity:.6}
 small{display:block;margin-top:15px;font-size:12px;color:#635e78}
+details{margin-top:12px;padding:10px 12px;border-radius:12px;background:white;border:1px solid #ded9ee}
+summary{font-weight:650;color:#473385;cursor:pointer}
+details p{font-size:12px;margin:8px 0}
+select{font:inherit;width:100%;padding:7px;color:#271f41;background:white;border:1px solid #d5cde7;border-radius:8px}
+details button{padding:7px;font-size:13px;margin-top:5px}
+#queue-list{padding:0;list-style:none;max-height:150px;overflow:auto;margin:6px 0}
+#queue-list li{padding:7px;border-bottom:1px solid #edeaf8;overflow-wrap:anywhere;font-size:12px}
+#queue-list li:first-child{background:#f2efff;border-radius:8px}
+#queue-list button{width:auto;display:inline-flex;margin-right:6px;font-size:12px;padding:4px 9px}
+#prepare{background:#5936cc;color:white}
+details [hidden]{display:none}
+#feedback{font-size:12px;color:#513699}
 </style>
 <header><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#5936cc"/><path d="M6 22h7v-6h6v-6h6" fill="none" stroke="white" stroke-linejoin="round" stroke-width="3"/><circle cx="25" cy="10" r="3" fill="#94f2cf"/></svg>Stepora AI<span>Local guides</span></header>
 <h1>Guide this tab</h1>
@@ -29,6 +41,20 @@ small{display:block;margin-top:15px;font-size:12px;color:#635e78}
 <section><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M5 6.5h2m1 0h2"/></svg><div><b id="site">Current tab</b><output id="summary">Checking this page…</output></div></section>
 <button id="open">Open on this page</button>
 <button id="library">My guides</button>
+<details hidden id="queue">
+<summary>Guide queue</summary>
+<p>Plan up to five saved guides in this tab. Visit each site yourself. Only the matching guide can start there.</p>
+<select id="choice" aria-label="Saved guide to queue"></select>
+<button id="add">Add to queue</button>
+<ol id="queue-list"></ol>
+<div id="launch" hidden>
+<p id="destination"></p>
+<select id="language" aria-label="Next guide language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option></select>
+<button id="prepare">Prepare next guide</button>
+<button id="clear">Clear queue</button>
+</div>
+<div id="feedback" role="status"></div>
+</details>
 <small role="status">Recording starts when you choose Record buttons. Only approved labels and the site origin go into a guide.</small>
 <script src="popup.js"></script>
 </html>

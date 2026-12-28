@@ -131,3 +131,7 @@ The toolbar guide stores reviewed open, close, enable and disable labels in the 
 ### Draft rehearsal across navigation
 
 The existing tab checkpoint also accepts try and review modes. A review cursor must be zero. During a trial the same capture handler as saved playback writes the next cursor before navigation. On completion the checkpoint returns to review, including when the last step navigates. The optional copy marker is a boolean for preserving editor controls. An unsaved trial can resume without a library match. Saved playback still requires a matching guide. A user must reopen the toolbar panel and explicitly resume. Unapplied edits and undo history remain in memory.
+
+### Queue for separate saved guides
+
+Only the extension popup may list or change a tab's queue. A serialized worker checks its sender URL, current active tab and saved path. Preparation verifies the first entry against the current origin and refuses to replace live progress. A single session storage write installs a playback checkpoint and advances the queue. The content script receives only the normal origin-scoped checkpoint. The queue is a temporary list of saved guide IDs and a language. No browsing path or navigation history is required. The expiry check runs on access.

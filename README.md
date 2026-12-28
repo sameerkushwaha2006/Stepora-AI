@@ -224,3 +224,9 @@ For a saved path choose **Edit a copy**. Cancel to keep the original selection. 
 3. Review the draft. Reloading and reopening Stepora offers **Review draft**. Only **Save guide** adds the sequence to the guide library.
 
 Keep the same origin and tab. Each checkpoint is available for 15 minutes from its last write. Explicitly closing the panel, discarding progress or closing the tab clears progress. Opening Stepora on another origin in that tab drops the checkpoint. Unapplied editor changes are temporary. To return to review early use **Back to draft**. Page actions are real and Stepora cannot undo them.
+
+## Follow guides across sites in 1.20
+
+In the Stepora popup, expand **Guide queue**. Add up to five different saved toolbar guides in order. Move a guide up or remove it to adjust the plan. Visit the first site in the same tab. Check the exact origin and starting page. Choose a language and **Prepare next guide**, then **Open on this page** and **Resume guide**. Reload first if a previous panel is still open. Once finished, visit the next site yourself and repeat.
+
+Preparation removes that entry from the queue. A pending guide or draft in the tab blocks preparation. The remaining queue expires 15 minutes after its last change and is removed on tab close. Clear queue leaves saved guides and prepared progress alone. Removed guides become unavailable. The popup displays site names and guide labels, so avoid sharing your screen while reviewing private guides. No automatic visits, cross-site draft transfer or new persistent host permissions are involved.

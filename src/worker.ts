@@ -1,3 +1,4 @@
+import {queueKey,queueCommand} from './queue';
 import {checked} from './checkpoint';
 
 const lifetime=15*60*1000;
@@ -9,8 +10,20 @@ function enqueue(task:()=>Promise<void>){
   pending=pending.then(task).catch(()=>{});
 }
 
-chrome.tabs.onRemoved.addListener(id=>enqueue(()=>chrome.storage.session.remove(slot(id))));
+chrome.tabs.onRemoved.addListener(id=>enqueue(async()=>{
+  await chrome.storage.session.remove(slot(id));
+  await chrome.storage.session.remove(queueKey(id));
+}));
 chrome.runtime.onMessage.addListener((request,sender,respond)=>{
+  if(request?.channel==='stepora-queue'){
+    if(sender.id!==chrome.runtime.id || sender.url!==chrome.runtime.getURL('popup.html') ||
+      !Number.isInteger(request.tab) || request.tab<0)return false;
+    enqueue(async()=>{
+      try{respond({ok:true,result:await queueCommand(request,slot(request.tab))})}
+      catch{respond({ok:false})}
+    });
+    return true;
+  }
   const tabId=sender.tab?.id;
   const origin=sender.origin;
   if(request?.channel!=='stepora-progress' || sender.id!==chrome.runtime.id ||

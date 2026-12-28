@@ -21,6 +21,9 @@ try {
   assert.deepEqual(manifest.permissions,['storage','activeTab','scripting']);
   assert.equal(manifest.host_permissions,undefined);
   assert.equal(manifest.content_scripts.some(item=>item.js.includes('site.js')),false);
+  // The headless popup runs in a background tab and cannot get a toolbar
+  // gesture. Simulate activeTab on only the two synthetic test origins.
+  manifest.host_permissions=['http://127.0.0.1/*','https://isolated.example/*'];
   manifest.content_scripts.push({matches:['http://127.0.0.1/forms','http://127.0.0.1/practice','http://127.0.0.1/reading*','https://isolated.example/*'],js:['site.js']});
   await writeFile(join(dir,'manifest.json'),JSON.stringify(manifest));
   browser=await chromium.launchPersistentContext('',{channel:'chromium',headless:true,
@@ -445,6 +448,52 @@ try {
   await checkForms(page);
   const fieldStorage=await worker.evaluate(async()=>JSON.stringify([await chrome.storage.local.get(null),await chrome.storage.session.get(null)]));
   assert.doesNotMatch(fieldStorage,/SYNTHETIC_TEST_ROLE|HIDDEN_TEST/);
+  const popup=await browser.newPage();
+  await page.bringToFront();
+  await page.goto(start);
+  await visible('Your button guide');
+  await popup.goto('chrome-extension://'+new URL(worker.url()).host+'/popup.html');
+  const queue=popup.locator('#queue');
+  await queue.locator('summary').click();
+  const choose=popup.locator('#choice');
+  const enqueue=async (prefix,number)=>{
+    const id=await choose.locator('option').evaluateAll((opts,text)=>opts.find(o=>o.textContent===text)?.value,prefix);
+    assert.ok(id,prefix);
+    await choose.selectOption(id);
+    await popup.locator('#add').click();
+    await popup.locator('#queue-list li').nth(number-1).waitFor();
+  };
+  await enqueue('http://127.0.0.1:4173 · Settings → Grid',1);
+  await enqueue('https://isolated.example · Help',2);
+  await popup.locator('#language').selectOption('hi');
+  await popup.locator('#prepare').click();
+  await popup.locator('#feedback').filter({hasText:'Ready.'}).waitFor({timeout:6000});
+  await page.reload();
+  await click('Resume guide');
+  await visible('“Settings” दबाएँ।');
+  assert.doesNotMatch(await page.locator('aside').innerText(),/isolated.example/);
+  await click('Settings');
+  await click('Resume guide');
+  await click('Grid');
+  await visible('Guide complete');
+  await page.goto('https://isolated.example/');
+  await visible('Your button guide');
+  await popup.reload();
+  await queue.evaluate(node=>node.open=true);
+  await popup.locator('#queue-list li').first().waitFor();await popup.locator('#prepare').waitFor();
+  assert.equal(await popup.locator('#queue-list li').count(),1);
+  await popup.locator('#prepare').click();
+  await popup.locator('#feedback').filter({hasText:'Ready.'}).waitFor({timeout:6000});
+  await page.reload();
+  await click('Resume guide');
+  await visible('Waiting for “Help”. Return to the correct view.');
+  assert.doesNotMatch(await page.locator('aside').innerText(),/127.0.0.1|Settings/);
+  await page.evaluate(()=>document.body.insertAdjacentHTML('afterbegin','<button>Help</button>'));
+  await visible('“Help” दबाएँ।');
+  await click('Help');
+  await visible('Guide complete');
+  await popup.close();
+  console.log('PASS cross-site queue with actual worker, destination-only prompts and Hindi replay');
   assert.deepEqual(errors,[]);
   console.log('PASS persistence, missing, ambiguous, alias confirmation, wrong step, completion and deletion');
 } finally {
