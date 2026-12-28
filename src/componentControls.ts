@@ -8,7 +8,7 @@ export function pageControls(panel: HTMLElement, observer?: MutationObserver) {
   for (const root of roots) {
     observer?.observe(root, {
       childList:true, subtree:true, characterData:true, attributes:true,
-      attributeFilter:['type','form','contenteditable','class','style','disabled','hidden',
+      attributeFilter:['href','target','download','ping','attributionsrc','type','form','contenteditable','class','style','disabled','hidden',
         'aria-label','aria-labelledby','id','aria-disabled','aria-hidden','inert','role','slot','name']
     });
     for (const el of root.querySelectorAll('*')) {

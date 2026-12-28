@@ -142,3 +142,7 @@ The [placement test](../tests/placement.mjs) reproduced a covered bottom field a
 ### 1.14 manual pause
 
 [Local Chromium tests](../tests/pause.mjs) using simulated extension APIs verified highlight removal, inactive field shortcut, unchanged sample text, Hindi and Bengali controls, required-only progress, returning to review and exclusion of a form after a password input appeared. This test did not measure audio output.
+
+### 1.15 same-origin navigation
+
+[Local checks](../tests/navigation.mjs) passed for a same-name link and button, excluded destinations, forms and unsupported imported link labels. The [browser suite](../tests/site.mjs) covers a same-tab navigation, redacted export, removal, duplicate targets and a moved and renamed link.

@@ -55,7 +55,7 @@ The planner understands selected phrases for dark/light mode, grid/list view, la
 On the local /practice page, record Settings → Appearance → Dark. Reload, set Button layout to Web component and replay. The same guide now reaches buttons inside open shadow roots. Closed roots, slotted controls and iframes remain unsupported.
 
 
-The popup shows the current host and its saved button guide count. Open Stepora on a trusted page to try a button, tab or non-link menu item. A simple text label referenced by aria-labelledby can identify an icon button. Conflicting names and duplicate references are skipped. Links, forms, frames and arbitrary text are outside this recorder.
+The popup shows the current host and its saved button guide count. Open Stepora on a trusted page to try a button, tab or non-link menu item. A simple text label referenced by aria-labelledby can identify an icon button. Conflicting names and duplicate references are skipped. Forms, frames and arbitrary text are outside this recorder. Selected same-origin navigation links are supported.
 
 On /practice, record just Language settings, save and reload. Switch Button layout to Hindi labels and confirm भाषा when prompted during replay. Choose Hindi to read the story. Search My guides for “bhasha kaise badle”. The offline search can also match accessibility, help and filter guides. Review a suggested replacement before choosing it.
 
@@ -65,7 +65,7 @@ On /practice, record just Language settings, save and reload. Switch Button layo
 3. In the practice page choose **Settings → Appearance → Dark**. Review the steps, undo any unwanted step and save locally.
 4. Reload, reopen Stepora, choose the Renamed layout and start the guide. Confirm Preferences only if it means Settings. Perform each action yourself.
 
-The extension uses activeTab and scripting for user-requested injection. No permanent access to all sites is requested. The recorder recognizes a [small vocabulary](src/controls.ts) of unique visible buttons and tabs. It skips links, form controls, editable regions and unfamiliar labels. Clicks still perform the page’s own actions. Use only trusted, non-sensitive pages. A guide stores the site origin and canonical labels in the current browser profile. Distinct paths are saved separately. Reopen on the intended page after navigation. This mode has no iframe support or automatic clicking.
+The extension uses activeTab and scripting for user-requested injection. No permanent access to all sites is requested. The recorder recognizes a [small vocabulary](src/controls.ts) of unique visible buttons and tabs. It skips unsupported links, form controls, editable regions and unfamiliar labels. Clicks still perform the page’s own actions. Use only trusted, non-sensitive pages. A guide stores the site origin and canonical labels in the current browser profile. Distinct paths are saved separately. Reopen on the intended page after navigation. This mode has no iframe support or automatic clicking.
 
 ## Continue after navigation
 
@@ -137,7 +137,7 @@ Live assistance and community publishing are stretch goals. The first demo shoul
 
 After building, stop the running demo and install Chromium as described above.
 
-- `node tests/screens.mjs` checks four pages at nine viewport sizes with simulated extension APIs.
+- `node tests/screens.mjs` checks five pages at nine viewport sizes with simulated extension APIs.
 - `node tests/load.mjs` checks the loopback reader at 1, 10, 50 and 100 concurrent clients.
 - `node tests/public.mjs` contacts four fixed public pages using a disposable test manifest. The hosted walkthrough exercises recording and playback. The other checks open and dismiss the panel without acting on the underlying page. External availability can vary.
 
@@ -188,3 +188,9 @@ Arrow keys inside website inputs keep their normal editing behavior. The return 
 Choose **Pause guidance** during a step or correction. Esc also works while **Focus field** has keyboard focus. Stepora removes the highlight and the field shortcut. You can switch language or keep using the form. Audio stops when paused and can be turned back on after resuming.
 
 **Resume guidance** checks the form before returning to your step. If supported fields changed, review the updated list. A form with detected sensitive controls is excluded. Progress stays in this open guide only. Stop, close or reload to discard it.
+
+## Record a navigation link in 1.15
+
+On the local /reading page choose **Record buttons**. Follow the underlined Settings link. On the next page reopen Stepora, continue recording and choose Grid. Review and save. On the starting page replay the guide. The link and the Settings button are separate targets.
+
+Only a small set of approved link names is supported. The destination must initially have the same origin and open in the current tab. External destinations, downloads and modified clicks are skipped. Stepora stores the origin and a label such as **Link · Settings**, without a destination path, fragment or query. Check the destination yourself before clicking. Matching a label cannot verify a destination, redirects or site scripts.

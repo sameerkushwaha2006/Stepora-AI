@@ -36,6 +36,11 @@ el('button').onclick=()=>{
   if(!second){location.assign('/reading/options');return;}
   el('[role=status]').textContent='Grid selected. Practice complete.';
 };
+if(!second){
+ const nav=document.createElement('p');
+ nav.innerHTML='Or use the <a href="/reading/options">Settings</a> link to open the same page.';
+ el('section').append(nav);
+}
 if(second){
  const link=document.createElement('a');
  link.href='/reading';link.textContent='Back to page one';el('main').append(link);
