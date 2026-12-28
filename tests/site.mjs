@@ -158,6 +158,7 @@ try {
   await visible('Choose “Dark”.');
   await click('Dark');
   await visible('Guide complete');
+  assert.equal(await button('Dark').getAttribute('aria-pressed'),'true');
   await page.reload();
   await page.selectOption('#layout','Duplicate');
   await click('Start guide');

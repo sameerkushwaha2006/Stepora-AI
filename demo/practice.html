@@ -49,7 +49,10 @@ function show(items){
 }
 function choose(el){
   document.querySelector('article').classList.toggle('dark',['Dark','Night mode','Night theme'].includes(el.textContent));
-  for(const child of area.children)(child.shadowRoot?.querySelector('button')??child).setAttribute('aria-pressed',String(b===el));
+  for(const child of area.children){
+    const button=child.shadowRoot?.querySelector('button')??child;
+    button.setAttribute('aria-pressed',String(button===el));
+  }
 }
 const colors=()=>show([['Light',choose],...(layout.value==='Two alternatives'?['Night mode','Night theme']:
   layout.value==='Night mode'?['Night mode']:['Dark']).map(label=>[label,choose])]);
