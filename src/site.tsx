@@ -295,7 +295,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       const narrow=window.matchMedia('(max-width:720px)').matches;
       move(dock?(narrow?dock!=='top':dock!=='left'):!left);
     }}>Move</button>
-    <button aria-label="Close Stepora" onClick={()=>{checkpoint();close();}}>×</button></header>
+    <button aria-label="Close Stepora" onClick={()=>{void session('close').catch(()=>{});close();}}>×</button></header>
     <small>{location.host}</small>
     {(playing || mode==='done' || resume?.mode==='play' || resume?.mode==='try') &&
       <ProgressMeter lang={resume?.lang??lang} total={path.length} count={mode==='done'?path.length:resume?.cursor??index}/>}

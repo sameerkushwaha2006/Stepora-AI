@@ -82,3 +82,4 @@ await import('./links.mjs');
 await import('./cloud.mjs');
 await import('./navigation.mjs');
 await import('./queue.mjs');
+await import('./follow.mjs');

@@ -65,7 +65,7 @@ On /practice, record just Language settings, save and reload. Switch Button layo
 3. In the practice page choose **Settings → Appearance → Dark**. Review the steps, undo any unwanted step and save locally.
 4. Reload, reopen Stepora, choose the Renamed layout and start the guide. Confirm Preferences only if it means Settings. Perform each action yourself.
 
-The extension uses activeTab and scripting for user-requested injection. No permanent access to all sites is requested. The recorder recognizes a [small vocabulary](src/controls.ts) of unique visible buttons and tabs. It skips unsupported links, form controls, editable regions and unfamiliar labels. Clicks still perform the page’s own actions. Use only trusted, non-sensitive pages. A guide stores the site origin and canonical labels in the current browser profile. Distinct paths are saved separately. Reopen on the intended page after navigation. This mode has no iframe support or automatic clicking.
+The extension uses activeTab and scripting for user-requested injection. No permanent access to all sites is requested. An optional 15-minute same-tab reattachment is available in the popup. The recorder recognizes a [small vocabulary](src/controls.ts) of unique visible buttons and tabs. It skips unsupported links, form controls, editable regions and unfamiliar labels. Clicks still perform the page’s own actions. Use only trusted, non-sensitive pages. A guide stores the site origin and canonical labels in the current browser profile. Distinct paths are saved separately. Reopen on the intended page after navigation, or opt in to keeping the panel open in that tab. This mode has no iframe support or automatic clicking.
 
 ## Continue after navigation
 
@@ -242,3 +242,7 @@ The build verifies that the npm package, lockfile and manifest versions agree. I
 ## Restore completion after a link in 1.22
 
 Record a single Settings link on /reading, save the guide and replay it from the starting page. When the final link navigates, reopen Stepora in the same tab and origin. The panel shows Guide complete with the full progress count for up to 15 minutes from the last click. Back to guide or closing the panel dismisses the receipt. A completed receipt does not block preparing the next queued guide. This confirms the expected click, not the destination content or success of the underlying task. Toolbar activation and the reviewed-label vocabulary are unchanged.
+
+## Keep the panel on the current site in 1.23
+
+Open the toolbar popup and check **Keep Stepora open in this tab for 15 minutes**, then choose Open on this page. On a normal full reload or same-origin navigation, Stepora reattaches to the same tab if Chrome still grants temporary access. Saved progress is offered for explicit resume, and completed final links show their receipt. Closing the panel, changing origin, losing access, expiry or closing the tab ends reattachment. No new host permission or URL history is requested. The guide never performs the learner’s action. If Chrome prevents reattachment, open the panel manually.

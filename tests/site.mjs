@@ -24,7 +24,7 @@ try {
   // The headless popup runs in a background tab and cannot get a toolbar
   // gesture. Simulate activeTab on only the two synthetic test origins.
   manifest.host_permissions=['http://127.0.0.1/*','https://isolated.example/*'];
-  manifest.content_scripts.push({matches:['http://127.0.0.1/forms','http://127.0.0.1/practice','http://127.0.0.1/reading*','https://isolated.example/*'],js:['site.js']});
+  manifest.content_scripts.push({matches:['http://127.0.0.1/forms','http://127.0.0.1/practice','http://127.0.0.1/reading*','https://isolated.example/*'],exclude_globs:['https://isolated.example/follow*'],js:['site.js']});
   await writeFile(join(dir,'manifest.json'),JSON.stringify(manifest));
   browser=await chromium.launchPersistentContext('',{channel:'chromium',headless:true,
     args:['--disable-extensions-except='+dir,'--load-extension='+dir]});
@@ -545,6 +545,54 @@ try {
   await visible('Progress expired or was cleared. Start again.');
   await visible('Your button guide');
   console.log('PASS live queue refresh, empty recording protection, pause and expired resume');
+  // These two fixture paths deliberately have no automatic content script.
+  // The popup opt-in is the only route to panel attachment.
+  await page.route('https://isolated.example/follow*',route=>route.fulfill({
+    contentType:'text/html',body:'<a href="/follow-finish?PRIVATE_FOLLOW">Help</a>'}));
+  await page.goto('https://isolated.example/follow-start');
+  assert.equal(await page.locator('#stepora-button-panel').count(),0);
+  const waitFollowing=async()=>{
+    for(let n=0;n<50;n++){
+      if(await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))))return;
+      await page.waitForTimeout(100);
+    }
+    throw Error('Follow opt-in not stored');
+  };
+  const launcher=await browser.newPage();
+  await launcher.goto('chrome-extension://'+new URL(worker.url()).host+'/popup.html');
+  await page.bringToFront();
+  await launcher.locator('#follow').check();
+  await launcher.locator('#open').click().catch(e=>{if(!launcher.isClosed())throw e});
+  await visible('Your button guide');
+  await waitFollowing();
+  await click('Close Stepora');
+  await page.reload();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#stepora-button-panel').count(),0);
+  const launcher2=await browser.newPage();
+  await launcher2.goto('chrome-extension://'+new URL(worker.url()).host+'/popup.html');
+  await page.bringToFront();
+  await launcher2.locator('#follow').check();
+  await launcher2.locator('#open').click().catch(e=>{if(!launcher2.isClosed())throw e});
+  await visible('Your button guide');
+  await waitFollowing();
+  await click('Record buttons');
+  await page.getByRole('link',{name:'Help',exact:true}).click();
+  await visible('Continue recording?');
+  await click('Continue recording');
+  await visible('Recording · 1/20');
+  await click('Review steps');
+  await click('Save guide');
+  await visible('Guide saved on this device.');
+  await page.reload();
+  await visible('Your button guide');
+  const followData=await worker.evaluate(async()=>JSON.stringify(await chrome.storage.session.get(null)));
+  assert.doesNotMatch(followData,/PRIVATE_FOLLOW|follow-finish|follow-start/);
+  await click('Close Stepora');
+  await page.reload();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#stepora-button-panel').count(),0);
+  console.log('PASS explicit popup opt-in, automatic same-origin navigation and reload, session privacy and close');
   console.log('PASS cross-site queue with actual worker, destination-only prompts and Hindi replay');
   assert.deepEqual(errors,[]);
   console.log('PASS persistence, missing, ambiguous, alias confirmation, wrong step, completion and deletion');

@@ -176,3 +176,7 @@ The [extension test](../tests/demo.mjs) decodes every generated icon in Chromium
 ### 1.22 completion after navigation
 
 [Worker checks](../tests/session.mjs) passed for the final-link receipt, sanitization, tab/origin separation, expiry and dismissal. [Queue checks](../tests/queue.mjs) passed for replacing a completed receipt with the next guide. A local Chromium run with simulated extension APIs confirmed full progress after navigation and reload, no synthetic private URL marker, and dismissal. The [installed extension suite](../tests/site.mjs) now includes a final-link completion regression test. Toolbar activation is still explicit; the receipt does not verify destination content.
+
+### 1.23 optional same-tab reattachment
+
+[Worker tests](../tests/follow.mjs) exercise opt-in sender and tab validation, the checked document target, same-origin scope, expiry, explicit panel close, revoked access and private path exclusion. The [installed browser suite](../tests/site.mjs) adds two fixture pages without automatic content scripts to exercise the popup opt-in and reattachment after navigation and reload. This feature still requires Chrome temporary access; it does not store URLs or grant persistent host permissions.

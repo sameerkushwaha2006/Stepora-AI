@@ -181,6 +181,7 @@ for(const [url,allowed] of [
     assert.equal(popup.document.querySelector('#site').textContent,'example.test');
     assert.equal(popup.document.querySelector('#summary').textContent,'1 saved button guide');
   }
+  assert.equal(popup.document.querySelector('#follow').checked,false);
   popup.document.querySelector('button').click();
   await tick();
   assert.equal(calls,Number(allowed),url);
