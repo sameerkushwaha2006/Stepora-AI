@@ -2,18 +2,19 @@ import {ProgressMeter,recovery} from './ProgressMeter';
 import { session, type Progress } from './checkpoint';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { identifyButton, resolveControl, selector, type Label } from './controls';
+import { identifyButton, resolveControl, type Label } from './controls';
 import { Voice } from './Voice';
 import type { Language } from './steps';
 
 const site=location.origin;
 import {paths,savePath,deletePath,type Saved} from './paths';
 type Mode='resume'|'loading'|'idle'|'record'|'review'|'saving'|'play'|'done';
-const controls=()=>Array.from(document.querySelectorAll(selector));
+import {pageControls, clickedControl} from './componentControls';
 type Match=ReturnType<typeof resolveControl>;
 const empty:Match={suggestion:undefined,label:undefined,count:0,target:null,renamed:false};
 
-function SitePanel({close}:{close:()=>void}){
+function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
+  const controls=()=>pageControls(host);
   const [mode,modeTo]=useState<Mode>('loading');
   const [resume,recover]=useState<Progress|null>(null);
   const [draft,record]=useState<Label[]>([]);
@@ -42,7 +43,7 @@ function SitePanel({close}:{close:()=>void}){
     }
     hit.target.focus({preventScroll:true});
     hit.target.scrollIntoView({block:'center'});
-    if(document.activeElement!==hit.target)tell('Use the highlighted control directly.');
+    if(!hit.target.matches(':focus'))tell('Use the highlighted control directly.');
   }
   function rewind(){
     if(index===0)return;
@@ -114,7 +115,7 @@ function SitePanel({close}:{close:()=>void}){
     const lookup=()=>resolveControl(expected,controls());
     let frame=0;
     function scan(){
-      const next=lookup();
+      const next=resolveControl(expected,pageControls(host,observer));
       if(approved && (approved.node!==next.target || approved.label!==next.label))approve(null);
       update(old=>old.suggestion===next.suggestion && old.label===next.label && old.target===next.target && old.count===next.count && old.renamed===next.renamed?old:next);
     }
@@ -122,14 +123,10 @@ function SitePanel({close}:{close:()=>void}){
       cancelAnimationFrame(frame);
       frame=requestAnimationFrame(scan);
     });
-    if(playing){
-      scan();
-      observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,
-        attributeFilter:['type','form','contenteditable','class','style','disabled','hidden','aria-label','aria-labelledby','id','aria-disabled','aria-hidden','inert','role']});
-    }
+    if(playing)scan();
     function handle(e:MouseEvent){
-      if(!e.isTrusted || !(e.target instanceof Element)) return;
-      const el=e.target.closest(selector);
+      if(!e.isTrusted) return;
+      const el=clickedControl(e,host);
       if(!el) return;
       const name=identifyButton(el);
       if(mode==='record'){
@@ -268,7 +265,7 @@ function mount(){
   const root=createRoot(shadow);
   function close(){root.unmount();host.remove();window.removeEventListener('pagehide',close);}
   window.addEventListener('pagehide',close);
-  root.render(<SitePanel close={close}/>);
+  root.render(<SitePanel close={close} host={host}/>);
 }
 
 if((location.protocol==='https:' || site==='http://127.0.0.1:4173') &&

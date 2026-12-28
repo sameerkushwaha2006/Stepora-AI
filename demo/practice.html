@@ -29,7 +29,7 @@ h2{margin:0;font:30px Georgia}
 </div>
 <article><h2>A quiet afternoon</h2><p>Rain taps on the window as the last tram makes its way across the city.</p></article>
 </section>
-<label>Button layout <select id="layout"><option>Original</option><option>Renamed</option><option>Duplicate</option><option>Missing</option><option>Night mode</option><option>Two alternatives</option><option>Hindi labels</option></select></label>
+<label>Button layout <select id="layout"><option>Original</option><option>Renamed</option><option>Duplicate</option><option>Missing</option><option>Night mode</option><option>Two alternatives</option><option>Hindi labels</option><option>Web component</option></select></label>
 </main>
 <script>
 const area=document.querySelector('#buttons'), layout=document.querySelector('#layout');
@@ -37,12 +37,22 @@ function show(items){
   area.replaceChildren();
   for(const [name,act] of items){
     const el=document.createElement('button');
-    el.type='button';el.textContent=name;el.onclick=()=>act(el);area.append(el);
+    el.type='button';el.textContent=name;el.onclick=()=>act(el);if(layout.value==='Web component'){
+      const host=document.createElement('reader-tool');
+      const root=host.attachShadow({mode:'open'});
+      const style=document.createElement('style');
+      style.textContent='button{background:#f1efff;color:#3b277c;border:1px solid #cdc4f7;padding:12px 18px;font:600 15px system-ui;border-radius:10px;margin:4px;cursor:pointer}button[aria-pressed=true]{background:#302363;color:white}';
+      root.append(style,el);
+      area.append(host);
+    }else area.append(el);
   }
 }
 function choose(el){
   document.querySelector('article').classList.toggle('dark',['Dark','Night mode','Night theme'].includes(el.textContent));
-  for(const b of area.children)b.setAttribute('aria-pressed',String(b===el));
+  for(const child of area.children){
+    const button=child.shadowRoot?.querySelector('button')??child;
+    button.setAttribute('aria-pressed',String(button===el));
+  }
 }
 const colors=()=>show([['Light',choose],...(layout.value==='Two alternatives'?['Night mode','Night theme']:
   layout.value==='Night mode'?['Night mode']:['Dark']).map(label=>[label,choose])]);
@@ -71,7 +81,7 @@ function start(){
   languageButton.lang=hindi?'hi':'en';
   document.querySelector('#language-label').textContent=hindi?'भाषा':'Language settings';
   const item=['Settings',settings];
-  show(({Original:[item],'Hindi labels':[item],Renamed:[['Preferences',settings]],Duplicate:[item,item],Missing:[],'Night mode':[item],'Two alternatives':[item]})[layout.value]);
+  show(({Original:[item],'Web component':[item],'Hindi labels':[item],Renamed:[['Preferences',settings]],Duplicate:[item,item],Missing:[],'Night mode':[item],'Two alternatives':[item]})[layout.value]);
 }
 layout.onchange=start;start();
 </script>

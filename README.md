@@ -46,6 +46,9 @@ The scholarship walkthrough loads automatically on the local demo only. Matching
 
 ## Guide another page
 
+On the local /practice page, record Settings → Appearance → Dark. Reload, set Button layout to Web component and replay. The same guide now reaches buttons inside open shadow roots. Closed roots, slotted controls and iframes remain unsupported.
+
+
 The popup shows the current host and its saved button guide count. Open Stepora on a trusted page to try a button, tab or non-link menu item. A simple text label referenced by aria-labelledby can identify an icon button. Conflicting names and duplicate references are skipped. Links, forms, frames and arbitrary text are outside this recorder.
 
 On /practice, record just Language settings, save and reload. Switch Button layout to Hindi labels and confirm भाषा when prompted during replay. Choose Hindi to read the story. Search My guides for “bhasha kaise badle”. The offline search can also match accessibility, help and filter guides. Review a suggested replacement before choosing it.
