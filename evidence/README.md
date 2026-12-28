@@ -162,3 +162,7 @@ The [placement test](../tests/placement.mjs) reproduced a covered bottom field a
 ### 1.19 temporary multi-page drafts
 
 [Worker checks](../tests/session.mjs) cover expiry, tab isolation, origin changes and invalid draft cursors. [Trial checks](../tests/trial.mjs) follow the Settings link and Grid across two pages, restore Hindi instructions and return to review after reload. They compare persistent storage before and after the trial and check for a synthetic private URL marker in session storage.
+
+### 1.20 cross-site guide queue
+
+[Popup and worker checks](../tests/queue.mjs) cover wrong origins, sender restrictions, changed tabs, duplicate entries, live progress, unavailable guides, reordering, preparation and expiry. [Installed browser checks](../tests/site.mjs) exercise two synthetic sites and Hindi playback. The temporary test manifest simulates toolbar access on those two fixtures. The distribution manifest keeps its existing permissions.
