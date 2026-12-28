@@ -218,12 +218,42 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       frame=requestAnimationFrame(scan);
     });
     if(playing)scan();
+    function queueMenu(el:HTMLInputElement, on:boolean){
+      const menu=wikiMenu(el);
+      if(!menu||pending)return;
+      const name:Label=`${on?'Open':'Close'} · ${menu.title}`;
+      // Vector may update ARIA and menu visibility after native activation.
+      // Confirm the actual state, whether activation arrives through click,
+      // keyboard or change. Never change the checkbox ourselves.
+      const deadline=performance.now()+750;
+      const verify=()=>{
+        pending=0;
+        const state=controlState(el);
+        if(el.isConnected && (!state||state.on!==on) && performance.now()<deadline){
+          pending=window.setTimeout(verify,50);
+          return;
+        }
+        const hit=resolveControl(name,controls());
+        if(!state||state.owner!==menu.content||hit.target!==el||!hit.satisfied){
+          if(playing)scan();tell('Step unchanged. Check the menu state or duplicate controls.');return;
+        }
+        if(playing){
+          if(name!==expected){scan();tell('Step unchanged. Use the highlighted menu.');return;}
+          completeStep();
+        }else if(draft.length<20){replaceDraft([...draft,name]);tell('')}
+      };
+      pending=window.setTimeout(verify,0);
+    }
     function handle(e:MouseEvent){
       if(!e.isTrusted) return;
       const el=clickedControl(e,host);
       if(!el) return;
-      // Radios are recorded only after a genuine selection change, not a repeated click.
-      if(el instanceof HTMLInputElement)return;
+      // A checkbox has already toggled at native click dispatch. A cancelled
+      // activation is reverted before the deferred state check.
+      if(el instanceof HTMLInputElement){
+        if(e.button===0&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey)queueMenu(el,el.checked);
+        return;
+      }
       if(el instanceof HTMLAnchorElement&&(e.button!==0||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey))return;
       const name=identifyButton(el,playing?expected:undefined);
       if(pending){tell('Waiting for the previous control to change.');return;}
@@ -275,21 +305,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     function changed(e:Event){
       if(!e.isTrusted||pending||!(e.target instanceof HTMLInputElement))return;
       const el=e.target;
-      const menu=wikiMenu(el);
-      if(menu){
-        const name:Label=`${el.checked?'Open':'Close'} · ${menu.title}`;
-        const finish=()=>{
-          const hit=resolveControl(name,controls());
-          if(hit.target!==el||!hit.satisfied){if(playing)scan();tell('Step unchanged. Check the menu state or duplicate controls.');return;}
-          if(playing){
-            if(name!==expected){scan();tell('Step unchanged. Use the highlighted menu.');return;}
-            completeStep();
-          }else if(draft.length<20){replaceDraft([...draft,name]);tell('')}
-        };
-        if(controlState(el))finish();
-        else pending=window.setTimeout(()=>{pending=0;finish()},0);
-        return;
-      }
+      if(wikiMenu(el)){queueMenu(el,el.checked);return;}
       if(!el.checked||el.type!=='radio')return;
       const name=identifyButton(el);
       if(!name?.startsWith('Preference · ')){if(playing)scan();return;}
@@ -300,12 +316,19 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         completeStep();
       }else if(draft.length<20){replaceDraft([...draft,name]);tell('')}
     }
+    function menuKey(e:KeyboardEvent){
+      if(e.isTrusted&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&
+        (e.key===' '||e.key==='Enter')&&e.target instanceof HTMLInputElement&&wikiMenu(e.target))
+        queueMenu(e.target,!e.target.checked);
+    }
+    document.addEventListener('keydown',menuKey,true);
     document.addEventListener('change',changed,true);
     document.addEventListener('click',handle,true);
     if(playing)window.addEventListener('resize',scan);
     return ()=>{
       window.removeEventListener('resize',scan);
       clearTimeout(pending);observer.disconnect();cancelAnimationFrame(frame);
+      document.removeEventListener('keydown',menuKey,true);
       document.removeEventListener('change',changed,true);
       document.removeEventListener('click',handle,true);
     };

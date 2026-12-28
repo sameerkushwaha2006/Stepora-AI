@@ -84,7 +84,16 @@ try{
           await locator.click();await click('Continue recording');await visible('Recording · '+n+'/20');
         };
         await click('Record buttons');
-        await mainMenu.click();await visible('Recording · 1/20');
+        // Restrict diagnostics to the reviewed menu semantics and trusted event flags.
+        await p.evaluate(()=>{
+          document.addEventListener('change',e=>{
+            if(e.target?.id==='vector-main-menu-dropdown-checkbox')console.log('STEPORA menu change',e.isTrusted,e.target.checked);
+          },true);
+        });
+        p.on('console',m=>{if(m.text().startsWith('STEPORA menu change'))console.log(m.text())});
+        const menuState=()=>mainMenu.evaluate(el=>({checked:el.checked,role:el.getAttribute('role'),name:el.getAttribute('aria-label'),popup:el.getAttribute('aria-haspopup'),expanded:el.getAttribute('aria-expanded'),parent:el.parentElement.id,label:el.labels?.[0]?.textContent?.trim(),labelId:el.labels?.[0]?.id,labelCount:el.labels?.length,labelClass:el.labels?.[0]?.className,labelRects:el.labels?.[0]?.getClientRects().length,contentRects:el.parentElement.querySelector('.vector-dropdown-content')?.getClientRects().length,contentVisibility:getComputedStyle(el.parentElement.querySelector('.vector-dropdown-content')).visibility}));
+        console.log('Wiki main menu before',await menuState());
+        await mainMenu.click();console.log('Wiki main menu after',await menuState());await visible('Recording · 1/20');
         await mainMenu.click();await visible('Recording · 2/20');
         await mainMenu.click();await visible('Recording · 3/20');
         await recordNav(mainLink('Help'),4);
@@ -128,7 +137,7 @@ try{
       }
       passed++;
     }catch(error){
-      console.log('INCOMPLETE',url,error.message.split('\n')[0]);
+      console.log('INCOMPLETE',url,error.message, error.stack?.split('\n').filter(line=>line.includes('public.mjs')).join('\n'));
     }finally{await p.close()}
   }
 }finally{
