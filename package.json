@@ -1,6 +1,6 @@
 {
   "name": "stepora",
-  "version": "1.24.0",
+  "version": "1.25.0",
   "private": true,
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",

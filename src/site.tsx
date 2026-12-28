@@ -5,7 +5,7 @@ import {ProgressMeter,recovery} from './ProgressMeter';
 import { session, type Progress } from './checkpoint';
 import { useEffect, useState, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { controlState, stateStep, identifyButton, resolveControl, type Label } from './controls';
+import { controlState, stateStep, identifyButton, resolveControl, wikiMenu, type Label } from './controls';
 import { Voice } from './Voice';
 import type { Language } from './steps';
 
@@ -273,8 +273,24 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       }
     }
     function changed(e:Event){
-      if(!e.isTrusted||pending||!(e.target instanceof HTMLInputElement)||!e.target.checked||e.target.type!=='radio')return;
+      if(!e.isTrusted||pending||!(e.target instanceof HTMLInputElement))return;
       const el=e.target;
+      const menu=wikiMenu(el);
+      if(menu){
+        const name:Label=`${el.checked?'Open':'Close'} · ${menu.title}`;
+        const finish=()=>{
+          const hit=resolveControl(name,controls());
+          if(hit.target!==el||!hit.satisfied){if(playing)scan();tell('Step unchanged. Check the menu state or duplicate controls.');return;}
+          if(playing){
+            if(name!==expected){scan();tell('Step unchanged. Use the highlighted menu.');return;}
+            completeStep();
+          }else if(draft.length<20){replaceDraft([...draft,name]);tell('')}
+        };
+        if(controlState(el))finish();
+        else pending=window.setTimeout(()=>{pending=0;finish()},0);
+        return;
+      }
+      if(!el.checked||el.type!=='radio')return;
       const name=identifyButton(el);
       if(!name?.startsWith('Preference · ')){if(playing)scan();return;}
       const hit=resolveControl(name,controls());
@@ -333,7 +349,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       {mode==='idle' && <><h2>{guide.length?'Your button guide':'Teach a workflow'}</h2>
         <p>Choose a path or record a new one. After navigation, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
       {mode==='record' && <><h2>Recording · {draft.length}/20</h2>
-        <p>{draft.length===20?'Limit reached. Review your steps.':'Choose a supported button, tab, section, switch, supported appearance preference, menu item or same-site link. Check the destination before opening a link.'}</p></>}
+        <p>{draft.length===20?'Limit reached. Review your steps.':'Choose a supported button, tab, section, switch, supported appearance preference, reviewed menu, menu item or same-site link. Check the destination before opening a link.'}</p></>}
       {mode==='review' && <><h2>Review steps</h2><p>Clicks are real. Start the trial, then return to the first page in this tab. Reopen Stepora after navigation on the same site.</p></>}
       {previewing && <small>Draft trial · reopen Stepora in this tab after navigation</small>}
       {playing && <><h2>{ready?'Step '+(index+1)+' of '+guide.length:'Guide paused'}</h2>

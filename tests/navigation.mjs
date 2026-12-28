@@ -114,3 +114,53 @@ const unrelated=win.document.createElement('div');
 unrelated.innerHTML=doc.querySelector('#width').outerHTML;win.document.body.append(unrelated);
 assert.equal(identifyButton(unrelated.querySelector('input')),undefined);
 console.log('PASS reviewed preference groups, selected state, moved/renamed/duplicate/missing controls, forms, origins and read-only Wiki links');
+
+const {wikiFixture,menuId}=await import('./wiki-fixture.mjs');
+const wiki=new JSDOM(wikiFixture,{url:'https://en.wikipedia.org/wiki/Main_Page',runScripts:'outside-only'}).window;
+wiki.HTMLElement.prototype.getClientRects=()=>[{}];
+const wc=wiki.eval(bundle.outputFiles[0].text+';controls');
+const wd=wiki.document;
+const get=id=>wd.getElementById(id), main=get(menuId('main')), tools=get(menuId('tools'));
+const setMenu=(input,on)=>{input.checked=on;input.setAttribute('aria-expanded',String(on));input.parentElement.querySelector('.vector-dropdown-content').style.visibility=on?'visible':'hidden'};
+setMenu(main,false);setMenu(tools,false);
+assert.equal(wc.resolveControl('Open · Main menu',[main,tools]).target,main);
+assert.equal(wc.resolveControl('Open · Main menu',[main,tools]).satisfied,false);
+setMenu(main,true);
+assert.equal(wc.identifyButton(main),'Open · Main menu');
+assert.equal(wc.resolveControl('Open · Main menu',[main,tools]).satisfied,true);
+assert.equal(wc.resolveControl('Close · Main menu',[main,tools]).satisfied,false);
+setMenu(main,false);
+assert.equal(wc.identifyButton(main),'Close · Main menu');
+assert.equal(wc.resolveControl('Close · Main menu',[main,tools]).satisfied,true);
+setMenu(tools,true);
+assert.equal(wc.resolveControl('Open · Tools',[main,tools]).satisfied,true);
+const mainLabel=main.labels[0];
+mainLabel.textContent='Unreviewed';assert.equal(wc.identifyButton(main),undefined);mainLabel.textContent='Main menu';
+const duplicate=main.parentElement.cloneNode(true);wd.body.append(duplicate);
+assert.equal(wc.resolveControl('Open · Main menu',[main,duplicate.querySelector('input')]).target,null);
+duplicate.remove();
+main.parentElement.style.visibility='hidden';assert.equal(wc.identifyButton(main),undefined);main.parentElement.style.visibility='visible';
+main.parentElement.remove();assert.equal(wc.resolveControl('Open · Main menu',[tools]).target,null);
+wd.body.prepend(main.parentElement);
+const mainNew=get(menuId('main'));setMenu(mainNew,true);
+const links=()=>[...wd.querySelectorAll('a[href]')];
+const find=(label)=>links().find(a=>wc.identifyButton(a)===label);
+for(const name of ['Help','Contents','Contact us','Current events','Random article','About Wikipedia','Main menu · Main page','Main page','Tools · What links here','Tools · Related changes','Tools · Permanent link','Tools · Page information','Tools · View history','Tools · View source','View history','View source','Read']){
+  assert.ok(find('Link · '+name),name);
+}
+assert.equal(wc.resolveControl('Link · View history',links()).target,get('ca-history').firstElementChild);
+assert.equal(wc.resolveControl('Link · Tools · View history',links()).target,get('ca-history-more').firstElementChild);
+const hist=get('ca-history').firstElementChild;
+const dup=hist.cloneNode(true);hist.after(dup);
+assert.equal(wc.resolveControl('Link · View history',links()).count,2);
+dup.remove();
+for(const href of ['/w/index.php?title=PRIVATE_ARTICLE&action=delete','/w/index.php?title=PRIVATE_ARTICLE&action=history&token=PRIVATE','/w/index.php?title=PRIVATE_ARTICLE&action=history&action=edit','https://other.test/w/index.php?title=PRIVATE_ARTICLE&action=history','/w/index.php?title=Special:UserLogin&action=history']){
+  hist.href=href;assert.equal(wc.identifyButton(hist),undefined,href);
+}
+hist.href='/w/index.php?title=PRIVATE_ARTICLE&action=history';
+const source=get('ca-viewsource').firstElementChild;source.title='Edit this page';assert.equal(wc.identifyButton(source),undefined);
+source.title='This page is protected. You can view its source';source.textContent='Edit';assert.equal(wc.identifyButton(source),undefined);
+assert.ok(!links().some(a=>a.textContent==='Upload file'&&wc.identifyButton(a)));
+assert.equal(wc.identifyButton(wd.querySelector('form input')),undefined);
+assert.equal(wc.identifyButton(wd.querySelector('form a')),undefined);
+console.log('PASS Wiki menu state, moved/missing/duplicate/renamed controls, scoped navigation, query restrictions, rejected edit and form actions');

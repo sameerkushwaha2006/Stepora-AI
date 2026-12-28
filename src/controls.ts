@@ -16,11 +16,26 @@ const names = [
 ] as const;
 const navigationNames=['Settings','Preferences','Help','Help center','Home','Library','Overview',
   'Language','Appearance','Accessibility','Filters','Search','Talk','Help page','Contents','Main page','सेटिंग्स','সেটিংস','मदद','সাহায্য','भाषा','ভাষা'] as const;
-type LinkLabel = `Link · ${typeof navigationNames[number]}`;
+const wikiMainPaths = {
+  'Help':'Help:Contents','Contents':'Wikipedia:Contents','Main page':'Main_Page',
+  'Current events':'Portal:Current_events','Random article':'Special:Random',
+  'About Wikipedia':'Wikipedia:About','Contact us':'Wikipedia:Contact_us',
+  'Learn to edit':'Help:Introduction','Community portal':'Wikipedia:Community_portal',
+  'Recent changes':'Special:RecentChanges','Special pages':'Special:SpecialPages'
+} as const;
+const wikiToolNames=['Read','View source','View history','What links here','Related changes','Permanent link','Page information'] as const;
+type WikiLinkLabel = `Link · ${keyof typeof wikiMainPaths|'Read'|'View source'|'View history'|'Main menu · Main page'}`|
+  `Link · Tools · ${typeof wikiToolNames[number]}`;
+const wikiLinks = [
+  ...Object.keys(wikiMainPaths).map(name=>'Link · '+name),'Link · Main menu · Main page',
+  'Link · Read','Link · View source','Link · View history',
+  ...wikiToolNames.map(name=>'Link · Tools · '+name)
+] as WikiLinkLabel[];
+type LinkLabel = `Link · ${typeof navigationNames[number]}`|WikiLinkLabel;
 const navigation=new Map<string,LinkLabel>();
 for(const name of navigationNames)navigation.set(name.toLowerCase(),`Link · ${name}`);
 const sections=['Settings','Preferences','Details','Help','Help center','Filters','Advanced','General','Language','Appearance','Accessibility','सेटिंग्स','সেটিংস','मदद','সাহায্য','भाषा','ভাষা'] as const;
-type SectionLabel=`${'Open'|'Close'} · ${typeof sections[number]}`;
+type SectionLabel=`${'Open'|'Close'} · ${typeof sections[number]|'Main menu'|'Tools'}`;
 const sectionActions=new Map<string,SectionLabel>();
 for(const title of sections){
   for(const verb of ['Open','Close'] as const){
@@ -62,7 +77,32 @@ function preference(el:Element):PreferenceLabel|undefined{
   const title=label.textContent?.trim().replace(/\s+/g,' ');
   return preferenceLabels.find(option=>option===`Preference · ${group[0]} · ${title}`);
 }
-const approved=new Set<string>([...names,...navigation.values(),...sectionActions.values(),...switches.values(),...preferenceLabels]);
+
+const wikiMenus={'vector-main-menu-dropdown-checkbox':'Main menu','vector-page-tools-dropdown-checkbox':'Tools'} as const;
+type WikiMenuName=typeof wikiMenus[keyof typeof wikiMenus];
+const wikiMenuLabels:SectionLabel[]=['Open · Main menu','Close · Main menu','Open · Tools','Close · Tools'];
+// Recognize only the two reviewed Vector dropdowns; never generic form checkboxes.
+export function wikiMenu(el:Element):{title:WikiMenuName,content:HTMLElement}|undefined{
+  if(!preferenceOrigin()||!(el instanceof HTMLInputElement)||el.type!=='checkbox'||
+    el.getRootNode()!==document||!Object.hasOwn(wikiMenus,el.id)||el.form||
+    el.matches(':disabled,[form],[aria-disabled="true"]')||
+    el.closest('form,[hidden],[inert],[aria-hidden="true"],[contenteditable]')||
+    !el.getClientRects().length||getComputedStyle(el).visibility!=='visible')return;
+  const title=wikiMenus[el.id as keyof typeof wikiMenus];
+  const parent=el.parentElement, label=el.labels?.[0], rootId=el.id.slice(0,-'-checkbox'.length);
+  if(!parent||parent.id!==rootId||el.getAttribute('role')!=='button'||
+    el.getAttribute('aria-haspopup')!=='true'||el.getAttribute('aria-label')!==title||
+    !el.classList.contains('vector-dropdown-checkbox')||
+    document.querySelectorAll('#'+el.id).length!==1||document.querySelectorAll('#'+rootId).length!==1||
+    el.labels?.length!==1||!label||label.parentElement!==parent||label.id!==rootId+'-label'||
+    !label.classList.contains('vector-dropdown-label')||!label.getClientRects().length||
+    getComputedStyle(label).visibility!=='visible'||label.textContent?.trim()!==title)return;
+  const children=parent.querySelectorAll(':scope > .vector-dropdown-content');
+  const content=children[0];
+  if(children.length!==1||!(content instanceof HTMLElement)||content.closest('form,[contenteditable]'))return;
+  return {title,content};
+}
+const approved=new Set<string>([...names,...navigation.values(),...sectionActions.values(),...switches.values(),...preferenceLabels,...wikiMenuLabels,...wikiLinks]);
 export type Label = typeof names[number]|LinkLabel|SectionLabel|SwitchLabel|PreferenceLabel;
 const lookup = new Map(names.map(n=>[n.toLowerCase(), n]));
 const groups: Label[][] = [
@@ -79,7 +119,7 @@ for(const name of names){
   const target=toolbarGoal(name);
   if(target)intents.set(name,target);
 }
-export const selector = 'input[type=radio],[role="switch"],details > summary,a[href],button,[role="button"],[role="tab"],[role="menuitem"]';
+export const selector = 'input[type=radio],input[type=checkbox],[role="switch"],details > summary,a[href],button,[role="button"],[role="tab"],[role="menuitem"]';
 const excluded='form,[contenteditable],[inert],[hidden],[aria-hidden="true"],[aria-disabled="true"],input,textarea,select';
 function blocked(el: Element, allowAnchor=false) {
   // closest() alone stops at a shadow boundary. Check each surrounding host too.
@@ -102,9 +142,62 @@ function eligibleLink(el:HTMLAnchorElement){
     return url.origin===location.origin&&['https:','http:'].includes(url.protocol)&&!url.username&&!url.password;
   }catch{return false}
 }
+// Narrow Wikipedia navigation policy: identify a reviewed portlet and verify
+// the actual destination. Only transient URL comparisons; never save routes.
+function wikiLink(el:HTMLAnchorElement, text:string):Label|undefined{
+  if(!preferenceOrigin())return;
+  const url=new URL(el.href);
+  const path=decodeURIComponentSafe(url.pathname);
+  if(!path||url.hash)return;
+  const main=el.closest('#vector-main-menu-dropdown,#vector-main-menu-pinned-container');
+  const tools=el.closest('#vector-page-tools-dropdown,#vector-page-tools-pinned-container');
+  const item=el.parentElement?.id??'';
+  const wikiMain=Object.keys(wikiMainPaths).find(name=>name.toLowerCase()===text) as keyof typeof wikiMainPaths|undefined;
+  if(main&&wikiMain&&!url.search&&path==='/wiki/'+wikiMainPaths[wikiMain]){
+    return wikiMain==='Main page'?'Link · Main menu · Main page':`Link · ${wikiMain}`;
+  }
+  // Keep the already supported public page tabs and Help link.
+  if(!url.search&&path.startsWith('/wiki/')){
+    if(text==='help'&&path==='/wiki/Help:Contents')return 'Link · Help';
+    if(text==='contents'&&path==='/wiki/Wikipedia:Contents')return 'Link · Contents';
+    if(text==='main page'&&path==='/wiki/Main_Page')return 'Link · Main page';
+    if(text==='talk'&&/^\/wiki\/(?:Talk:|[A-Za-z_]+_talk:)[^/]+/.test(path))return 'Link · Talk';
+    if(text==='help page'&&path.startsWith('/wiki/Help:'))return 'Link · Help page';
+  }
+  const top=el.closest('#p-views');
+  const title=url.searchParams.get('title');
+  const keys=[...url.searchParams.keys()];
+  const unique=new Set(keys).size===keys.length;
+  const only=(...allowed:string[])=>unique&&keys.length===allowed.length&&keys.every(k=>allowed.includes(k));
+  const queryTitle=!!title&&title.length<=512&&!/[\x00-\x1f]/.test(title)&&!/^Special:/i.test(title);
+  const action=(name:string)=>path==='/w/index.php'&&queryTitle&&only('title','action')&&url.searchParams.get('action')===name;
+  if((top||tools)&&text==='read'&&/^ca-view(?:-more)?$/.test(item)&&!url.search&&path.startsWith('/wiki/')&&!/^\/wiki\/Special:/i.test(path))return tools?'Link · Tools · Read':'Link · Read';
+  if((top||tools)&&text==='view history'&&/^ca-history(?:-more)?$/.test(item)&&action('history'))return tools?'Link · Tools · View history':'Link · View history';
+  // MediaWiki labels a protected page's source link action=edit. Do not accept
+  // an ordinary Edit link, unprotected editor, or arbitrary action query.
+  if((top||tools)&&text==='view source'&&/^ca-viewsource(?:-more)?$/.test(item)&&
+    /this page is protected\. you can view its source/i.test(el.title)&&action('edit'))
+    return tools?'Link · Tools · View source':'Link · View source';
+  if(tools){
+    if(text==='what links here'&&item==='t-whatlinkshere'&&!url.search&&path.startsWith('/wiki/Special:WhatLinksHere/'))return 'Link · Tools · What links here';
+    if(text==='related changes'&&item==='t-recentchangeslinked'&&!url.search&&path.startsWith('/wiki/Special:RecentChangesLinked/'))return 'Link · Tools · Related changes';
+    if(text==='page information'&&item==='t-info'&&action('info'))return 'Link · Tools · Page information';
+    if(text==='permanent link'&&item==='t-permalink'&&path==='/w/index.php'&&queryTitle&&only('title','oldid')&&/^\d+$/.test(url.searchParams.get('oldid')??''))return 'Link · Tools · Permanent link';
+  }
+}
+function decodeURIComponentSafe(path:string){try{return decodeURIComponent(path)}catch{return null}}
 // Resolve the local state only. References and panel contents never enter a guide.
 export function controlState(el:Element){
-  if(el instanceof HTMLInputElement && preference(el))return {owner:el,on:el.checked};
+  if(el instanceof HTMLInputElement){
+    if(preference(el))return {owner:el,on:el.checked};
+    const menu=wikiMenu(el);
+    if(!menu)return;
+    const css=getComputedStyle(menu.content);
+    const shown=!menu.content.hidden&&css.visibility==='visible'&&css.display!=='none'&&!!menu.content.getClientRects().length;
+    const expanded=el.getAttribute('aria-expanded');
+    if(shown!==el.checked||(expanded!==null&&expanded!==String(el.checked)))return;
+    return {owner:menu.content,on:shown};
+  }
   if(el.localName==='summary' && el.parentElement instanceof HTMLDetailsElement){
     return {owner:el.parentElement,on:el.parentElement.open};
   }
@@ -137,7 +230,14 @@ export function stateStep(label:Label){
   return /^(Open|Close|Enable|Disable|Preference) · /.test(label);
 }
 export function identifyButton(el: Element | null, desired?:Label): Label | undefined {
-  if(el instanceof HTMLInputElement)return preference(el);
+  if(el instanceof HTMLInputElement){
+    const menu=wikiMenu(el);
+    if(menu){
+      if(!controlState(el))return;
+      return `${desired?.startsWith('Close · ')||(!desired&&!el.checked)?'Close':'Open'} · ${menu.title}`;
+    }
+    return preference(el);
+  }
   if (!(el instanceof HTMLElement) || !el.matches(selector) ||
     (el instanceof HTMLAnchorElement?(!eligibleLink(el)||blocked(el,true)):blocked(el)) ||
     el.matches(':disabled,[type="submit"],[type="reset"],[form]') ||
@@ -179,11 +279,14 @@ export function identifyButton(el: Element | null, desired?:Label): Label | unde
   }
   if(el instanceof HTMLAnchorElement){
     const name=navigation.get(available[0]);
-    if(name&&['Link · Talk','Link · Help page','Link · Contents','Link · Main page'].includes(name)){
-      if(!preferenceOrigin())return;
-      const url=new URL(el.href);
-      if(location.origin==='https://en.wikipedia.org'&&(!url.pathname.startsWith('/wiki/')||url.search))return;
+    if(preferenceOrigin()){
+      const wiki=wikiLink(el,available[0]);
+      if(wiki)return wiki;
+      // On Wikipedia, do not fall through from a rejected reviewed label.
+      if(location.origin==='https://en.wikipedia.org'&&wikiLinks.some(label=>label.split(' · ').at(-1)?.toLowerCase()===available[0]))return;
+      if(location.origin==='https://en.wikipedia.org'&&['Link · Talk','Link · Help page'].includes(name??''))return;
     }
+    if(name&&['Link · Talk','Link · Help page','Link · Contents','Link · Main page'].includes(name)&&!preferenceOrigin())return;
     return name;
   }
   return lookup.get(available[0]);
