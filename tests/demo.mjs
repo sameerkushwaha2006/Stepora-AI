@@ -14,6 +14,17 @@ try {
   const page = await context.newPage();
   page.setDefaultTimeout(3500);
   const errors = [];
+  const manifest=JSON.parse(await readFile(resolve(dir,'manifest.json'),'utf8'));
+  for(const size of [16,32,48,128]){
+    const file=manifest.icons[size];
+    if(size<=32)assert.equal(manifest.action.default_icon[size],file);
+    const bytes=await readFile(resolve(dir,file));
+    assert.deepEqual(await page.evaluate(async data=>{
+      const image=await createImageBitmap(new Blob([Uint8Array.from(data)],{type:'image/png'}));
+      return [image.width,image.height];
+    },Array.from(bytes)),[size,size]);
+  }
+  console.log('PASS Chrome icon decoding at 16, 32, 48 and 128 pixels');
   page.on('pageerror', e => errors.push(e.message));
   await page.goto('http://127.0.0.1:4173/welcome?lang=hi');
   assert.equal(await page.locator('#hint').getAttribute('lang'),'hi');

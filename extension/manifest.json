@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Stepora AI",
-  "version": "1.20.0",
+  "version": "1.21.0",
   "options_page": "dashboard.html",
   "description": "Create local button guides on a page you choose or practice a scholarship walkthrough.",
   "permissions": [
@@ -25,9 +25,19 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Open Stepora AI"
+    "default_title": "Open Stepora AI",
+    "default_icon": {
+      "16": "stepora-16.png",
+      "32": "stepora-32.png"
+    }
   },
   "background": {
     "service_worker": "worker.js"
+  },
+  "icons": {
+    "16": "stepora-16.png",
+    "32": "stepora-32.png",
+    "48": "stepora-48.png",
+    "128": "stepora-128.png"
   }
 }

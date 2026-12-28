@@ -25,6 +25,12 @@ export async function checkTrial(page,storage){
   await click('Resume trial');
   await visible('Step 2 of 2');
   await visible('“Grid” दबाएँ।');
+  await click('Pause trial');
+  await visible('Resume draft trial?');
+  await page.getByRole('button',{name:'Grid',exact:true}).click();
+  await visible('Next: Grid. Check you are on the right page.');
+  await click('Resume trial');
+  await visible('“Grid” दबाएँ।');
   await language.selectOption('en');
   await page.getByRole('button',{name:'Grid',exact:true}).click();
   await visible('Draft walkthrough complete. Review before saving.');
