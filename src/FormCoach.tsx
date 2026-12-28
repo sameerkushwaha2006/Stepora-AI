@@ -134,6 +134,8 @@ function unchanged(choice:Choice){
 
 export function FormCoach({exit}:{exit:()=>void}){
   const section=useRef<HTMLElement>(null);
+  const focusButton=useRef<HTMLButtonElement>(null);
+  const reviewHeading=useRef<HTMLHeadingElement>(null);
   const [choices,update]=useState(scan);
   const [choice,choose]=useState<Choice|null>(null);
   const [index,move]=useState(0);
@@ -147,6 +149,7 @@ export function FormCoach({exit}:{exit:()=>void}){
   const current=stepsInGuide[index];
   const text=current?prompts[current.key][{en:0,hi:1,bn:2}[lang]]:'';
   function reset(stale=false){
+    if(section.current?.matches(':focus-within'))section.current.querySelector('select')?.focus();
     review(false);setIssues(null);
     const available=scan();
     const target=stale&&choice?available.find(item=>item.form===choice.form):undefined;
@@ -164,6 +167,15 @@ export function FormCoach({exit}:{exit:()=>void}){
     review(false);setIssues(null);
     filterRequired(only);setResume(null);warn(false);move(at);choose(target);
   }
+  function navigate(next:number){
+    if(!choice||!unchanged(choice)){reset(true);return}
+    if(next>=0&&next<=stepsInGuide.length)move(next);
+  }
+  useLayoutEffect(()=>{
+    if(!choice)return;
+    if(!current)reviewHeading.current?.focus();
+    else if(!reviewing)focusButton.current?.focus();
+  },[choice,index,reviewing]);
   function collectIssues():Issue[]{
     return stepsInGuide.flatMap((field,at)=>{
       const kind=reason(field);
@@ -203,6 +215,16 @@ export function FormCoach({exit}:{exit:()=>void}){
     if(!choice||!current)return;
     if(!unchanged(choice)){reset(true);return}
     const el=current.node;
+    // Listen only on this field and only act on an explicit return shortcut.
+    function returnToGuide(event:KeyboardEvent){
+      if(!event.ctrlKey||!event.shiftKey||event.altKey||event.metaKey||
+        event.defaultPrevented||event.isComposing||event.repeat||event.code!=='Space')return;
+      event.preventDefault();
+      event.stopPropagation();
+      if(!unchanged(choice!)){reset(true);return}
+      focusButton.current?.focus();
+    }
+    el.addEventListener('keydown',returnToGuide as EventListener);
     const panel=section.current?.closest('aside');
     function avoidField(r:DOMRect){
       if(!panel||panel.dataset.manual||r.bottom<0||r.top>innerHeight)return;
@@ -246,6 +268,7 @@ export function FormCoach({exit}:{exit:()=>void}){
     el.scrollIntoView({block:'center',behavior:'instant'});
     draw();
     return ()=>{
+      el.removeEventListener('keydown',returnToGuide as EventListener);
       observer.disconnect();size.disconnect();cancelAnimationFrame(frame);ring.remove();
       if(panel){
         delete panel.dataset.dock;
@@ -262,7 +285,7 @@ export function FormCoach({exit}:{exit:()=>void}){
   const resumeKey=resume?route(resume.target,requiredOnly)[resume.at]?.key:undefined;
   return <section ref={section} lang={lang}>
     <h2>{t('Form guidance','फ़ॉर्म भरने में मदद','ফর্ম পূরণে সহায়তা')}</h2>
-      <select aria-label={t('Guidance language','निर्देशों की भाषा','নির্দেশের ভাষা')} value={lang} onChange={e=>setLang(e.target.value as Language)}>
+      <select autoFocus aria-label={t('Guidance language','निर्देशों की भाषा','নির্দেশের ভাষা')} value={lang} onChange={e=>setLang(e.target.value as Language)}>
         <option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option>
       </select>
     {!choice?<><p>{t('Choose a form by its supported fields. Stepora leaves answers and submission to you.','फ़ील्ड देखकर फ़ॉर्म चुनें। जवाब आपको भरने हैं और फ़ॉर्म भी आपको ही जमा करना है।','ঘরগুলো দেখে ফর্ম বেছে নিন। উত্তর লিখবেন এবং ফর্ম জমা দেবেন আপনি।')}</p>
@@ -290,13 +313,26 @@ export function FormCoach({exit}:{exit:()=>void}){
         <b>{name(current.key)}{current.required?t(' · Required',' · अनिवार्य',' · আবশ্যক'):''}</b><p lang={lang}>{text}</p>
       </div>
       <Voice localized lang={lang} text={text}/>
-      <button onClick={()=>unchanged(choice)?current.node.focus():reset(true)}>{t('Focus field','फ़ील्ड पर जाएँ','ঘরে যান')}</button>
-      {reviewing?<button className="primary" onClick={()=>unchanged(choice)?move(stepsInGuide.length):reset(true)}>
+      <button ref={focusButton} aria-describedby="stepora-keys"
+        aria-keyshortcuts={reviewing?'ArrowRight':'ArrowLeft ArrowRight'}
+        onKeyDown={event=>{
+          if(event.altKey||event.metaKey||event.shiftKey||event.ctrlKey||event.defaultPrevented||
+            event.nativeEvent.isComposing||!['ArrowRight','ArrowLeft'].includes(event.key))return;
+          event.preventDefault();event.stopPropagation();
+          if(event.repeat)return;
+          if(reviewing){
+            if(event.key==='ArrowRight')navigate(stepsInGuide.length);
+          }else navigate(index+(event.key==='ArrowRight'?1:-1));
+        }}
+        onClick={()=>unchanged(choice)?current.node.focus():reset(true)}>{t('Focus field','फ़ील्ड पर जाएँ','ঘরে যান')}</button>
+      <small id="stepora-keys">{reviewing?t('→ Review','→ समीक्षा','→ পর্যালোচনা'):t('← Previous · → Next or finish','← पिछला · → अगला या समाप्त','← আগের · → পরের বা শেষ')}<br/>
+        {t('Enter opens the field. Ctrl + Shift + Space returns here.','Enter से फ़ील्ड पर जाएँ। Ctrl + Shift + Space से वापस आएँ।','Enter দিয়ে ঘরে যান। Ctrl + Shift + Space দিয়ে ফিরে আসুন।')}</small>
+      {reviewing?<button className="primary" onClick={()=>navigate(stepsInGuide.length)}>
         {t('Back to review','समीक्षा पर लौटें','পর্যালোচনায় ফিরুন')}</button>:
-      <div className="tools"><button disabled={!index} onClick={()=>move(index-1)}>{t('Previous field','पिछली फ़ील्ड','আগের ঘর')}</button>
-      <button className="primary" onClick={()=>unchanged(choice)?move(index+1):reset(true)}>
+      <div className="tools"><button disabled={!index} onClick={()=>navigate(index-1)}>{t('Previous field','पिछली फ़ील्ड','আগের ঘর')}</button>
+      <button className="primary" onClick={()=>navigate(index+1)}>
         {index+1===stepsInGuide.length?t('Finish guidance','निर्देश पूरे करें','নির্দেশ শেষ করুন'):t('Next field','अगली फ़ील्ड','পরের ঘর')}</button></div>}
-    </>:<><h2>{t('Guidance complete','निर्देश पूरे हुए','নির্দেশ শেষ')}</h2><p>{t('Check your answers and any other fields yourself. Stepora did not submit the form.','अपने उत्तर और बाकी फ़ील्ड जाँचें। Stepora ने फ़ॉर्म जमा नहीं किया है।','আপনার উত্তর ও বাকি ঘরগুলো দেখে নিন। Stepora ফর্ম জমা দেয়নি।')}</p>
+    </>:<><h2 tabIndex={-1} ref={reviewHeading}>{t('Guidance complete','निर्देश पूरे हुए','নির্দেশ শেষ')}</h2><p>{t('Check your answers and any other fields yourself. Stepora did not submit the form.','अपने उत्तर और बाकी फ़ील्ड जाँचें। Stepora ने फ़ॉर्म जमा नहीं किया है।','আপনার উত্তর ও বাকি ঘরগুলো দেখে নিন। Stepora ফর্ম জমা দেয়নি।')}</p>
       {issues&&<div className="help">
         <b role="status">{issues.length?t('Fields to review','इन फ़ील्ड को जाँचें','এই ঘরগুলো দেখুন'):
           t('No issues reported for the fields in this guide.','इस गाइड की फ़ील्ड में कोई त्रुटि नहीं दिखी।','এই নির্দেশিকার ঘরগুলোতে কোনো ত্রুটি দেখা যায়নি।')}</b>

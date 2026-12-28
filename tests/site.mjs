@@ -1,3 +1,4 @@
+import {checkKeyboard} from './keyboard.mjs';
 import {checkPlacement} from './placement.mjs';
 import {checkForms} from './forms.mjs';
 import { chromium } from 'playwright';
@@ -374,6 +375,7 @@ try {
   console.log('PASS nested components, scoped labels, form exclusion, duplicates, missing and renamed buttons');
   await page.goto('http://127.0.0.1:4173/forms');
   await checkPlacement(page);
+  await checkKeyboard(page);
   await checkForms(page);
   const fieldStorage=await worker.evaluate(async()=>JSON.stringify([await chrome.storage.local.get(null),await chrome.storage.session.get(null)]));
   assert.doesNotMatch(fieldStorage,/SYNTHETIC_TEST_ROLE|HIDDEN_TEST/);
