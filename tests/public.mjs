@@ -76,8 +76,8 @@ try{
         await visible('Guide complete');
         console.log('PASS Wikipedia appearance record and replay',url);
         await click('Back to guide');
-        const mainMenu=p.locator('label[for="vector-main-menu-dropdown-checkbox"]');
-        const toolsMenu=p.locator('label[for="vector-page-tools-dropdown-checkbox"]');
+        const mainMenu=p.locator('#vector-main-menu-dropdown-checkbox');
+        const toolsMenu=p.locator('#vector-page-tools-dropdown-checkbox');
         const mainLink=name=>p.locator('#vector-main-menu-dropdown').getByRole('link',{name,exact:true});
         const toolsLink=name=>p.locator('#vector-page-tools-dropdown').getByRole('link',{name,exact:true});
         const recordNav=async(locator,n)=>{

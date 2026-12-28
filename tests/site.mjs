@@ -344,7 +344,7 @@ try {
   await page.route(wikiOrigin+'/wiki/**',r=>r.fulfill({contentType:'text/html',body:wikiFixture}));
   await page.route(wikiOrigin+'/w/index.php*',r=>r.fulfill({contentType:'text/html',body:wikiFixture}));
   await page.goto(wikiOrigin+'/wiki/Main_Page');
-  const menu=kind=>page.locator('label[for="'+menuId(kind)+'"]');
+  const menu=kind=>page.locator('#'+menuId(kind));
   const mainLink=name=>page.locator('#vector-main-menu-dropdown').getByRole('link',{name,exact:true});
   const toolLink=name=>page.locator('#vector-page-tools-dropdown').getByRole('link',{name,exact:true});
   const menuSteps=['Open · Main menu','Close · Main menu','Open · Main menu','Link · Help','Open · Main menu','Link · Contents','Open · Tools','Link · Tools · Page information','Link · View history','Link · View source'];
