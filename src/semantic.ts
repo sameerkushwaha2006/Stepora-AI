@@ -74,9 +74,9 @@ export function isSearch(el:Element):boolean{
 export function unsafeRoute(a:HTMLAnchorElement){
   try{
     const u=new URL(a.href);
-    if(a.matches('[data-method],[data-turbo-method]')||risky(decodeURIComponent(u.pathname+u.hash)))return true;
+    if(a.matches('[data-method],[data-turbo-method]')||/(?:^|[/#_\-])(?:delete|logout|signout|remove|destroy|transfer|send|publish|purchase|checkout|submit|approve|revoke|execute|run|deploy|dispatch|reset|unsubscribe|password|credentials|tokens?)(?:$|[/#_\-])/i.test(decodeURIComponent(u.pathname+u.hash)))return true;
     for(const [key,v] of u.searchParams){
-      if(sensitive.test(key)||/^(?:action|redirect|returnto|next|url|destination|continue)$/i.test(key)||risk.test(v))return true;
+      if((v&&sensitive.test(key))||/^(?:action|redirect|returnto|next|url|destination|continue)$/i.test(key)||risk.test(v))return true;
     }
     return false;
   }catch{return true}

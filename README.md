@@ -52,10 +52,10 @@ The planner understands selected phrases for dark/light mode, grid/list view, la
 
 ## Guide another page
 
-On the local /practice page, record Settings → Appearance → Dark. Reload, set Button layout to Web component and replay. The same guide now reaches buttons inside open shadow roots. Closed roots, slotted controls and iframes remain unsupported.
+On the local /practice page, record Settings → Appearance → Dark. Reload, set Button layout to Web component and replay. The same guide now reaches buttons inside open shadow roots. Closed roots and iframes remain unsupported. Visible controls assigned to open slots can use semantic matching.
 
 
-The popup shows the current host and its saved button guide count. Open Stepora on a trusted page to try a button, tab or non-link menu item. A simple text label referenced by aria-labelledby can identify an icon button. Conflicting names and duplicate references are skipped. Forms, frames and arbitrary text are outside this recorder. Selected same-origin navigation links are supported.
+The popup shows the current host and its saved button guide count. Open Stepora on a trusted page to try a button, tab or non-link menu item. A simple text label referenced by aria-labelledby can identify an icon button. Conflicting names and duplicate references are skipped. For search and low-risk choice controls see the 1.26 section below.
 
 On /practice, record just Language settings, save and reload. Switch Button layout to Hindi labels and confirm भाषा when prompted during replay. Choose Hindi to read the story. Search My guides for “bhasha kaise badle”. The offline search can also match accessibility, help and filter guides. Review a suggested replacement before choosing it.
 
@@ -65,7 +65,7 @@ On /practice, record just Language settings, save and reload. Switch Button layo
 3. In the practice page choose **Settings → Appearance → Dark**. Review the steps, undo any unwanted step and save locally.
 4. Reload, reopen Stepora, choose the Renamed layout and start the guide. Confirm Preferences only if it means Settings. Perform each action yourself.
 
-The extension uses activeTab and scripting for user-requested injection. No permanent access to all sites is requested. An optional 15-minute same-tab reattachment is available in the popup. The recorder recognizes a [small vocabulary](src/controls.ts) of unique visible buttons and tabs. It skips unsupported links, form controls, editable regions and unfamiliar labels. Clicks still perform the page’s own actions. Use only trusted, non-sensitive pages. A guide stores the site origin and canonical labels in the current browser profile. Distinct paths are saved separately. Reopen on the intended page after navigation, or opt in to keeping the panel open in that tab. This mode has no iframe support or automatic clicking.
+The extension uses activeTab and scripting for user-requested injection. No permanent access to all sites is requested. An optional 15-minute same-tab reattachment is available in the popup. The recorder preserves [existing labels](src/controls.ts) and uses [semantic matching](src/semantic.ts) for unfamiliar controls. Clicks still perform the page’s own actions. Use only trusted, non-sensitive pages. A guide stores the origin and canonical labels or action fingerprints in this browser profile. Distinct paths are saved separately. Reopen on the intended page after navigation, or opt in to keeping the panel open in that tab. This mode has no iframe support or automatic clicking.
 
 ## Continue after navigation
 
@@ -260,3 +260,13 @@ On English Wikipedia, the two reviewed Vector dropdowns (Main menu and Tools) no
 Main menu supports Help, Contents, Main page, Contact us, Current events, Random article, About Wikipedia, Learn to edit, Community portal, Recent changes and Special pages at their reviewed destinations. Main page in the menu is distinct from the top page tab. Tools supports Read, View source, View history, What links here, Related changes, Permanent link and Page information, with separate names for Tools versus the top tabs. The protected View source link uses MediaWiki's action=edit URL; this is accepted only for the explicit protected-source portlet and its exact two query keys. Normal Edit, account/login, upload, download, donation, link-shortening, external projects, unreviewed queries and arbitrary page links remain outside scope. No URL, title parameter, revision ID, DOM ID or checkbox value is saved. Duplicates in the same context pause; no guessing. Random article may lead to a different page each time.
 
 The 15-minute same-tab reattachment option and explicit resume behavior are unchanged. Older saved guides remain valid; record a new guide if a previously uncounted menu opening must be included.
+
+## Cross-site recording in 1.26
+
+Open Stepora on a trusted HTTPS page. Optionally enable **Keep Stepora open in this tab for 15 minutes**, choose **Open on this page** and start **Record buttons**. After a full same-origin load choose **Continue recording** or **Resume guide**. Without the opt-in, reopen Stepora first.
+
+- Use a visible, named button, icon, menu, section, safe same-origin link or choice control. For menus that expose state, open and close are separate steps. A selected state can be acknowledged with **Continue**.
+- Click a recognized search field or tab into it. To add a typing marker, choose **Allow search typing step** before typing a non-sensitive example. Permission resets when leaving recording or reloading. Stepora never reads the query. The page itself can send searches as you type.
+- Native dropdowns record a selection change. Learners choose their own value. Ordinary text, credentials, submission, workflow execution, destructive actions, unknown query parameters and ambiguous controls are outside this path. A site can change behavior behind a button. Inspect each destination before clicking.
+- The extension stores an action and a matching fingerprint for new controls. The current label appears during replay. Saved lists show action captions. Fingerprints can reveal likely controls by guessing, so treat exported guides as private.
+- To run the optional public checks on Linux, install Playwright Chromium, Xvfb, xauth and libXtst, build, then run `node tests/public.mjs`. The headed test adds a keyboard shortcut for the extension action to a temporary copy, opens the popup and uses its existing controls. It grants no new host permissions. A skipped or failed public check is not a pass.

@@ -147,3 +147,9 @@ A final approved link click creates a sanitized done checkpoint with cursor equa
 ### Opt-in panel reattachment
 
 The popup arms a 15-minute session entry containing the current tab key and origin only. The service worker handles completed tab loads, rejects changed or inaccessible origins, and verifies the document origin before targeting its document ID. The normal content-script mount guard prevents duplicate panels. Existing activeTab access is required; no persistent host permissions are added. Reattachment does not start recording or replay, and the next step still needs confirmation. Explicit panel close removes both the progress and reattachment entry. Tab closure removes all tab state.
+
+### Semantic actions in 1.26
+
+The legacy matching path still reads existing guides. The additional path uses a closed set of actions and strictly formatted origin-bound fingerprints. No selector from a page or imported JSON is evaluated. A scanner resolves live controls through open roots. It applies the same eligibility checks at capture and replay. When necessary, landmark context narrows duplicates. Missing and ambiguous matches pause. Fingerprints are deterministic matching hints with possible collisions, never authorization.
+
+The window capture listener checks trusted events and their composed paths before a page router can replace a target. Native choices use change events. Stateful buttons verify the new state. Search records only focus and an optional insertion marker, without reading input data. The learner supplies their own choices. The page, permissions, popup follow opt-in, session expiry and tab checks retain their existing authority. No page control is activated by the recorder.

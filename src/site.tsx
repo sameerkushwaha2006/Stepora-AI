@@ -425,7 +425,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       {mode==='resume' && resume && <>
         <h2>{resume.mode==='try'?'Resume draft trial?':resume.mode==='review'?'Review your draft?':resume.mode==='record'?'Continue recording?':'Resume your guide?'}</h2>
         <p>{resume.mode==='review'?'Unsaved draft · '+resume.buttons.length+' steps.':resume.mode==='record'?resume.buttons.length+' recorded steps. Recording is paused.':
-          'Next: '+resume.buttons[resume.cursor]+'. Check you are on the right page.'}</p>
+          'Next: '+display(resume.buttons[resume.cursor])+'. Check you are on the right page.'}</p>
         <button className="primary" onClick={()=>void load(resume)}>{resume.mode==='try'?'Resume trial':resume.mode==='review'?'Review draft':resume.mode==='record'?'Continue recording':'Resume guide'}</button>
         {resume.mode==='try' && <button onClick={()=>void load(resume,true)}>Back to draft</button>}
         <button onClick={()=>transition('idle')}>Discard progress</button>
