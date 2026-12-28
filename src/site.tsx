@@ -133,11 +133,12 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       if(!e.isTrusted) return;
       const el=clickedControl(e,host);
       if(!el) return;
+      if(el instanceof HTMLAnchorElement&&(e.button!==0||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey))return;
       const name=identifyButton(el);
       if(mode==='record'){
-        if(!name) {tell('Skipped. Only supported buttons outside forms can be recorded.');return;}
+        if(!name) {tell('Skipped. Choose a supported control outside forms.');return;}
         if(resolveControl(name,controls()).target!==el){
-          tell('Skipped. Several buttons have this label.');return;
+          tell('Skipped. Several controls have this label.');return;
         }
         if (draft.length>=20) return;
         replaceDraft([...draft,name]);
@@ -200,13 +201,14 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       {mode==='idle' && <><h2>{guide.length?'Your button guide':'Teach a workflow'}</h2>
         <p>Choose a path or record a new one. After navigation, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
       {mode==='record' && <><h2>Recording · {draft.length}/20</h2>
-        <p>{draft.length===20?'Limit reached. Review your steps.':'Choose a supported button, tab or menu item. Avoid sensitive actions.'}</p></>}
+        <p>{draft.length===20?'Limit reached. Review your steps.':'Choose a supported button, tab, menu item or same-site link. Check the destination before opening a link.'}</p></>}
       {mode==='review' && <><h2>Review steps</h2><p>Identical paths share one entry. Other guides stay saved.</p></>}
       {playing && <><h2>{ready?'Step '+(index+1)+' of '+guide.length:'Guide paused'}</h2>
         <p lang={ready?lang:'en'}>{ready?instruction:match.renamed && actual?
           'Is “'+actual+'” the new label for “'+expected+'”?':
-          match.count>1?'Multiple matches for “'+expected+'”. Waiting for one visible button.':
+          match.count>1?'Multiple matches for “'+expected+'”. Waiting for one visible '+(expected.startsWith('Link · ')?'link.':'button.'):
           'Waiting for “'+expected+'”. Return to the correct view.'}</p>
+        {ready&&actual?.startsWith('Link · ')&&<small>Check the destination before opening. Only the link label was saved.</small>}
         {hint && <div className="help" lang={lang}>{hint}</div>}
         {actual && <small>{match.suggestion?'Offline suggestion · '+match.suggestion:match.renamed?'Related label · check the meaning':'Exact label · one match'}</small>}</>}
       {mode==='done' && <h2>Guide complete</h2>}

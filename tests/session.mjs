@@ -51,3 +51,4 @@ await import('./search.mjs');
 await import('./paths.mjs');
 await import('./links.mjs');
 await import('./cloud.mjs');
+await import('./navigation.mjs');
