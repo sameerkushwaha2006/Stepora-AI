@@ -102,3 +102,7 @@ Local tests passed for multilingual goals, selected spelling corrections, ambigu
 ### 1.6 field guidance
 
 [Form checks](../tests/forms.mjs) ran in headless Chromium against the [synthetic forms](../demo/forms.html) with simulated extension storage. Verified form selection, Hindi and Bengali prompts, focus, changed fields, exclusion of sensitive fixtures and zero submit events. [Installed extension suite](../tests/site.mjs) also checks storage for test markers in CI. No external form or real application was submitted.
+
+### 1.6.1 form associations
+
+[Browser fixtures](../tests/forms.mjs) cover a Hindi accessible label, ambiguous IDs, conflicting names, a select linked by form ID and a password control added outside the form. All passed locally with simulated extension APIs. [Layout checks](../tests/screens.mjs) now include the job search guide across nine viewport sizes. Public compatibility checks remain optional on QA branches prefixed with qa/public-.

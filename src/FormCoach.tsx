@@ -26,17 +26,30 @@ for(const [label,key] of Object.entries({
 
 type Field={node:HTMLSelectElement|HTMLInputElement;key:Key;required:boolean};
 function fields(form:HTMLFormElement):Field[]{
-  if(form.querySelector('input[type=password],[autocomplete*="one-time-code" i],[autocomplete*="cc-" i]'))return [];
+  // A control may belong to this form via form="..." anywhere in the document.
+  const controls=Array.from(form.elements);
+  if(controls.some(node=>node.matches('input[type=password],[autocomplete*="one-time-code" i],[autocomplete*="cc-" i]')))return [];
   const result:Field[]=[];
-  for(const node of form.querySelectorAll('input,select')){
+  for(const node of controls){
     if(!(node instanceof HTMLInputElement || node instanceof HTMLSelectElement) || node.form!==form ||
       (node instanceof HTMLInputElement && (!['text','search'].includes(node.type)||node.readOnly)) ||
       !['','off','on','address-level1','address-level2'].includes(node.autocomplete) ||
       node.matches(':disabled') || node.closest('[hidden],[inert],[aria-hidden=true],[aria-disabled=true],[contenteditable]') ||
-      !node.getClientRects().length || getComputedStyle(node).visibility!=='visible' ||
-      node.hasAttribute('aria-labelledby'))continue;
+      !node.getClientRects().length || getComputedStyle(node).visibility!=='visible')continue;
+    // An explicit single accessible label must agree with any other label.
+    const ref=node.getAttribute('aria-labelledby')?.trim();
+    let accessible:string|null=null;
+    if(ref!==undefined){
+      if(!ref||/\s/.test(ref))continue;
+      const matches=document.querySelectorAll('#'+CSS.escape(ref));
+      const source=matches[0];
+      if(matches.length!==1||!source.matches('span,label,p,strong,b,div')||
+        source.childElementCount||source.closest('[contenteditable]'))continue;
+      accessible=source.textContent?.trim()||null;
+      if(!accessible)continue;
+    }
     // Only direct label text. Never inspect values, options, placeholders or user input.
-    const names=[node.getAttribute('aria-label'),...Array.from(node.labels??[],l=>
+    const names=[accessible,node.getAttribute('aria-label'),...Array.from(node.labels??[],l=>
       Array.from(l.childNodes).filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join(' '))];
     const normalized=names.map(s=>s?.trim().replace(/\s*\*$/,'').replace(/\s+/g,' ').toLowerCase()).filter(Boolean);
     const key=labels.get(normalized[0]??'');
@@ -83,7 +96,7 @@ export function FormCoach({exit}:{exit:()=>void}){
     function schedule(){if(!frame)frame=requestAnimationFrame(draw)}
     const observer=new MutationObserver(records=>{if(records.some(r=>r.target!==ring))schedule()});
     observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,
-      attributeFilter:['for','form','id','class','style','required','aria-required','hidden','type','autocomplete','aria-label','aria-labelledby','inert','disabled','readonly','aria-disabled','aria-hidden']});
+      attributeFilter:['for','form','id','class','style','required','aria-required','hidden','type','autocomplete','aria-label','aria-labelledby','inert','disabled','readonly','aria-disabled','aria-hidden','contenteditable']});
     const size=new ResizeObserver(schedule);
     size.observe(el);
     window.addEventListener('scroll',schedule,true);
