@@ -130,3 +130,7 @@ Local tests passed for multilingual goals, selected spelling corrections, ambigu
 ### 1.11 format review
 
 [Form checks](../tests/forms.mjs) passed in local Chromium with simulated extension APIs. They covered minimum length, a reduced maximum, an optional pattern, Hindi and Bengali labels, a private custom message, a changed ARIA flag and correction. Neither the seeded private text nor the custom message appeared in the panel. No submit or invalid event was triggered in the fixture.
+
+### 1.12 form panel positioning
+
+The [placement test](../tests/placement.mjs) reproduced a covered bottom field at 360 × 640 in local headless Chromium before the fix. With simulated extension APIs the updated panel cleared the fixed field at the top and bottom, retained focus while the field moved, and passed resize, manual Move and cleanup checks. Additional sizes included 1024 × 600 and 360 × 340. These are browser viewports, not physical phone tests.

@@ -1,4 +1,4 @@
-import {useLayoutEffect, useState} from 'react';
+import {useLayoutEffect, useState, useRef} from 'react';
 import {ProgressMeter} from './ProgressMeter';
 import {Voice} from './Voice';
 import type {Language} from './steps';
@@ -133,6 +133,7 @@ function unchanged(choice:Choice){
 }
 
 export function FormCoach({exit}:{exit:()=>void}){
+  const section=useRef<HTMLElement>(null);
   const [choices,update]=useState(scan);
   const [choice,choose]=useState<Choice|null>(null);
   const [index,move]=useState(0);
@@ -202,6 +203,25 @@ export function FormCoach({exit}:{exit:()=>void}){
     if(!choice||!current)return;
     if(!unchanged(choice)){reset(true);return}
     const el=current.node;
+    const panel=section.current?.closest('aside');
+    function avoidField(r:DOMRect){
+      if(!panel||panel.dataset.manual||r.bottom<0||r.top>innerHeight)return;
+      const box=panel.getBoundingClientRect();
+      const gap=12;
+      if(r.bottom+gap<=box.top||r.top-gap>=box.bottom||
+        r.right+gap<=box.left||r.left-gap>=box.right)return;
+      // Prefer a full-height lateral position when the field leaves room.
+      const side=box.width+16+gap;
+      if(innerWidth>720&&Math.max(r.left,innerWidth-r.right)>=side){
+        panel.dataset.dock=r.left>=side?'left':'right';
+        panel.style.removeProperty('--available');
+        return;
+      }
+      const above=r.top,below=innerHeight-r.bottom;
+      const room=Math.floor(Math.max(above,below)-gap-8);
+      panel.dataset.dock=above>below?'top':'bottom';
+      panel.style.setProperty('--available',Math.max(90,room)+'px');
+    }
     const ring=document.createElement('div');
     ring.setAttribute('aria-hidden','true');
     ring.style.cssText='position:fixed;pointer-events:none;z-index:2147483646;box-sizing:border-box;border:3px solid #6741d9;border-radius:10px;box-shadow:0 0 0 4px #805eee33';
@@ -211,6 +231,7 @@ export function FormCoach({exit}:{exit:()=>void}){
       frame=0;
       if(!unchanged(choice!)){reset(true);return}
       const r=el.getBoundingClientRect();
+      avoidField(r);
       Object.assign(ring.style,{top:r.top-4+'px',left:r.left-4+'px',width:r.width+8+'px',height:r.height+8+'px'});
     }
     function schedule(){if(!frame)frame=requestAnimationFrame(draw)}
@@ -219,12 +240,18 @@ export function FormCoach({exit}:{exit:()=>void}){
       attributeFilter:['for','form','id','class','style','required','aria-required','hidden','type','autocomplete','aria-label','aria-labelledby','inert','disabled','readonly','aria-disabled','aria-hidden','contenteditable']});
     const size=new ResizeObserver(schedule);
     size.observe(el);
+    if(panel)size.observe(panel);
     window.addEventListener('scroll',schedule,true);
     window.addEventListener('resize',schedule);
     el.scrollIntoView({block:'center',behavior:'instant'});
     draw();
     return ()=>{
       observer.disconnect();size.disconnect();cancelAnimationFrame(frame);ring.remove();
+      if(panel){
+        delete panel.dataset.dock;
+        delete panel.dataset.manual;
+        panel.style.removeProperty('--available');
+      }
       window.removeEventListener('scroll',schedule,true);window.removeEventListener('resize',schedule);
     };
   },[choice,current]);
@@ -233,7 +260,7 @@ export function FormCoach({exit}:{exit:()=>void}){
   const limit=current?.node instanceof HTMLInputElement?current.node:null;
   const requiredTitle=t('Required fields only','सिर्फ़ अनिवार्य फ़ील्ड','শুধু আবশ্যক ঘর');
   const resumeKey=resume?route(resume.target,requiredOnly)[resume.at]?.key:undefined;
-  return <section lang={lang}>
+  return <section ref={section} lang={lang}>
     <h2>{t('Form guidance','फ़ॉर्म भरने में मदद','ফর্ম পূরণে সহায়তা')}</h2>
       <select aria-label={t('Guidance language','निर्देशों की भाषा','নির্দেশের ভাষা')} value={lang} onChange={e=>setLang(e.target.value as Language)}>
         <option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option>
