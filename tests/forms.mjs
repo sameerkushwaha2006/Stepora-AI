@@ -65,6 +65,29 @@ export async function checkForms(page){
   await visible('The form changed. Review the fields again.');
   assert.equal(await panel.getByRole('button',{name:/^Guide form \d/}).count(),2);
   await click('Stop guidance');
+  await page.evaluate(()=>{
+    document.body.insertAdjacentHTML('beforeend',`
+      <form id="nested">
+        <label><svg aria-hidden="true"></svg><strong>Job <span>title</span></strong> <small>(required)</small><input required></label>
+        <span id="town"><b>শহর</b></span><span id="star">*</span>
+        <input aria-labelledby="town star" aria-label="City" id="townField">
+        <label>District <span>of birth</span><input></label>
+        <label><span>State</span><input aria-label="District"></label>
+        <label>Language <input aria-labelledby="town missing"></label>
+        <label><span contenteditable="true">Programme</span><input></label>
+      </form>`);
+  });
+  await click('Guide form fields');
+  await visible('Job title → City');
+  await click('Guide form 3');
+  await click('Next field');
+  await click('Focus field');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'townField');
+  await page.locator('#town b').evaluate(el=>el.textContent='District');
+  await visible('The form changed. Review the fields again.');
+  await click('Stop guidance');
+  assert.equal(await page.evaluate(()=>window.submissions),0);
+  console.log('PASS nested markup, multiple label IDs, translated aliases and qualifier rejection');
   console.log('PASS external controls, sensitive form pause, unique accessible labels');
   console.log('PASS form selection, privacy exclusions, bilingual prompts, dynamic field changes, no submission');
 }

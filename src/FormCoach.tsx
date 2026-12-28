@@ -24,6 +24,48 @@ for(const [label,key] of Object.entries({
   'Job role':'Job title','Work arrangement':'Work mode','Workshop session':'Workshop'
 } as const))labels.set(label.toLowerCase(),key);
 
+// Accept static formatting only. A nested qualifier must not silently
+// turn "City of birth" into "City". Never descend into answer controls.
+function staticLabel(root:Element,field:Element,depth=0):string|null{
+  if(depth>6||root.closest('[contenteditable]'))return null;
+  let text='';
+  for(const child of root.childNodes){
+    if(child===field)continue;
+    if(child.nodeType===Node.TEXT_NODE)text+=child.textContent;
+    else if(child instanceof Element){
+      if(child.matches('[aria-hidden=true], [hidden]'))continue;
+      if(!child.matches('span,strong,b,em,i,small,abbr')||child.hasAttribute('aria-label'))return null;
+      const part=staticLabel(child,field,depth+1);
+      if(part===null)return null;
+      text+=part;
+    }
+    if(text.length>100)return null;
+  }
+  return depth?text:text.trim();
+}
+function identify(field:HTMLInputElement|HTMLSelectElement){
+  const names=Array.from(field.labels??[],label=>staticLabel(label,field));
+  if(field.hasAttribute('aria-label'))names.push(field.getAttribute('aria-label'));
+  const refs=field.getAttribute('aria-labelledby');
+  if(refs!==null){
+    const ids=refs.trim().split(/\s+/);
+    if(!ids[0]||ids.length>4||new Set(ids).size!==ids.length)return;
+    const parts=[];
+    for(const id of ids){
+      const matches=document.querySelectorAll('#'+CSS.escape(id));
+      const source=matches[0];
+      if(matches.length!==1||!source.matches('span,label,p,strong,b,div,small,abbr'))return;
+      const part=staticLabel(source,field);
+      if(!part)return;
+      parts.push(part);
+    }
+    names.push(parts.join(' '));
+  }
+  const keys=names.map(name=>labels.get(name?.trim().toLowerCase().replace(/\s+/g,' ')
+    .replace(/(?:\s*[:*]|\s*\((?:required|optional)\))+$/g,'')??''));
+  if(keys[0]&&keys.every(key=>key===keys[0]))return keys[0];
+}
+
 type Field={node:HTMLSelectElement|HTMLInputElement;key:Key;required:boolean};
 function fields(form:HTMLFormElement):Field[]{
   // A control may belong to this form via form="..." anywhere in the document.
@@ -36,24 +78,8 @@ function fields(form:HTMLFormElement):Field[]{
       !['','off','on','address-level1','address-level2'].includes(node.autocomplete) ||
       node.matches(':disabled') || node.closest('[hidden],[inert],[aria-hidden=true],[aria-disabled=true],[contenteditable]') ||
       !node.getClientRects().length || getComputedStyle(node).visibility!=='visible')continue;
-    // An explicit single accessible label must agree with any other label.
-    const ref=node.getAttribute('aria-labelledby')?.trim();
-    let accessible:string|null=null;
-    if(ref!==undefined){
-      if(!ref||/\s/.test(ref))continue;
-      const matches=document.querySelectorAll('#'+CSS.escape(ref));
-      const source=matches[0];
-      if(matches.length!==1||!source.matches('span,label,p,strong,b,div')||
-        source.childElementCount||source.closest('[contenteditable]'))continue;
-      accessible=source.textContent?.trim()||null;
-      if(!accessible)continue;
-    }
-    // Only direct label text. Never inspect values, options, placeholders or user input.
-    const names=[accessible,node.getAttribute('aria-label'),...Array.from(node.labels??[],l=>
-      Array.from(l.childNodes).filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join(' '))];
-    const normalized=names.map(s=>s?.trim().replace(/\s*\*$/,'').replace(/\s+/g,' ').toLowerCase()).filter(Boolean);
-    const key=labels.get(normalized[0]??'');
-    if(key && new Set(normalized).size===1)result.push({node,key,required:node.required||node.getAttribute('aria-required')==='true'});
+    const key=identify(node);
+    if(key)result.push({node,key,required:node.required||node.getAttribute('aria-required')==='true'});
   }
   return result.filter(f=>result.every(other=>other===f||other.key!==f.key));
 }
