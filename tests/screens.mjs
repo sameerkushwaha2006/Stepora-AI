@@ -14,16 +14,17 @@ try{
   });
   for(const [width,height] of [[320,568],[360,800],[390,844],[768,1024],[1024,600],[1280,720],[1366,768],[1440,900],[1920,1080]]){
     await p.setViewportSize({width,height});
-    for(const path of ['/welcome','/share','/practice','/']){
+    for(const path of ['/welcome','/share','/practice','/forms','/']){
       await p.goto(base+path);
       if(path==='/share')await p.locator('article h1').waitFor();
-      if(path==='/practice'||path==='/'){
+      if(path==='/forms'||path==='/practice'||path==='/'){
         await p.addScriptTag({path:path==='/'?'dist/guide.js':'dist/site.js'});
         const panel=p.locator('aside');
-        await panel.getByRole('button',{name:path==='/'?'Record walkthrough':'Record buttons'}).click();
+        await panel.getByRole('button',{name:path==='/'?'Record walkthrough':path==='/forms'?'Guide form fields':'Record buttons'}).click();
+        if(path==='/forms')await panel.getByRole('button',{name:'Guide form 2'}).click();
         const bounds=await panel.boundingBox();
         if(bounds.x<0 || bounds.x+bounds.width>width || bounds.y<0 || bounds.y+bounds.height>height)failures.push([width,path,'panel']);
-        const target=p.getByRole('button',{name:path==='/'?'Apply':'Settings',exact:true});
+        const target=path==='/forms'?p.locator('#role'):p.getByRole('button',{name:path==='/'?'Apply':'Settings',exact:true});
         if(!await target.evaluate(el=>{
           el.scrollIntoView({block:'center'});
           const r=el.getBoundingClientRect();
@@ -35,5 +36,5 @@ try{
     }
   }
   assert.deepEqual(failures,[]);
-  console.log('PASS 9 viewport sizes x 4 pages with simulated extension APIs');
+  console.log('PASS 9 viewport sizes x 5 pages with simulated extension APIs');
 }finally{await browser?.close();server.close()}

@@ -46,5 +46,25 @@ export async function checkForms(page){
   assert.equal(await page.locator('#role').inputValue(),'SYNTHETIC_TEST_ROLE');
   assert.doesNotMatch(await panel.innerText(),/SYNTHETIC_TEST_ROLE|HIDDEN_TEST/);
   await click('Stop guidance');
+  await page.evaluate(()=>{
+    document.body.insertAdjacentHTML('beforeend',`
+      <form id="external"><span id="place">शहर</span><input aria-labelledby="place"></form>
+      <select form="external" aria-label="State"><option>Sample</option></select>
+      <form><input aria-label="District" aria-labelledby="place"></form>
+      <form><input aria-labelledby="ambiguous"></form>
+      <span id="ambiguous">City</span><span id="ambiguous">State</span>`);
+  });
+  await click('Guide form fields');
+  await visible('City → State');
+  assert.equal(await panel.getByRole('button',{name:/^Guide form \d/}).count(),3);
+  await click('Guide form 3');
+  await click('Next field');
+  await click('Focus field');
+  assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('form')),'external');
+  await page.evaluate(()=>document.body.insertAdjacentHTML('beforeend','<input type="password" form="external">'));
+  await visible('The form changed. Review the fields again.');
+  assert.equal(await panel.getByRole('button',{name:/^Guide form \d/}).count(),2);
+  await click('Stop guidance');
+  console.log('PASS external controls, sensitive form pause, unique accessible labels');
   console.log('PASS form selection, privacy exclusions, bilingual prompts, dynamic field changes, no submission');
 }
