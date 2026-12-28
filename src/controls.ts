@@ -19,8 +19,16 @@ const navigationNames=['Settings','Preferences','Help','Help center','Home','Lib
 type LinkLabel = `Link · ${typeof navigationNames[number]}`;
 const navigation=new Map<string,LinkLabel>();
 for(const name of navigationNames)navigation.set(name.toLowerCase(),`Link · ${name}`);
-const approved=new Set<string>([...names,...navigation.values()]);
-export type Label = typeof names[number]|LinkLabel;
+const sections=['Settings','Preferences','Details','Help','Help center','Filters','Advanced','General','Language','Appearance','Accessibility','सेटिंग्स','সেটিংস','मदद','সাহায্য','भाषा','ভাষা'] as const;
+type SectionLabel=`${'Open'|'Close'} · ${typeof sections[number]}`;
+const sectionActions=new Map<string,SectionLabel>();
+for(const title of sections){
+  for(const verb of ['Open','Close'] as const){
+    sectionActions.set(verb+' · '+title.toLowerCase(),`${verb} · ${title}`);
+  }
+}
+const approved=new Set<string>([...names,...navigation.values(),...sectionActions.values()]);
+export type Label = typeof names[number]|LinkLabel|SectionLabel;
 const lookup = new Map(names.map(n=>[n.toLowerCase(), n]));
 const groups: Label[][] = [
   ['Link · Settings','Link · Preferences','Link · सेटिंग्स','Link · সেটিংস'],
@@ -36,7 +44,7 @@ for(const name of names){
   const target=toolbarGoal(name);
   if(target)intents.set(name,target);
 }
-export const selector = 'a[href],button,[role="button"],[role="tab"],[role="menuitem"]';
+export const selector = 'details > summary,a[href],button,[role="button"],[role="tab"],[role="menuitem"]';
 const excluded='form,[contenteditable],[inert],[hidden],[aria-hidden="true"],[aria-disabled="true"],input,textarea,select';
 function blocked(el: Element, allowAnchor=false) {
   // closest() alone stops at a shadow boundary. Check each surrounding host too.
@@ -59,7 +67,7 @@ function eligibleLink(el:HTMLAnchorElement){
     return url.origin===location.origin&&['https:','http:'].includes(url.protocol)&&!url.username&&!url.password;
   }catch{return false}
 }
-export function identifyButton(el: Element | null): Label | undefined {
+export function identifyButton(el: Element | null, desired?:Label): Label | undefined {
   if (!(el instanceof HTMLElement) || !el.matches(selector) ||
     (el instanceof HTMLAnchorElement?(!eligibleLink(el)||blocked(el,true)):blocked(el)) ||
     el.matches(':disabled,[type="submit"],[type="reset"],[form]') ||
@@ -82,6 +90,13 @@ export function identifyButton(el: Element | null): Label | undefined {
   const available = [referenced, el.getAttribute('aria-label'), el.innerText ?? el.textContent]
     .map(t=>t?.trim().replace(/\s+/g,' ').toLowerCase()).filter((t):t is string=>!!t);
   if (new Set(available).size!==1) return;
+  if(el.localName==='summary'){
+    const parent=el.parentElement;
+    if(!(parent instanceof HTMLDetailsElement)||parent.querySelector(':scope > summary')!==el||
+      el.hasAttribute('role')||el.querySelector('a,button,[role=button],[role=menuitem],[role=tab]'))return;
+    const close=desired?desired.startsWith('Close · '):parent.open;
+    return sectionActions.get((close?'Close':'Open')+' · '+available[0]);
+  }
   return el instanceof HTMLAnchorElement?navigation.get(available[0]):lookup.get(available[0]);
 }
 export function resolveControl(name:Label, nodes:Element[]) {
@@ -89,12 +104,15 @@ export function resolveControl(name:Label, nodes:Element[]) {
   const exact:Element[]=[], related:Element[]=[];
   const intent=intents.get(name);
   for(const node of nodes){
-    const label=identifyButton(node);
+    const label=identifyButton(node,name);
     if(label===name) exact.push(node);
     else if(label && (similar.includes(label) || (intent && intents.get(label)===intent))) related.push(node);
   }
   const pool=exact.length ? exact : related;
-  return {suggestion:!exact.length && pool.length===1 ? intent : undefined,label:pool.length===1?identifyButton(pool[0]):undefined,count:pool.length,target:pool.length===1 ? pool[0] : null, renamed:!exact.length && pool.length===1};
+  const target=pool.length===1?pool[0]:null;
+  const satisfied=target?.localName==='summary'&&target.parentElement instanceof HTMLDetailsElement&&
+    target.parentElement.open===name.startsWith('Open · ');
+  return {satisfied,suggestion:!exact.length && pool.length===1 ? intent : undefined,label:identifyButton(target,name),count:pool.length,target, renamed:!exact.length && pool.length===1};
 }
 export function unpack(data: unknown, origin:string):Label[] {
   if (!data || typeof data!=='object') return [];

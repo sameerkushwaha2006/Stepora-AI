@@ -1,3 +1,4 @@
+import {checkSections} from './sections.mjs';
 import {checkPause} from './pause.mjs';
 import {checkKeyboard} from './keyboard.mjs';
 import {checkPlacement} from './placement.mjs';
@@ -266,6 +267,22 @@ try {
   await page.reload();
   await visible('Teach a workflow');
   const start='http://127.0.0.1:4173/reading';
+  await page.goto(start);
+  await checkSections(page);
+  const sectionProof=await browser.newPage();
+  await sectionProof.goto('chrome-extension://'+new URL(worker.url()).host+'/dashboard.html');
+  const snapshot=await sectionProof.evaluate(async()=>JSON.stringify([await chrome.storage.local.get(null),await chrome.storage.session.get(null)]));
+  assert.doesNotMatch(snapshot,/PRIVATE_SECTION_TEXT/);
+  sectionProof.once('dialog',d=>d.accept());
+  const sectionFile=sectionProof.waitForEvent('download');
+  await sectionProof.getByText('Export toolbar JSON').click();
+  assert.deepEqual(JSON.parse(await readFile(await (await sectionFile).path(),'utf8')),
+    {version:1,origin:'http://127.0.0.1:4173',buttons:['Open · Settings','Close · Settings']});
+  await sectionProof.close();
+  await page.bringToFront();
+  page.once('dialog',d=>d.accept());
+  await click('Delete guide');
+  await visible('Guide deleted.');
   await page.goto(start);
   const nav=page.getByRole('link',{name:'Settings',exact:true});
   await click('Record buttons');

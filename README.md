@@ -194,3 +194,9 @@ Choose **Pause guidance** during a step or correction. Esc also works while **Fo
 On the local /reading page choose **Record buttons**. Follow the underlined Settings link. On the next page reopen Stepora, continue recording and choose Grid. Review and save. On the starting page replay the guide. The link and the Settings button are separate targets.
 
 Only a small set of approved link names is supported. The destination must initially have the same origin and open in the current tab. External destinations, downloads and modified clicks are skipped. Stepora stores the origin and a label such as **Link · Settings**, without a destination path, fragment or query. Check the destination yourself before clicking. Matching a label cannot verify a destination, redirects or site scripts.
+
+## Open and close sections in 1.16
+
+At /reading, start recording and choose the triangular Settings disclosure below the Settings link. Open it and close it. Review and save the two steps, then replay. Try opening the section before replay. Choose Continue to keep it open for the first step.
+
+Only native details elements with an approved first summary label are supported. The recorder checks for a state change after the click. Section text is excluded from saved steps. A renamed or duplicate summary pauses playback. Custom accordions and delayed scripted transitions are outside this feature.

@@ -24,3 +24,21 @@ for(const name of ['Link · Pay','Link · Delete','Link · https://example.test'
   assert.equal(unpack({origin,version:1,buttons:[name]},origin).length,0);
 }
 console.log('PASS link and button isolation, destination restrictions and imported link labels');
+const details=win.document.createElement('details');
+details.innerHTML='<summary>Settings</summary><summary>Details</summary><p>PRIVATE_SECTION_TEXT</p>';
+win.document.body.append(details);
+const summary=details.firstChild;
+assert.equal(identifyButton(summary),'Open · Settings');
+assert.equal(identifyButton(summary.nextSibling),undefined);
+assert.equal(resolveControl('Settings',[summary,b]).target,b);
+assert.equal(resolveControl('Open · Settings',[summary,b]).target,summary);
+details.open=true;
+assert.equal(identifyButton(summary),'Close · Settings');
+assert.equal(resolveControl('Open · Settings',[summary]).satisfied,true);
+assert.equal(unpack({origin,version:1,buttons:['Open · Delete']},origin).length,0);
+summary.innerHTML='<a href="/">Settings</a>';
+assert.equal(identifyButton(summary),undefined);
+summary.textContent='Settings';
+form.append(details);
+assert.equal(identifyButton(summary),undefined);
+console.log('PASS section action labels, import restrictions and form exclusions');

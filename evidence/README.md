@@ -146,3 +146,7 @@ The [placement test](../tests/placement.mjs) reproduced a covered bottom field a
 ### 1.15 same-origin navigation
 
 [Local checks](../tests/navigation.mjs) passed for a same-name link and button, excluded destinations, forms and unsupported imported link labels. The [browser suite](../tests/site.mjs) covers a same-tab navigation, redacted export, removal, duplicate targets and a moved and renamed link.
+
+### 1.16 native sections
+
+[Local checks](../tests/navigation.mjs) verified distinct button and disclosure labels, form exclusions and import restrictions. [Chromium tests](../tests/sections.mjs) with simulated storage verified cancelled clicks, keyboard activation, duplicate and renamed summaries, moved sections and already satisfied steps. The [installed extension suite](../tests/site.mjs) also checks storage and exported JSON for a synthetic private marker.
