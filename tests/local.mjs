@@ -2,6 +2,10 @@ import { JSDOM } from 'jsdom';
 import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import assert from 'node:assert/strict';
+const demoRules=JSON.parse(readFileSync("dist/manifest.json","utf8")).content_scripts.filter(rule=>rule.js.includes("guide.js"));
+assert.equal(demoRules.length,1);
+assert.deepEqual(demoRules[0].matches,["http://127.0.0.1/*"]);
+assert.deepEqual(demoRules[0].include_globs,["http://127.0.0.1:4173/*"]);
 
 // JSDOM has neither layout nor trusted user clicks. Adapt only this in-memory test bundle.
 const code = readFileSync('src/guide.tsx','utf8').replace('!event.isTrusted || ', '');
