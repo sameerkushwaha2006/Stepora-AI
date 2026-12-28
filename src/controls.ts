@@ -1,4 +1,4 @@
-import {descriptor,matchSemantic,extraSelector,type Descriptor} from './semantic';
+import {unsafeRoute,descriptor,matchSemantic,extraSelector,type Descriptor} from './semantic';
 import {toolbarGoal} from './search';
 // A closed vocabulary prevents storing arbitrary page text, user names or form values.
 const names = [
@@ -292,6 +292,7 @@ export function identifyButton(el: Element | null, desired?:Label): Label | unde
       if(location.origin==='https://en.wikipedia.org'&&['Link · Talk','Link · Help page'].includes(name??''))return;
     }
     if(name&&['Link · Talk','Link · Help page','Link · Contents','Link · Main page'].includes(name)&&!preferenceOrigin())return;
+    if(unsafeRoute(el))return;
     return name;
   }
   return lookup.get(available[0]);

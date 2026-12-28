@@ -20,9 +20,9 @@ function fingerprint(s:string){
 }
 const norm=(s:string|null|undefined)=>s?.normalize('NFKC').replace(/\s+/g,' ').trim()||'';
 const sensitive=/(?:password|passcode|pin code|credential|secret|one.time|otp|token|private|credit.card|billing|payment|bank|recovery.code|security.code|address|phone|e.mail|passport|ssn|cvv|autofill|api.key|two.factor)/i;
-const risk=/\b(?:delete|remove|erase|destroy|transfer|send|publish|post|submit|upload|download|install|unsubscribe|subscribe|buy|cart|checkout|order|pay|purchase|donate|confirm|approve|authorize|consent|accept|grant|revoke|sign[ -]?(?:in|out|up)|log[ -]?(?:in|out)|register|authentication|oauth|edit|save|commit|merge|deploy|execute|dispatch|run|rerun|cancel|reset|disable|enable|invite|block|report|archive|billing|credentials?|passwords?|tokens?|account|settings\/security|sessions?|logout|disconnect|connect|start workflow|create|fork|star|follow|unfollow|subscribe|disable|credentials)\b|हटाएँ|मिटाएँ|भुगतान|पुष्टि|लॉग इन|মুছুন|পেমেন্ট/i;
+const risk=/\b(?:consent|agree|terms|remember me|trust|share|subscribe|authorise|checkout|purchase|unsubscribe|trash|reject|deny|withdraw|close account|wipe|terminate|delete|remove|erase|destroy|transfer|send|publish|post|submit|upload|download|install|unsubscribe|subscribe|buy|cart|checkout|order|pay|purchase|donate|confirm|approve|authorize|consent|accept|grant|revoke|sign[ -]?(?:in|out|up)|log[ -]?(?:in|out)|register|authentication|oauth|edit|save|commit|merge|deploy|execute|dispatch|run|rerun|cancel|reset|disable|enable|invite|block|report|archive|billing|credentials?|passwords?|tokens?|account|settings\/security|sessions?|logout|disconnect|connect|start workflow|create|fork|star|follow|unfollow|subscribe|disable|credentials)\b|हटाएँ|मिटाएँ|भुगतान|पुष्टि|लॉग इन|মুছুন|পেমেন্ট/i;
 function risky(s:string){return risk.test(s.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]/g,' '))||sensitive.test(s)}
-const blocked='[contenteditable],[inert],[hidden],[aria-hidden=true],[aria-disabled=true],:disabled,textarea,[role=textbox],[role=application] [data-private],[data-sensitive],[data-private]';
+const blocked='[aria-autocomplete] [role=option],[data-action*=delete i],[data-action*=submit i],[contenteditable],[inert],[hidden],[aria-hidden=true],[aria-disabled=true],:disabled,textarea,[role=textbox],[role=application] [data-private],[data-sensitive],[data-private]';
 function excluded(el:Element){
   for(let n:Element|null=el;n;){
     if((n!==el&&n.matches('form,[role=form]')&&!el.closest('form,[role=form]'))||n.matches(blocked)||(n.assignedSlot&&n.assignedSlot.closest(blocked+',form,[role=form]'))||n.id==='stepora-button-panel')return true;
@@ -70,6 +70,17 @@ export function isSearch(el:Element):boolean{
     !sensitive.test([el.id,el.name,el.getAttribute('aria-label'),el.placeholder,el.autocomplete].join(' '))&&
     (!el.autocomplete||['off','on'].includes(el.autocomplete));
 }
+// Apply the same destructive route checks to legacy navigation labels.
+export function unsafeRoute(a:HTMLAnchorElement){
+  try{
+    const u=new URL(a.href);
+    if(a.matches('[data-method],[data-turbo-method]')||risky(decodeURIComponent(u.pathname+u.hash)))return true;
+    for(const [key,v] of u.searchParams){
+      if(sensitive.test(key)||/^(?:action|redirect|returnto|next|url|destination|continue)$/i.test(key)||risk.test(v))return true;
+    }
+    return false;
+  }catch{return true}
+}
 function linkKind(a:HTMLAnchorElement):Verb|undefined{
   if(a.matches('[download],[ping],[attributionsrc],[data-method],[data-turbo-method],[form]')||
     (a.getAttribute('target')??document.querySelector('base[target]')?.getAttribute('target')??'_self').toLowerCase()!=='_self'||
@@ -80,7 +91,7 @@ function linkKind(a:HTMLAnchorElement):Verb|undefined{
     for(const [k,v] of url.searchParams){
       if(!/^(?:page|lang|tab|sort|order|view|section|category|version|ref|type|filter|utm_[a-z]+)$/i.test(k)||!/^[\w.~-]{1,60}$/.test(v)||risky(v))return;
     }
-    if(url.origin===location.origin)return 'Follow';
+    if(url.origin===location.origin&&!unsafeRoute(a))return 'Follow';
     // A language switch is an exit marker only. No destination or cross-site access.
     if(url.protocol==='https:'&&!url.search&&/^[a-z]{2,3}(-[a-z0-9]+)*$/i.test(a.hreflang)&&
       (a.lang.toLowerCase()===a.hreflang.toLowerCase()||a.relList.contains('alternate')))return 'Language';
@@ -109,6 +120,8 @@ function describe(el:Element,desired?:Verb){
     action=desired==='Type'?'Type':'Focus';
     name='search';
   }else{
+    if(el.matches('[role=option]')&&(!el.closest('[role=listbox]')||el.closest('[role=search],search,form')))return;
+    if(el.matches('input,select')&&sensitive.test([el.id,el.getAttribute('name'),el.getAttribute('autocomplete')].join(' ')))return;
     name=nameOf(el);if(!name)return;
     if(el instanceof HTMLAnchorElement)action=linkKind(el);
     else if(el instanceof HTMLInputElement){

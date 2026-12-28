@@ -256,13 +256,12 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       if(pending||playing&&!descriptor(expected))return;
       const nodes=controls();
       const label=playing&&descriptor(expected)?expected:targetLabel(el,nodes,action);
-      if(!label||!descriptor(label)||action&&verb(label)!==action||resolveControl(label,nodes).target!==el){
+      if(!label||!descriptor(label)||action&&verb(label)!==action||playing&&resolveControl(label,nodes).target!==el){
         if(!playing)tell('Skipped. Check for unsupported or duplicate controls.');
         return;
       }
       const op=verb(label);
       if(action||['Press','Follow','Language','Choose'].includes(op)){
-        if(op==='Language'&&draft.length)tell('Language change leaves this site.');
         capture(label);return;
       }
       if(!['Open','Close','Check','Uncheck'].includes(op)||resolveControl(label,nodes).satisfied)return;
@@ -284,7 +283,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       if(typingEvent&&(!(e instanceof InputEvent)||!e.inputType.startsWith('insert')||(!playing&&!typing)))return;
       const op=typingEvent?'Type':'Focus';
       const last=draft.at(-1);
-      if(!playing&&descriptor(last)&&verb(last)===op&&resolveControl(last,controls()).target===el)return;
+      if(!playing&&descriptor(last)&&verb(last)===op&&identifyButton(el,last)===last)return;
       semantic(el,op);
     }
     function handle(e:MouseEvent){
@@ -368,12 +367,19 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         completeStep();
       }else if(draft.length<20){replaceDraft([...draft,name]);tell('')}
     }
+    let tabTime=-Infinity;
+    function focusSearch(e:FocusEvent){
+      if(performance.now()-tabTime<300)searchEvent(e);
+      tabTime=-Infinity;
+    }
     function menuKey(e:KeyboardEvent){
+      if(e.isTrusted&&e.key==='Tab')tabTime=performance.now();
       if(e.isTrusted&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&
         (e.key===' '||e.key==='Enter')&&e.target instanceof HTMLInputElement&&wikiMenu(e.target))
         queueMenu(e.target,!e.target.checked);
     }
     document.addEventListener('keydown',menuKey,true);
+    window.addEventListener('focusin',focusSearch,true);
     window.addEventListener('input',searchEvent,true);
     window.addEventListener('change',changed,true);
     window.addEventListener('click',handle,true);
@@ -382,6 +388,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       window.removeEventListener('resize',scan);
       clearTimeout(pending);observer.disconnect();cancelAnimationFrame(frame);
       document.removeEventListener('keydown',menuKey,true);
+      window.removeEventListener('focusin',focusSearch,true);
       window.removeEventListener('input',searchEvent,true);
       window.removeEventListener('change',changed,true);
       window.removeEventListener('click',handle,true);
@@ -435,7 +442,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
           'Is “'+actual+'” the new label for “'+display(expected)+'”?':
           match.count>1?'Multiple matches for “'+display(expected)+'”. Waiting for one visible '+(expected.startsWith('Link · ')?'link.':expected.startsWith('Preference · ')?'preference option.':/^(Open|Close) · /.test(expected)?'section.':'button.'):
           'Waiting for “'+display(expected)+'”. Return to the correct view.'}</p>
-        {ready&&actual?.startsWith('Link · ')&&<small>Check the destination before opening. Only the link label was saved.</small>}
+        {ready&&actual?.startsWith('Link · ')&&<small>Check the destination before opening. No destination URL was saved.</small>}
         {hint && <div className="help" lang={lang}>{hint}</div>}
         {actual && <small>{match.suggestion?'Offline suggestion · '+match.suggestion:match.renamed?'Related label · check the meaning':'Exact label · one match'}</small>}</>}
       {mode==='done' && <h2>Guide complete</h2>}
