@@ -42,3 +42,31 @@ summary.textContent='Settings';
 form.append(details);
 assert.equal(identifyButton(summary),undefined);
 console.log('PASS section action labels, import restrictions and form exclusions');
+const box=win.document.createElement('div');
+win.document.body.append(box);
+box.innerHTML='<button aria-expanded="false" aria-controls="adv">Advanced</button><div id="adv" hidden>PRIVATE_TEXT</div><button role="switch" aria-checked="false">High contrast</button>';
+const [trigger,panel,toggle]=box.children;
+assert.equal(identifyButton(trigger),'Open · Advanced');
+trigger.setAttribute('aria-expanded','true');
+assert.equal(identifyButton(trigger),undefined);
+panel.hidden=false;
+assert.equal(identifyButton(trigger),'Close · Advanced');
+assert.equal(resolveControl('Open · Advanced',[trigger]).satisfied,true);
+for(const [key,val] of [['aria-haspopup','menu'],['aria-controls','unknown'],['aria-controls','adv other'],['aria-expanded','mixed'],['role','tab']]){
+  const clone=trigger.cloneNode(true);
+  box.append(clone);clone.setAttribute(key,val);
+  assert.equal(identifyButton(clone),undefined);
+  clone.remove();
+}
+assert.equal(identifyButton(toggle),'Enable · High contrast');
+toggle.setAttribute('aria-checked','true');
+assert.equal(identifyButton(toggle),'Disable · High contrast');
+assert.equal(resolveControl('Enable · High contrast',[toggle]).satisfied,true);
+toggle.setAttribute('aria-checked','mixed');
+assert.equal(identifyButton(toggle),undefined);
+for(const name of ['Disable · Pay','Enable · PRIVATE_TEXT','Open · High contrast']){
+  assert.deepEqual(unpack({version:1,origin,buttons:[name]},origin).length,0);
+}
+form.append(box);
+assert.equal(identifyButton(trigger),undefined);
+console.log('PASS custom disclosure references, visibility, switch states, restricted imports and forms');

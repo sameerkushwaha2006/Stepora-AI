@@ -12,6 +12,13 @@ section{background:white;padding:28px;border-radius:20px;border:1px solid #e2e0d
 button{font:600 16px system-ui;padding:12px 24px;background:#1c5649;color:white;border:0;border-radius:10px;cursor:pointer}
 button:focus-visible{outline:3px solid #7c58de;outline-offset:4px}
 a{color:#1c5649}
+#advanced {margin-top:18px}
+[role=switch] {background:#e9edf0;color:#193947}
+[role=switch]::after {content:"  ○ Off"}
+[role=switch][aria-checked=true] {background:#193947;color:white}
+[role=switch][aria-checked=true]::after {content:"  ● On"}
+body.contrast {background:#fff;color:#000}
+body.contrast section {border:3px solid #000}
 </style>
 <main>
 <small>READING ROOM · PAGE <span id="position"></span> OF 2</small>
@@ -43,6 +50,17 @@ if(!second){
  const help=document.createElement('details');
  help.innerHTML='<summary style="cursor:pointer;font-weight:600">Settings</summary><p>Change the reading view on the next page. Close this section to return to the guide.</p>';
  el('section').append(help);
+ const advanced=document.createElement('div');
+ advanced.innerHTML='<button id="advanced" type="button" aria-controls="options" aria-expanded="false">Advanced</button><div id="options" hidden><p>Adjust the contrast for this practice page.</p><button type="button" role="switch" aria-checked="false">High contrast</button></div>';
+ el('section').append(advanced);
+ const options=el('#options');
+ el('#advanced').onclick=event=>{
+   options.hidden=!options.hidden;
+   event.currentTarget.setAttribute('aria-expanded',String(!options.hidden));
+ };
+ el('[role=switch]').onclick=event=>{
+   event.currentTarget.setAttribute('aria-checked',String(document.body.classList.toggle('contrast')));
+ };
 }
 if(second){
  const link=document.createElement('a');

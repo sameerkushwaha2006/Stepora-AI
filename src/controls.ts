@@ -27,8 +27,16 @@ for(const title of sections){
     sectionActions.set(verb+' · '+title.toLowerCase(),`${verb} · ${title}`);
   }
 }
-const approved=new Set<string>([...names,...navigation.values(),...sectionActions.values()]);
-export type Label = typeof names[number]|LinkLabel|SectionLabel;
+const switchNames=['Night mode','Dark','Light','डार्क मोड','কালো থিম','High contrast','Reduced motion'] as const;
+type SwitchLabel=`${'Enable'|'Disable'} · ${typeof switchNames[number]}`;
+const switches=new Map<string,SwitchLabel>();
+for(const title of switchNames){
+  for(const verb of ['Enable','Disable'] as const){
+    switches.set(verb+' · '+title.toLowerCase(),`${verb} · ${title}`);
+  }
+}
+const approved=new Set<string>([...names,...navigation.values(),...sectionActions.values(),...switches.values()]);
+export type Label = typeof names[number]|LinkLabel|SectionLabel|SwitchLabel;
 const lookup = new Map(names.map(n=>[n.toLowerCase(), n]));
 const groups: Label[][] = [
   ['Link · Settings','Link · Preferences','Link · सेटिंग्स','Link · সেটিংস'],
@@ -44,7 +52,7 @@ for(const name of names){
   const target=toolbarGoal(name);
   if(target)intents.set(name,target);
 }
-export const selector = 'details > summary,a[href],button,[role="button"],[role="tab"],[role="menuitem"]';
+export const selector = '[role="switch"],details > summary,a[href],button,[role="button"],[role="tab"],[role="menuitem"]';
 const excluded='form,[contenteditable],[inert],[hidden],[aria-hidden="true"],[aria-disabled="true"],input,textarea,select';
 function blocked(el: Element, allowAnchor=false) {
   // closest() alone stops at a shadow boundary. Check each surrounding host too.
@@ -66,6 +74,39 @@ function eligibleLink(el:HTMLAnchorElement){
     const url=new URL(href,el.baseURI);
     return url.origin===location.origin&&['https:','http:'].includes(url.protocol)&&!url.username&&!url.password;
   }catch{return false}
+}
+// Resolve the local state only. References and panel contents never enter a guide.
+export function controlState(el:Element){
+  if(el.localName==='summary' && el.parentElement instanceof HTMLDetailsElement){
+    return {owner:el.parentElement,on:el.parentElement.open};
+  }
+  if(el.matches('[aria-haspopup]:not([aria-haspopup="false"]),[aria-pressed]') ||
+    el.querySelector('button,a,[role=button],[role=menuitem],[role=tab],[role=switch]'))return;
+  if(el.matches('[role=switch]')){
+    if(el.hasAttribute('aria-expanded'))return;
+    const flag=el.getAttribute('aria-checked');
+    if(flag==='true'||flag==='false')return {owner:el,on:flag==='true'};
+    return;
+  }
+  if(!el.matches('button:not([role]),[role=button]'))return;
+  const flag=el.getAttribute('aria-expanded');
+  const id=el.getAttribute('aria-controls')?.trim();
+  const root=el.getRootNode();
+  if((flag!=='true'&&flag!=='false')||!id||!/^[a-zA-Z0-9_:.~-]{1,128}$/.test(id)||
+    !(root instanceof Document||root instanceof ShadowRoot))return;
+  const panels=root.querySelectorAll('[id="'+id+'"]');
+  const panel=panels[0];
+  if(panels.length!==1||!(panel instanceof HTMLElement)||panel.contains(el)||el.contains(panel)||
+    !panel.matches('div,section,article,aside,ul,ol,p')||
+    panel.matches('[role]:not([role=region]):not([role=group])')||
+    panel.closest('form,[contenteditable]'))return;
+  const style=getComputedStyle(panel);
+  const shown=!panel.hidden && style.display!=='none' && style.visibility==='visible' && !!panel.getClientRects().length;
+  if(shown!==(flag==='true') || (shown && blocked(panel)))return;
+  return {owner:panel,on:shown};
+}
+export function stateStep(label:Label){
+  return /^(Open|Close|Enable|Disable) · /.test(label);
 }
 export function identifyButton(el: Element | null, desired?:Label): Label | undefined {
   if (!(el instanceof HTMLElement) || !el.matches(selector) ||
@@ -90,11 +131,21 @@ export function identifyButton(el: Element | null, desired?:Label): Label | unde
   const available = [referenced, el.getAttribute('aria-label'), el.innerText ?? el.textContent]
     .map(t=>t?.trim().replace(/\s+/g,' ').toLowerCase()).filter((t):t is string=>!!t);
   if (new Set(available).size!==1) return;
+  if(el.matches('[role=switch]')){
+    const state=controlState(el);
+    if(!state)return;
+    const disable=desired?desired.startsWith('Disable · '):state.on;
+    return switches.get((disable?'Disable':'Enable')+' · '+available[0]);
+  }
   if(el.localName==='summary'){
     const parent=el.parentElement;
     if(!(parent instanceof HTMLDetailsElement)||parent.querySelector(':scope > summary')!==el||
       el.hasAttribute('role')||el.querySelector('a,button,[role=button],[role=menuitem],[role=tab]'))return;
-    const close=desired?desired.startsWith('Close · '):parent.open;
+  }
+  if(el.localName==='summary'||(el.hasAttribute('aria-expanded')&&sectionActions.has('Open · '+available[0]))){
+    const state=controlState(el);
+    if(!state)return;
+    const close=desired?desired.startsWith('Close · '):state.on;
     return sectionActions.get((close?'Close':'Open')+' · '+available[0]);
   }
   return el instanceof HTMLAnchorElement?navigation.get(available[0]):lookup.get(available[0]);
@@ -110,8 +161,8 @@ export function resolveControl(name:Label, nodes:Element[]) {
   }
   const pool=exact.length ? exact : related;
   const target=pool.length===1?pool[0]:null;
-  const satisfied=target?.localName==='summary'&&target.parentElement instanceof HTMLDetailsElement&&
-    target.parentElement.open===name.startsWith('Open · ');
+  const satisfied=!!target && stateStep(name) &&
+    controlState(target)?.on===/^(Open|Enable) · /.test(name);
   return {satisfied,suggestion:!exact.length && pool.length===1 ? intent : undefined,label:identifyButton(target,name),count:pool.length,target, renamed:!exact.length && pool.length===1};
 }
 export function unpack(data: unknown, origin:string):Label[] {

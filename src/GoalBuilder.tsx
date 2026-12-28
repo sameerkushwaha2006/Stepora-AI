@@ -20,7 +20,7 @@ export function GoalBuilder({items,controls,choose,cancel}:{
       autoComplete="off" spellCheck={false} value={query}
       onChange={e=>update(e.target.value)}
       onKeyDown={e=>{e.stopPropagation();if(e.key==='Enter'&&!e.nativeEvent.isComposing)generate(query)}}/>
-    <div className="examples">{['Night mode','भाषा बदलें','সাহায্য'].map(text=>
+    <div className="examples">{['Night mode','High contrast','भाषा बदलें','সাহায্য'].map(text=>
       <button key={text} onClick={()=>generate(text)}>{text}</button>)}</div>
     <button className="primary" disabled={!query.trim()} onClick={()=>generate(query)}>Suggest steps</button>
     <div aria-live="polite">

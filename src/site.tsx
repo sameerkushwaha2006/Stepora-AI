@@ -4,7 +4,7 @@ import {ProgressMeter,recovery} from './ProgressMeter';
 import { session, type Progress } from './checkpoint';
 import { useEffect, useState, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { identifyButton, resolveControl, type Label } from './controls';
+import { controlState, stateStep, identifyButton, resolveControl, type Label } from './controls';
 import { Voice } from './Voice';
 import type { Language } from './steps';
 
@@ -41,7 +41,12 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   const section=actual?.startsWith('Open · ')||actual?.startsWith('Close · ');
   const opening=actual?.startsWith('Open · ');
   const title=actual?.split(' · ')[1];
-  const instruction=section?(match.satisfied?
+  const enable=actual?.startsWith('Enable · ');
+  const toggle=enable||actual?.startsWith('Disable · ');
+  const instruction=toggle?(match.satisfied?
+    (lang==='hi'?'यह सेटिंग पहले से सही है।':lang==='bn'?'এই সেটিং ইতিমধ্যেই ঠিক আছে।':'Already '+(enable?'on':'off')+'. Continue without toggling.'):
+    (lang==='hi'?'“'+title+'” '+(enable?'चालू करें।':'बंद करें।'):lang==='bn'?'“'+title+'” '+(enable?'চালু করুন।':'বন্ধ করুন।'):'Turn '+(enable?'on':'off')+' “'+title+'”.')):
+    section?(match.satisfied?
     (lang==='hi'?'यह चरण पहले से पूरा है।':lang==='bn'?'এই ধাপটি আগেই সম্পন্ন হয়েছে।':'Already '+(opening?'open':'closed')+'. Continue without toggling.'):
     (lang==='hi'?'“'+title+'” '+(opening?'खोलें।':'बंद करें।'):lang==='bn'?'“'+title+'” '+(opening?'খুলুন।':'বন্ধ করুন।'):(opening?'Open':'Close')+' “'+title+'”.')):
     lang==='hi'?'“'+actual+'” दबाएँ।':lang==='bn'?'“'+actual+'” চাপুন।':'Choose “'+actual+'”.';
@@ -153,26 +158,33 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       if(!el) return;
       if(el instanceof HTMLAnchorElement&&(e.button!==0||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey))return;
       const name=identifyButton(el,playing?expected:undefined);
-      if(name&&el.localName==='summary'){
-        if(pending||resolveControl(name,controls()).target!==el){
-          tell('Skipped. Check for duplicate sections.');return;
+      if(pending){tell('Waiting for the previous control to change.');return;}
+      if(name&&stateStep(name)){
+        if(resolveControl(name,controls()).target!==el){
+          tell('Skipped. Check for duplicate controls.');return;
         }
         if(playing&&(name!==expected||lookup().target!==el)){
           tell('Step unchanged. Check the highlighted control.');return;
         }
-        const parent=el.parentElement;
-        if(!(parent instanceof HTMLDetailsElement))return;
-        const before=parent.open;
-        // Observe the browser default action after click handlers have run.
-        pending=window.setTimeout(()=>{
+        const before=controlState(el);
+        if(!before)return;
+        // Wait for a deferred state update. Never activate the page control ourselves.
+        const deadline=performance.now()+750;
+        const verify=()=>{
           pending=0;
+          const state=controlState(el);
+          if(el.isConnected && (!state||state.on===before.on) && performance.now()<deadline){
+            pending=window.setTimeout(verify,50);
+            return;
+          }
           const after=resolveControl(name,controls());
-          if(parent!==el.parentElement||before===parent.open||after.target!==el||!after.satisfied){
-            tell('Step unchanged. Check the section state.');return;
+          if(!state||state.owner!==before.owner||state.on===before.on||after.target!==el||!after.satisfied){
+            tell('Step unchanged. Check the '+(el.matches('[role=switch]')?'switch':'section')+' state.');return;
           }
           if(playing)completeStep();
           else if(draft.length<20){replaceDraft([...draft,name]);tell('')}
-        },0);
+        }
+        pending=window.setTimeout(verify,0);
         return;
       }
       if(mode==='record'){
@@ -237,7 +249,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       {mode==='idle' && <><h2>{guide.length?'Your button guide':'Teach a workflow'}</h2>
         <p>Choose a path or record a new one. After navigation, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
       {mode==='record' && <><h2>Recording · {draft.length}/20</h2>
-        <p>{draft.length===20?'Limit reached. Review your steps.':'Choose a supported button, tab, section, menu item or same-site link. Check the destination before opening a link.'}</p></>}
+        <p>{draft.length===20?'Limit reached. Review your steps.':'Choose a supported button, tab, section, switch, menu item or same-site link. Check the destination before opening a link.'}</p></>}
       {mode==='review' && <><h2>Review steps</h2><p>Identical paths share one entry. Other guides stay saved.</p></>}
       {playing && <><h2>{ready?'Step '+(index+1)+' of '+guide.length:'Guide paused'}</h2>
         <p lang={ready?lang:'en'}>{ready?instruction:match.renamed && actual?

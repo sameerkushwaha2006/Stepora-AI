@@ -1,8 +1,8 @@
 import { infer, toolbarGoal } from './search';
-import { resolveControl, type Label } from './controls';
+import { identifyButton, resolveControl, type Label } from './controls';
 import type { Saved } from './paths';
 
-const targets = ['Dark','Light','Grid','List','Language','Accessibility','Help','Filters'] as const;
+const targets = ['Dark','Light','Grid','List','Language','Accessibility','Help','Filters','Enable · High contrast','Enable · Reduced motion'] as const;
 type Goal = typeof targets[number];
 export type Plan = {steps:Label[],source:'Visible control'|'Saved sequence'|'Practice template'};
 const languages = {
@@ -49,6 +49,19 @@ export function proposals(text:string, url:URL, saved:Saved[], nodes:Element[]):
   const direct=resolveControl(end,nodes);
   if(direct.count>1)return [];
   if(direct.target)add([end],'Visible control');
+  if(!direct.target && !language){
+    const candidates:Label[]=[];
+    for(const node of nodes){
+      const action=identifyButton(node);
+      if(!action)continue;
+      const positive=action.replace(/^Disable · /,'Enable · ').replace(/^Close · /,'Open · ');
+      if(toolbarGoal(positive)!==target)continue;
+      const label=identifyButton(node,positive as Label);
+      if(label===positive)candidates.push(label);
+    }
+    if(candidates.length>1)return [];
+    if(candidates.length===1)add(candidates,'Visible control');
+  }
   for(const item of saved){
     if(item.origin!==url.origin)continue;
     const last=item.buttons.findIndex(b=>b===end||toolbarGoal(b)===end);
