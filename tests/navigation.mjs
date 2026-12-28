@@ -145,9 +145,14 @@ wd.body.prepend(main.parentElement);
 const mainNew=get(menuId('main'));setMenu(mainNew,true);
 const links=()=>[...wd.querySelectorAll('a[href]')];
 const find=(label)=>links().find(a=>wc.identifyButton(a)===label);
-for(const name of ['Help','Contents','Contact us','Current events','Random article','About Wikipedia','Main menu · Main page','Main page','Tools · What links here','Tools · Related changes','Tools · Permanent link','Tools · Page information','Tools · View history','Tools · View source','View history','View source','Read']){
+for(const name of ['Main menu · Help','Main menu · Contents','Main menu · Contact us','Main menu · Current events','Main menu · Random article','Main menu · About Wikipedia','Main menu · Main page','Main page','Tools · What links here','Tools · Related changes','Tools · Permanent link','Tools · Page information','Tools · View history','Tools · View source','View history','View source','Read']){
   assert.ok(find('Link · '+name),name);
 }
+assert.equal(wc.resolveControl('Link · Help',links()).target,find('Link · Main menu · Help'));
+const outside=wd.createElement('a');outside.href='/wiki/Wikipedia:Contents';outside.textContent='Contents';wd.body.append(outside);
+assert.equal(wc.resolveControl('Link · Main menu · Contents',links()).target,find('Link · Main menu · Contents'));
+assert.equal(wc.resolveControl('Link · Contents',links()).count,2);
+outside.remove();
 assert.equal(wc.resolveControl('Link · View history',links()).target,get('ca-history').firstElementChild);
 assert.equal(wc.resolveControl('Link · Tools · View history',links()).target,get('ca-history-more').firstElementChild);
 const hist=get('ca-history').firstElementChild;

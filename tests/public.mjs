@@ -81,6 +81,7 @@ try{
         const mainLink=name=>p.locator('#vector-main-menu-dropdown').getByRole('link',{name,exact:true});
         const toolsLink=name=>p.locator('#vector-page-tools-dropdown').getByRole('link',{name,exact:true});
         const recordNav=async(locator,n)=>{
+          console.log('Wiki nav step',n,await locator.evaluate(a=>({label:a.textContent.trim(),path:new URL(a.href).pathname,query:new URL(a.href).search,visible:getComputedStyle(a).visibility})));
           await locator.click();await click('Continue recording');await visible('Recording · '+n+'/20');
         };
         await click('Record buttons');
@@ -107,9 +108,9 @@ try{
         await click('Start guide');await visible('Open “Main menu”.');
         await mainMenu.click();await visible('Close “Main menu”.');
         await mainMenu.click();await visible('Open “Main menu”.');
-        await mainMenu.click();await visible('Choose “Link · Help”.');
+        await mainMenu.click();await visible('Choose “Link · Main menu · Help”.');
         await mainLink('Help').click();await click('Resume guide');await visible('Open “Main menu”.');
-        await mainMenu.click();await visible('Choose “Link · Contents”.');
+        await mainMenu.click();await visible('Choose “Link · Main menu · Contents”.');
         await mainLink('Contents').click();await click('Resume guide');await visible('Open “Tools”.');
         await toolsMenu.click();await visible('Choose “Link · Tools · Page information”.');
         await toolsLink('Page information').click();await visible('Guide complete');

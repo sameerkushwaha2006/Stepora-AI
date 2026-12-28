@@ -24,10 +24,10 @@ const wikiMainPaths = {
   'Recent changes':'Special:RecentChanges','Special pages':'Special:SpecialPages'
 } as const;
 const wikiToolNames=['Read','View source','View history','What links here','Related changes','Permanent link','Page information'] as const;
-type WikiLinkLabel = `Link · ${keyof typeof wikiMainPaths|'Read'|'View source'|'View history'|'Main menu · Main page'}`|
+type WikiLinkLabel = `Link · ${keyof typeof wikiMainPaths|'Read'|'View source'|'View history'|`Main menu · ${keyof typeof wikiMainPaths}`}`|
   `Link · Tools · ${typeof wikiToolNames[number]}`;
 const wikiLinks = [
-  ...Object.keys(wikiMainPaths).map(name=>'Link · '+name),'Link · Main menu · Main page',
+  ...Object.keys(wikiMainPaths).map(name=>'Link · '+name),...Object.keys(wikiMainPaths).map(name=>'Link · Main menu · '+name),
   'Link · Read','Link · View source','Link · View history',
   ...wikiToolNames.map(name=>'Link · Tools · '+name)
 ] as WikiLinkLabel[];
@@ -144,7 +144,7 @@ function eligibleLink(el:HTMLAnchorElement){
 }
 // Narrow Wikipedia navigation policy: identify a reviewed portlet and verify
 // the actual destination. Only transient URL comparisons; never save routes.
-function wikiLink(el:HTMLAnchorElement, text:string):Label|undefined{
+function wikiLink(el:HTMLAnchorElement, text:string, desired?:Label):Label|undefined{
   if(!preferenceOrigin())return;
   const url=new URL(el.href);
   const path=decodeURIComponentSafe(url.pathname);
@@ -154,7 +154,10 @@ function wikiLink(el:HTMLAnchorElement, text:string):Label|undefined{
   const item=el.parentElement?.id??'';
   const wikiMain=Object.keys(wikiMainPaths).find(name=>name.toLowerCase()===text) as keyof typeof wikiMainPaths|undefined;
   if(main&&wikiMain&&!url.search&&path==='/wiki/'+wikiMainPaths[wikiMain]){
-    return wikiMain==='Main page'?'Link · Main menu · Main page':`Link · ${wikiMain}`;
+    // New recordings retain the portlet context. Old Help/Contents guides
+    // may still match their legacy label, with the usual ambiguity pause.
+    if((wikiMain==='Help'||wikiMain==='Contents')&&desired===`Link · ${wikiMain}`)return desired;
+    return `Link · Main menu · ${wikiMain}`;
   }
   // Keep the already supported public page tabs and Help link.
   if(!url.search&&path.startsWith('/wiki/')){
@@ -280,7 +283,7 @@ export function identifyButton(el: Element | null, desired?:Label): Label | unde
   if(el instanceof HTMLAnchorElement){
     const name=navigation.get(available[0]);
     if(preferenceOrigin()){
-      const wiki=wikiLink(el,available[0]);
+      const wiki=wikiLink(el,available[0],desired);
       if(wiki)return wiki;
       // On Wikipedia, do not fall through from a rejected reviewed label.
       if(location.origin==='https://en.wikipedia.org'&&wikiLinks.some(label=>label.split(' · ').at(-1)?.toLowerCase()===available[0]))return;

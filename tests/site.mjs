@@ -347,7 +347,7 @@ try {
   const menu=kind=>page.locator('#'+menuId(kind));
   const mainLink=name=>page.locator('#vector-main-menu-dropdown').getByRole('link',{name,exact:true});
   const toolLink=name=>page.locator('#vector-page-tools-dropdown').getByRole('link',{name,exact:true});
-  const menuSteps=['Open · Main menu','Close · Main menu','Open · Main menu','Link · Help','Open · Main menu','Link · Contents','Open · Tools','Link · Tools · Page information','Link · View history','Link · View source'];
+  const menuSteps=['Open · Main menu','Close · Main menu','Open · Main menu','Link · Main menu · Help','Open · Main menu','Link · Main menu · Contents','Open · Tools','Link · Tools · Page information','Link · View history','Link · View source'];
   await click('Record buttons');
   await menu('main').click();await visible('Recording · 1/20');
   await page.locator('#'+menuId('main')).press('Space');await visible('Recording · 2/20');
@@ -374,13 +374,13 @@ try {
   await click('Start guide');await visible('Open “Main menu”.');
   await menu('main').click();await visible('Close “Main menu”.');
   await menu('main').click();await visible('Open “Main menu”.');
-  await menu('main').click();await visible('Choose “Link · Help”.');
+  await menu('main').click();await visible('Choose “Link · Main menu · Help”.');
   await mainLink('Help').evaluate(a=>a.after(a.cloneNode(true)));
-  await visible('Multiple matches for “Link · Help”. Waiting for one visible link.');
+  await visible('Multiple matches for “Link · Main menu · Help”. Waiting for one visible link.');
   await page.locator('#vector-main-menu-dropdown a').filter({hasText:/^Help$/}).last().evaluate(a=>a.remove());
-  await visible('Choose “Link · Help”.');
+  await visible('Choose “Link · Main menu · Help”.');
   await mainLink('Help').click();await click('Resume guide');
-  await visible('Open “Main menu”.');await menu('main').click();await visible('Choose “Link · Contents”.');
+  await visible('Open “Main menu”.');await menu('main').click();await visible('Choose “Link · Main menu · Contents”.');
   await mainLink('Contents').click();await click('Resume guide');
   await visible('Open “Tools”.');await menu('tools').click();await visible('Choose “Link · Tools · Page information”.');
   await toolLink('Page information').click();await click('Resume guide');
