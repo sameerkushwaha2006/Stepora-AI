@@ -1,0 +1,27 @@
+import {selector} from './controls';
+
+// Query each open tree once, including nested components. Never inspect Stepora's UI.
+export function pageControls(panel: HTMLElement, observer?: MutationObserver) {
+  const roots: (Document | ShadowRoot)[] = [document];
+  const nodes: Element[] = [];
+  observer?.disconnect();
+  for (const root of roots) {
+    observer?.observe(root, {
+      childList:true, subtree:true, characterData:true, attributes:true,
+      attributeFilter:['type','form','contenteditable','class','style','disabled','hidden',
+        'aria-label','aria-labelledby','id','aria-disabled','aria-hidden','inert','role','slot','name']
+    });
+    for (const el of root.querySelectorAll('*')) {
+      if (el === panel) continue;
+      if (el.shadowRoot) roots.push(el.shadowRoot);
+      if (el.matches(selector)) nodes.push(el);
+    }
+  }
+  return nodes;
+}
+
+export function clickedControl(event: MouseEvent, panel: HTMLElement) {
+  const path = event.composedPath();
+  if (path.includes(panel)) return;
+  return path.find((node): node is Element => node instanceof Element && node.matches(selector));
+}

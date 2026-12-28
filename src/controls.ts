@@ -28,9 +28,19 @@ for(const name of names){
   if(target)intents.set(name,target);
 }
 export const selector = 'button,[role="button"],[role="tab"],[role="menuitem"]';
+const excluded='form,[contenteditable],[inert],[hidden],[aria-hidden="true"],[aria-disabled="true"],a,input,textarea,select';
+function blocked(el: Element) {
+  // closest() alone stops at a shadow boundary. Check each surrounding host too.
+  let node: Element | null=el;
+  while(node){
+    if(node.matches(excluded) || node.assignedSlot)return true;
+    const parent: Node | null=node.parentNode;
+    node=parent instanceof ShadowRoot ? parent.host : node.parentElement;
+  }
+  return false;
+}
 export function identifyButton(el: Element | null): Label | undefined {
-  if (!(el instanceof HTMLElement) || !el.matches(selector) ||
-    el.closest('form,[contenteditable],[inert],[hidden],[aria-hidden="true"],[aria-disabled="true"],a,input,textarea,select') ||
+  if (!(el instanceof HTMLElement) || !el.matches(selector) || blocked(el) ||
     el.matches(':disabled,[type="submit"],[type="reset"],[form]') ||
     el.querySelector('input,textarea,select,[contenteditable]') ||
     !el.getClientRects().length || getComputedStyle(el).visibility !== 'visible') return;
@@ -39,11 +49,13 @@ export function identifyButton(el: Element | null): Label | undefined {
   if(el.hasAttribute('aria-labelledby')){
     const id=el.getAttribute('aria-labelledby')!.trim();
     if(!id || /\s/.test(id) || id.length>128)return;
-    const refs=el.ownerDocument.querySelectorAll('#'+CSS.escape(id));
+    const root=el.getRootNode();
+    if(!(root instanceof Document || root instanceof ShadowRoot))return;
+    const refs=root.querySelectorAll('#'+CSS.escape(id));
     const ref=refs[0];
     if(refs.length!==1 || !(ref instanceof HTMLElement) ||
       !ref.matches('span,div,p,label,strong,small,b') || ref.childElementCount ||
-      ref.closest('form,[contenteditable],textarea,select') || !ref.textContent?.trim())return;
+      blocked(ref) || !ref.textContent?.trim())return;
     referenced=ref.textContent;
   }
   const available = [referenced, el.getAttribute('aria-label'), el.innerText ?? el.textContent]

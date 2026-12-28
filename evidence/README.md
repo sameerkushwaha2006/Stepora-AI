@@ -86,3 +86,7 @@ A local regression test first observed the renamed preview still highlighted aft
 ## Toolbar and search · v1.3.0
 
 Local tests checked site-specific popup counts and six extra multilingual or alias queries. The first matching review showed that Search and Options could pick up the Filters goal. Toolbar matches now require a complete authored example. The [regression cases](../tests/search.mjs) exclude both labels. The [browser suite](../tests/site.mjs) exercises a synthetic HTTPS menu item, conflicting references and Bengali confirmation. No new permissions were added.
+
+## Toolbar v1.4.0
+
+Local build and npm test passed. The [browser suite](../tests/site.mjs) exercises keyboard focus in the reading demo and a nested test component with scoped labels, a form boundary and live layout changes. See [GitHub checks](https://github.com/sameerkushwaha2006/Stepora-AI/actions) for the browser result.
