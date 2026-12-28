@@ -10,7 +10,7 @@ Stepora is a prototype Chrome extension for people who keep asking “Where do I
 
 ## The 90-second tour
 
-[Presenter notes](docs/judges.md) · [Development evidence](evidence/README.md) · [Browser checks](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks)
+[Presenter notes](docs/judges.md) · [Development evidence](evidence/README.md) · [Browser checks](https://github.com/sameerkushwaha2006/Stepora-AI/actions)
 
 | Try | What to look for |
 | --- | --- |
@@ -22,7 +22,7 @@ Stepora is a prototype Chrome extension for people who keep asking “Where do I
 ## Install from source
 
 ```sh
-git clone --branch feat/local-walkthrough https://github.com/sameerkushwaha2006/Stepora-AI.git
+git clone --branch main https://github.com/sameerkushwaha2006/Stepora-AI.git
 cd Stepora-AI
 ```
 
@@ -78,6 +78,8 @@ A checkpoint is eligible for 15 minutes after an accepted step or resume, scoped
 - After source changes, rebuild, reload the extension and refresh the demo page.
 
 ## Search, recovery and sharing
+
+During scholarship playback, clearing a completed selection takes you back to the earliest incomplete step. Other completed selections keep their checkmarks. A renamed action needs fresh confirmation. Pause instructions follow the selected language.
 
 Local search ranks a small set of known goals using TF-IDF similarity. It can decline weak matches. Target resolution uses a separate set of supported roles, labels and aliases. Instructions use translated templates. No model API key is required.
 

@@ -7,7 +7,7 @@ import { Voice } from './Voice';
 const empty: Step[] = [];
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { decode, encode, identify, origin, promptFor, type Language, type Step } from './steps';
+import { decode, encode, identify, origin, promptFor, recovery, type Language, type Step } from './steps';
 
 type Mode = 'loading' | 'idle' | 'record' | 'play' | 'saving' | 'saved' | 'done';
 
@@ -31,13 +31,17 @@ function Panel({portal}: {portal: HTMLElement}) {
   const [deleting, confirmDelete] = useState(false);
   const [draft, setDraft] = useState<Step[]>([]);
   const [pending, setPending] = useState<Step[] | null>(null);
-  const [index, setIndex] = useState(0);
+  // Keep only step identities. A learner may clear an earlier field during playback.
+  const [completed, setCompleted] = useState<Step[]>([]);
+  const index = Math.max(0, guide.findIndex(step => !completed.includes(step)));
+
   const [message, setMessage] = useState('');
-  const [paused, setPaused] = useState('');
+  const [paused, setPaused] = useState<''|'renamed'|'duplicate'|'missing'>('');
   const [approved, approve] = useState<HTMLElement | null>(null);
   const [candidate, suggest] = useState<HTMLElement | null>(null);
   const [revision, refresh] = useState(0);
   const [lang, language] = useState<Language>('en');
+  const copy = recovery[lang];
   const recording = mode === 'record';
   const active = mode === 'play' || recording;
   const expected: Step = recording ? !draft.length ? 'Apply' :
@@ -60,7 +64,7 @@ function Panel({portal}: {portal: HTMLElement}) {
     setMode(next);
     edit(false);
     confirmDelete(false);
-    setIndex(0);
+    setCompleted([]);
     setDraft([]);
     setPending(null);
     setMessage('');
@@ -121,9 +125,7 @@ function Panel({portal}: {portal: HTMLElement}) {
     suggest(possible);
     if(approved && approved!==possible)approve(null);
     if (!target) {
-      setPaused(possible ? 'Preview may now be called “Review application”. Is that correct?' :
-        matches.length > 1 ? 'Two controls match. Restore Original layout to continue.' :
-        'Target missing. Restore Original layout or reload the demo.');
+      setPaused(possible ? 'renamed' : matches.length > 1 || alternatives.length > 1 ? 'duplicate' : 'missing');
     } else {
       setPaused('');
       target.dataset.steporaTarget = 'true';
@@ -146,9 +148,17 @@ function Panel({portal}: {portal: HTMLElement}) {
         setMessage('');
         return;
       }
+      if (!recording && el instanceof HTMLSelectElement && controls.includes(el)) {
+        const field = identify(el);
+        if (field && field !== 'alternative' && completed.includes(field)) {
+          if (el.selectedIndex < 1) setCompleted(done => done.filter(step => step !== field));
+          setMessage('');
+          return;
+        }
+      }
       if (!target) return;
       if (el !== target) {
-        setMessage('Try the highlighted control to continue.');
+        setMessage('retry');
         return;
       }
       if (el instanceof HTMLSelectElement && el.selectedIndex < 1) return;
@@ -158,7 +168,7 @@ function Panel({portal}: {portal: HTMLElement}) {
         if (expected === 'Apply') setDraft(['Apply']);
         else if (expected === 'Preview') void save([...draft, 'Preview']);
       } else if (index + 1 < guide.length) {
-        setIndex(index + 1);
+        setCompleted(done => [...done, expected]);
       } else change('done');
     }
     portal.addEventListener('click', observe, true);
@@ -168,13 +178,13 @@ function Panel({portal}: {portal: HTMLElement}) {
       portal.removeEventListener('click', observe, true);
       portal.removeEventListener('change', observe, true);
     };
-  }, [mode, index, portal, revision, approved, expected, draft, guide]);
+  }, [mode, completed, index, portal, revision, approved, expected, draft, guide]);
 
   const instruction = promptFor(lang, candidate && candidate === approved ? 'alternative' : expected);
   const finished = mode === 'done' || mode === 'saved';
   const busy = mode === 'loading' || mode === 'saving';
   const path = pending ?? (recording ? draft : guide);
-  const title = active ? paused ? 'Guide paused' : recording ? 'Recording walkthrough' :
+  const title = active ? paused ? copy.paused : recording ? 'Recording walkthrough' :
     'Step '+(index+1)+' of '+guide.length : finished ? mode === 'done' ? 'Guide complete' : 'Saved on this device' :
     busy ? mode === 'saving' ? 'Saving…' : 'Loading…' : pending ? 'Review imported guide' : 'Merit scholarship';
 
@@ -188,15 +198,15 @@ function Panel({portal}: {portal: HTMLElement}) {
     </> : <>
     <div aria-live="polite">
       <h2>{title}</h2>
-      <p lang={active && !paused ? lang : 'en'}>{active ? paused || instruction :
+      <p lang={active ? lang : 'en'}>{active ? (paused ? copy[paused] : instruction) :
         finished ? 'Reload to practice again. Nothing was submitted.' :
         pending ? 'Check the steps before saving. Identical paths share one entry.' :
         guide.length ? 'Ready to practice. Your answers stay out of the guide.' :
         'Record a path from Apply to Preview. Only step names are saved.'}</p>
       {recording && draft.length>0 && !paused && <div className="hint">Add Programme or Year in any order before Preview. District is required.</div>}
-      {message && <p role="alert">{message}</p>}
+      {message && !paused && <p lang={active ? lang : 'en'} role="alert">{message==='retry' ? copy.retry : message}</p>}
     </div>
-    {(mode==='play'||mode==='done') && <ProgressMeter lang={lang} total={guide.length} count={mode==='done'?guide.length:index}/>}
+    {(mode==='play'||mode==='done') && <ProgressMeter lang={lang} total={guide.length} count={mode==='done'?guide.length:completed.length}/>}
     {mode==='idle' && !pending && entries.length>0 && <div className="library">
       <label htmlFor="saved">Saved guides · {entries.length}</label>
       <select id="saved" aria-label="Saved guides" value={entry.id} onChange={e=>select(e.target.value)}>
@@ -205,7 +215,7 @@ function Panel({portal}: {portal: HTMLElement}) {
     </div>}
     {path.length>0 && <ol>{path.map((step,i)=>
       <li key={step} aria-current={mode==='play' && i===index ? 'step' : undefined}>
-        {recording || finished || (mode==='play' && i<index) ? '✓ ' : (i+1)+'. '}{step}
+        {recording || finished || (mode==='play' && completed.includes(step)) ? '✓ ' : (i+1)+'. '}{step}
       </li>)}</ol>}
     {!busy && !finished && !pending && <label>Instructions
       <select value={lang} onChange={e=>language(e.target.value as Language)}>
@@ -213,8 +223,8 @@ function Panel({portal}: {portal: HTMLElement}) {
       </select>
     </label>}
     {active ? <>
-      {paused && candidate && <button onClick={()=>approve(candidate)}>Confirm new label</button>}
-      <Voice text={paused ? '' : instruction} lang={lang}/>
+      {paused && candidate && <button lang={lang} onClick={()=>approve(candidate)}>{copy.confirm}</button>}
+      <Voice text={paused ? copy[paused] : instruction} lang={lang}/>
       <button className="light" onClick={()=>change('idle')}>Stop</button>
     </> : finished ? <button onClick={()=>location.reload()}>Reload demo</button> :
       mode === 'idle' && (pending ? <>

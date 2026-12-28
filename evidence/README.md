@@ -78,3 +78,7 @@ Run `node tests/search.mjs` after npm ci. On 14 hand-written paraphrases deliber
 ## Release review · 2026-12-28
 
 Codex traced a stale step after District was cleared while Preview was missing. The [player](../src/guide.tsx) now rechecks prerequisites during a pause. The [browser suite](../tests/demo.mjs) includes this regression. Local npm test passed. A separate headless run with simulated extension storage exercised the bundled player, a Hindi replay, duplicate and renamed controls, Bengali reader search and local link revocation. The captured scholarship path contained step names and omitted the selected district value. See [CI](https://github.com/sameerkushwaha2006/Stepora-AI/pull/2/checks) for installed-extension checks.
+
+## Replay corrections · v1.2.2
+
+A local regression test first observed the renamed preview still highlighted after clearing District. With the fix, the learner returns to District and approves the renamed action again. Only step identities are tracked in memory. The local suite passed. [Browser tests](../tests/demo.mjs) also exercise switching languages during a pause and clearing two fields in a custom path.

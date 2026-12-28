@@ -134,6 +134,16 @@ try {
     assert.equal(await page.locator('[data-stepora-target]').count(),0);
     console.log('PASS pause on '+name);
   }
+  const instructions = page.getByLabel('Instructions');
+  await instructions.selectOption('hi');
+  await visible('गाइड रुकी है');
+  await visible('नए नाम की पुष्टि करें');
+  await instructions.selectOption('bn');
+  await visible('নতুন নাম নিশ্চিত করুন');
+  await page.locator('#district').press('ArrowUp');
+  await page.locator('#district[data-stepora-target]').waitFor();
+  await instructions.selectOption('en');
+  await page.locator('#district').press('ArrowDown');
   await click('Confirm new label');
   await page.locator('button[data-stepora-target]').waitFor();
   await visible('Step 3 of 3');
@@ -199,6 +209,11 @@ try {
   for(const id of ['year','programme','district']) {
     await page.locator('#'+id+'[data-stepora-target]').press('ArrowDown');
   }
+  await page.locator('#preview[data-stepora-target]').waitFor();
+  await page.locator('#year').press('ArrowUp');
+  await page.locator('#district').press('ArrowUp');
+  await page.locator('#year[data-stepora-target]').press('ArrowDown');
+  await page.locator('#district[data-stepora-target]').press('ArrowDown');
   await page.locator('#preview[data-stepora-target]').click();
   await visible('Guide complete');
   console.log('PASS custom order, redaction, import validation, Hindi and Bengali replay');
