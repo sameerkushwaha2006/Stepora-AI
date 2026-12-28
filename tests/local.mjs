@@ -164,10 +164,18 @@ for(const [url,allowed] of [
 ]){
   const popup=new JSDOM(readFileSync('extension/popup.html','utf8'),{runScripts:'outside-only'}).window;
   let calls=0;
-  popup.chrome={tabs:{query:async()=>[{id:17,url}]},scripting:{executeScript:async options=>{
+  popup.chrome={storage:{local:{get:async()=>({
+    'stepora.buttons.v1:https://example.test':{version:1,origin:'https://example.test',buttons:['Language']},
+    'stepora.buttons.v1:https://other.test':{version:1,origin:'https://other.test',buttons:['Help']}
+  })}},tabs:{query:async()=>[{id:17,url}]},scripting:{executeScript:async options=>{
     assert.equal(options.target.tabId,17);assert.equal(options.files[0],'site.js');calls++;
   }}};
   popup.eval(readFileSync('dist/popup.js','utf8'));
+  await tick();
+  if(url.startsWith('https:')){
+    assert.equal(popup.document.querySelector('#site').textContent,'example.test');
+    assert.equal(popup.document.querySelector('#summary').textContent,'1 saved button guide');
+  }
   popup.document.querySelector('button').click();
   await tick();
   assert.equal(calls,Number(allowed),url);

@@ -82,3 +82,7 @@ Codex traced a stale step after District was cleared while Preview was missing. 
 ## Replay corrections · v1.2.2
 
 A local regression test first observed the renamed preview still highlighted after clearing District. With the fix, the learner returns to District and approves the renamed action again. Only step identities are tracked in memory. The local suite passed. [Browser tests](../tests/demo.mjs) also exercise switching languages during a pause and clearing two fields in a custom path.
+
+## Toolbar and search · v1.3.0
+
+Local tests checked site-specific popup counts and six extra multilingual or alias queries. The first matching review showed that Search and Options could pick up the Filters goal. Toolbar matches now require a complete authored example. The [regression cases](../tests/search.mjs) exclude both labels. The [browser suite](../tests/site.mjs) exercises a synthetic HTTPS menu item, conflicting references and Bengali confirmation. No new permissions were added.

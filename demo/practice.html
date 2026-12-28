@@ -21,9 +21,15 @@ h2{margin:0;font:30px Georgia}
 <p>Open the Stepora extension from Chrome’s toolbar. Start recording, then try <b>Settings → Appearance → Dark</b>. Save the guide and refresh this page to practice it.</p>
 <section>
 <div id="buttons"></div>
+<div id="language-tools">
+<button type="button" id="languages" aria-labelledby="language-label" aria-expanded="false" aria-controls="translations"><span id="language-label">Language settings</span></button>
+<div id="translations" hidden>
+<button type="button" lang="en">English</button><button type="button">Hindi</button><button type="button">Bengali</button>
+</div>
+</div>
 <article><h2>A quiet afternoon</h2><p>Rain taps on the window as the last tram makes its way across the city.</p></article>
 </section>
-<label>Button layout <select id="layout"><option>Original</option><option>Renamed</option><option>Duplicate</option><option>Missing</option><option>Night mode</option><option>Two alternatives</option></select></label>
+<label>Button layout <select id="layout"><option>Original</option><option>Renamed</option><option>Duplicate</option><option>Missing</option><option>Night mode</option><option>Two alternatives</option><option>Hindi labels</option></select></label>
 </main>
 <script>
 const area=document.querySelector('#buttons'), layout=document.querySelector('#layout');
@@ -41,9 +47,31 @@ function choose(el){
 const colors=()=>show([['Light',choose],...(layout.value==='Two alternatives'?['Night mode','Night theme']:
   layout.value==='Night mode'?['Night mode']:['Dark']).map(label=>[label,choose])]);
 const settings=()=>show([['Appearance',colors],['Back',start]]);
+const languageButton=document.querySelector('#languages'), choices=document.querySelector('#translations');
+languageButton.onclick=()=>{
+  choices.hidden=!choices.hidden;
+  languageButton.setAttribute('aria-expanded',String(!choices.hidden));
+};
+const article=document.querySelector('article');
+const translations={
+  English:['en',article.querySelector('h2').textContent,article.querySelector('p').textContent],
+  Hindi:['hi','एक शांत दोपहर','बारिश की बूँदें खिड़की पर पड़ रही हैं और आखिरी ट्राम शहर से गुज़र रही है।'],
+  Bengali:['bn','এক শান্ত দুপুর','জানালায় বৃষ্টির ফোঁটা পড়ছে আর শেষ ট্রামটি শহরের মধ্যে দিয়ে চলেছে।']
+};
+choices.onclick=e=>{
+  if(!(e.target instanceof HTMLButtonElement))return;
+  const [lang,title,text]=translations[e.target.textContent];
+  article.lang=lang;
+  article.querySelector('h2').textContent=title;
+  article.querySelector('p').textContent=text;
+  for(const b of choices.children)b.setAttribute('aria-pressed',String(b===e.target));
+};
 function start(){
+  const hindi=layout.value==='Hindi labels';
+  languageButton.lang=hindi?'hi':'en';
+  document.querySelector('#language-label').textContent=hindi?'भाषा':'Language settings';
   const item=['Settings',settings];
-  show(({Original:[item],Renamed:[['Preferences',settings]],Duplicate:[item,item],Missing:[],'Night mode':[item],'Two alternatives':[item]})[layout.value]);
+  show(({Original:[item],'Hindi labels':[item],Renamed:[['Preferences',settings]],Duplicate:[item,item],Missing:[],'Night mode':[item],'Two alternatives':[item]})[layout.value]);
 }
 layout.onchange=start;start();
 </script>

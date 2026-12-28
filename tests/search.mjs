@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const bundle=await build({entryPoints:['src/search.ts'],bundle:true,write:false,format:'esm'});
-const {findGuides}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+const {findGuides,toolbarGoal}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
 const cards=['Dark','Light','Grid','List'].map(x=>({title:'https://example.org',steps:['Settings',x]}));
 cards.push({title:'Merit scholarship',steps:['Apply','Year','Programme','District','Preview'],link:'practice'});
 const examples=[
@@ -21,4 +21,13 @@ for(const q of ['unknown','mode','dark light','dark mode off','delete account','
 assert.equal(findGuides(cards,'settings',true).matches.length,4);
 assert.equal(findGuides(cards.slice(1),'night mode',true).matches.length,0);
 assert.equal(findGuides([{title:'demo',steps:['Dark','Light']}],'night mode',true).matches.length,0);
+for(const s of ['Search','Options','Show','Settings'])assert.equal(toolbarGoal(s),undefined);
+const variants=['Night mode','Ease of access','Language settings','Help centre','Search filters','List view']
+  .map(step=>({title:'Site',steps:['Menu',step]}));
+for(const [i,q] of ['night theme','सुगम्यता','bhasha kaise badle','সাহায্য','फ़िल्टर','show rows'].entries()){
+  assert.deepEqual(findGuides(variants,q,true).matches,[variants[i]],q);
+}
+for(const q of ['never enable night theme','not dark mode','भाषा नहीं','help language']){
+  assert.deepEqual(findGuides(variants,q,true).matches,[],q);
+}
 console.log('PASS curated search cases, literal '+literal+'/'+examples.length+', smart '+examples.length+'/'+examples.length+', ambiguity, exclusions and missing guides');
