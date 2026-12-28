@@ -1,3 +1,4 @@
+import {display} from './semantic';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {savePath} from './paths';
 
@@ -67,12 +68,12 @@ export function PathEditor({origin,steps,close,done}:{origin:string;steps:string
     <p>Keep steps in a working order. Saving preserves the original and reuses any identical path.</p>
     <fieldset disabled={busy}>
       <ol className="ordering">{items.map((label,i)=><li key={i}>
-        <span><b>{i+1}</b>{label}</span>
+        <span><b>{i+1}</b>{display(label)}</span>
         <button aria-label={'Move step '+(i+1)+' up'} disabled={!i} onClick={()=>move(i,-1)}>↑</button>
         <button aria-label={'Move step '+(i+1)+' down'} disabled={i===items.length-1} onClick={()=>move(i,1)}>↓</button>
         <button aria-label={'Remove step '+(i+1)} disabled={items.length===1} onClick={()=>change(items.filter((_,j)=>j!==i))}>×</button>
       </li>)}</ol>
-      <div role="status">{error||items.join(' → ')}</div>
+      <div role="status">{error||items.map(s=>display(s)).join(' → ')}</div>
       <footer><button disabled={history.length===1} onClick={()=>set(history.slice(0,-1))}>Undo</button>
         <button onClick={close}>Cancel edit</button>
         <button className="primary" disabled={items.join()===steps.join()} onClick={save}>Save as copy</button></footer>

@@ -1,3 +1,4 @@
+import {display} from './semantic';
 import {useRef,useState} from 'react';
 import {savePath,validatePath,type Path} from './paths';
 
@@ -43,7 +44,7 @@ export function Transfer(){
     {draft && <article>
       <small>Review before saving</small>
       <h2>{draft.origin}</h2>
-      <ol>{draft.buttons.map((s,i)=><li key={i}><b>{i+1}</b>{s}</li>)}</ol>
+      <ol>{draft.buttons.map((s,i)=><li key={i}><b>{i+1}</b>{display(s)}</li>)}</ol>
       <p>Check the domain and every step. Only follow instructions from someone you trust. Saving does not open the website.</p>
       <footer><button className="primary" disabled={busy} onClick={save}>Save toolbar guide</button>
         <button disabled={busy} onClick={()=>{preview(null);say('')}}>Cancel import</button></footer>

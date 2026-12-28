@@ -1,3 +1,4 @@
+import {display} from './semantic';
 import {paths} from './paths';
 
 const siteName=document.querySelector('#site')!;
@@ -68,7 +69,7 @@ async function setupQueue(){
   const language=document.querySelector<HTMLSelectElement>('#language')!;
   const feedback=document.querySelector('#feedback')!;
   const list=document.querySelector('#queue-list')!;
-  const describe=(guide:Saved)=>guide.origin+' · '+guide.buttons.join(' → ');
+  const describe=(guide:Saved)=>guide.origin+' · '+guide.buttons.map(s=>display(s)).join(' → ');
   async function askPanel(action:'probe'|'refresh'){
     try{
       return await chrome.tabs.sendMessage(tab.id!,{channel:'stepora-panel',action,origin:url.origin},{frameId:0});
@@ -123,14 +124,14 @@ async function setupQueue(){
         if(guide){
           const short=document.createElement('span');
           const n=guide.buttons.length;
-          short.textContent=n===1?guide.buttons[0]:n+' steps · '+guide.buttons[0]+' → '+guide.buttons[n-1];
+          short.textContent=n===1?display(guide.buttons[0]):n+' steps · '+display(guide.buttons[0])+' → '+display(guide.buttons[n-1]);
           row.append(short);
           if(n>2){
             const see=document.createElement('button');
             const all=document.createElement('div');
             all.id='steps-'+i;
             all.hidden=true;
-            all.textContent=guide.buttons.join(' → ');
+            all.textContent=guide.buttons.map(s=>display(s)).join(' → ');
             see.setAttribute('aria-controls',all.id);
             see.setAttribute('aria-expanded','false');
             see.textContent='All steps';

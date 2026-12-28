@@ -1,3 +1,4 @@
+import {display} from './semantic';
 import {useState} from 'react';
 import {proposals,type Plan} from './planner';
 import type {Saved} from './paths';
@@ -26,7 +27,7 @@ export function GoalBuilder({items,controls,choose,cancel}:{
     <div aria-live="polite">
       {plans?.length===0 && <p>No clear path here. Try one goal, open the starting view or record the steps.</p>}
       {plans?.map(({steps,source})=><div key={steps.join('|')} className="help">
-        <small>{source}</small><b>{steps.join(' → ')}</b>
+        <small>{source}</small><b>{steps.map(s=>display(s)).join(' → ')}</b>
         <button onClick={()=>choose(steps)}>Review this path</button>
       </div>)}
     </div>

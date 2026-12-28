@@ -38,17 +38,49 @@ for(const url of sites){
  try{
  const response=await p.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
  console.log('SITE',url,response.status());await p.waitForTimeout(1700);
- console.log('NAV',await p.evaluate(()=>Array.from(document.querySelectorAll('header a,header button,nav button,input[type=search],input[role=button],header summary,[role=searchbox]')).filter(e=>e.getClientRects().length).slice(0,32).map(e=>[e.tagName,e.getAttribute('aria-label')||e.innerText?.trim().slice(0,35),e.getAttribute('aria-expanded'),e.getAttribute('href')?.slice(0,60)].join(':')).join('|')));
  await p.bringToFront();keys('Control_L+Shift_L+y');await p.waitForTimeout(800);
  console.log('popup',await worker.evaluate(async()=> (await chrome.runtime.getContexts({})).map(c=>c.contextType)));
  await dashboard.evaluate(()=>{const doc=chrome.extension.getViews({type:'popup'})[0].document;doc.querySelector('#follow').click();doc.querySelector('#open').click()});
  await click('Record buttons');
  console.log('ENTRY',url,await panel.locator('h2').innerText(),await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))));
- const target=p.locator(["header button:visible","header button[aria-expanded]:visible","#p-lang-btn-checkbox","button.DocSearch:visible"][sites.indexOf(url)]).first();
- await target.click();await p.waitForTimeout(650);console.log("COUNT",url,await panel.locator("h2").innerText(),await target.evaluate(e=>e.outerHTML.slice(0,350)));
- console.log("LINKS",await p.evaluate(()=>Array.from(document.querySelectorAll("header a,nav a,a[lang=hi],input[type=search],input[role=button]")).filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility==="visible").slice(0,16).map(e=>[e.innerText?.slice(0,25),e.id,e.getAttribute("href")?.slice(0,60)].join(":")).join("|")));
+ const site=sites.indexOf(url);
+ const target=p.locator(["header button:visible","header button[aria-expanded]:visible","#p-lang-btn-checkbox","button.DocSearch:visible"][site]).first();
+ const link=p.locator(['header a[href="/en-US/docs/Web/HTML"]:visible','header a[href="https://github.com/features/actions"]:visible','#searchInput','#docsearch-input'][site]).first();
+ const visible=text=>panel.getByText(text,{exact:true}).waitFor();
+ async function count(n){
+   await visible('Recording · '+n+'/20');
+   console.log('COUNT',url,n,await panel.locator('li').last().textContent());
+ }
+ if(site>=2)await click('Allow search typing step');
+ await target.click();
+ await p.waitForTimeout(650);
+ if(site===2)console.log('LANG',await target.isChecked(),await p.locator('a[lang=hi],a[hreflang=hi]').evaluateAll(nodes=>nodes.map(n=>[n.outerHTML.slice(0,300),n.getClientRects().length,getComputedStyle(n).visibility]).slice(0,4)));
+ await count(1);
+ if(site<2){
+   await link.click();await p.waitForTimeout(1300);
+   if(await panel.getByText('Continue recording?').isVisible())await click('Continue recording');
+   await count(2);
+ }else{
+   if(site===2)await p.keyboard.press('Escape');
+   await link.click();await count(2);
+   await link.pressSequentially('planet',{delay:70});await count(3);
+   await p.keyboard.press('Escape');
+ }
+ await p.reload({waitUntil:'domcontentloaded'});await click('Continue recording');await count(site<2?2:3);
+ await click('Review steps');await click('Save guide');await visible('Guide saved on this device.');
+ assert.ok(await dashboard.evaluate(async()=>!JSON.stringify([await chrome.storage.local.get(null),await chrome.storage.session.get(null)]).includes('planet')));
+ await p.goto(url,{waitUntil:'domcontentloaded'});await p.waitForTimeout(1500);
+ await click('Start guide');
+ const total=site<2?2:3;
+ await visible('Step 1 of '+total);
+ await target.click();await visible('Step 2 of '+total);
+ if(site===2)await p.keyboard.press('Escape');
+ await link.click();
+ if(site>=2){await visible('Step 3 of 3');await link.pressSequentially('moon',{delay:70})}
+ await visible('Guide complete');
+ console.log('ENTRY PASS',url,'refresh, save, replay',total);
  passed++;
- }catch(e){console.log('ENTRY FAIL',url,e.message.slice(0,500),e.stack.split('\n').filter(s=>s.includes('entry.mjs')).slice(-2))}finally{await p.close()}
+ }catch(e){console.log('ENTRY FAIL',url,e.message.slice(0,500),e.stack.split('\n').filter(s=>s.includes('entry.mjs')).slice(-2),await panel.innerText({timeout:1000}).catch(()=>''))}finally{await p.close()}
 }
 }finally{await ctx.close();await rm(dir,{recursive:true,force:true})}
 console.log('ENTRY checks',passed,'of',sites.length);

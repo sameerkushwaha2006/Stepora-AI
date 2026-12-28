@@ -1,3 +1,4 @@
+import {descriptor,matchSemantic,extraSelector,type Descriptor} from './semantic';
 import {toolbarGoal} from './search';
 // A closed vocabulary prevents storing arbitrary page text, user names or form values.
 const names = [
@@ -103,7 +104,7 @@ export function wikiMenu(el:Element):{title:WikiMenuName,content:HTMLElement}|un
   return {title,content};
 }
 const approved=new Set<string>([...names,...navigation.values(),...sectionActions.values(),...switches.values(),...preferenceLabels,...wikiMenuLabels,...wikiLinks]);
-export type Label = typeof names[number]|LinkLabel|SectionLabel|SwitchLabel|PreferenceLabel;
+export type Label = Descriptor|typeof names[number]|LinkLabel|SectionLabel|SwitchLabel|PreferenceLabel;
 const lookup = new Map(names.map(n=>[n.toLowerCase(), n]));
 const groups: Label[][] = [
   ['Link · Settings','Link · Preferences','Link · सेटिंग्स','Link · সেটিংস'],
@@ -119,7 +120,7 @@ for(const name of names){
   const target=toolbarGoal(name);
   if(target)intents.set(name,target);
 }
-export const selector = 'input[type=radio],input[type=checkbox],[role="switch"],details > summary,a[href],button,[role="button"],[role="tab"],[role="menuitem"]';
+export const selector = extraSelector+',input[type=radio],input[type=checkbox],[role="switch"],details > summary,a[href],button,[role="button"],[role="tab"],[role="menuitem"]';
 const excluded='form,[contenteditable],[inert],[hidden],[aria-hidden="true"],[aria-disabled="true"],input,textarea,select';
 function blocked(el: Element, allowAnchor=false) {
   // closest() alone stops at a shadow boundary. Check each surrounding host too.
@@ -233,6 +234,7 @@ export function stateStep(label:Label){
   return /^(Open|Close|Enable|Disable|Preference) · /.test(label);
 }
 export function identifyButton(el: Element | null, desired?:Label): Label | undefined {
+  if(descriptor(desired))return el?matchSemantic(desired,[el]).label:undefined;
   if(el instanceof HTMLInputElement){
     const menu=wikiMenu(el);
     if(menu){
@@ -295,6 +297,7 @@ export function identifyButton(el: Element | null, desired?:Label): Label | unde
   return lookup.get(available[0]);
 }
 export function resolveControl(name:Label, nodes:Element[]) {
+  if(descriptor(name))return matchSemantic(name,nodes);
   const similar = groups.find(g=>g.includes(name)) ?? [];
   const exact:Element[]=[], related:Element[]=[];
   const intent=intents.get(name);
@@ -314,6 +317,6 @@ export function unpack(data: unknown, origin:string):Label[] {
   const obj=data as Record<string,unknown>;
   if(obj.origin!==origin || obj.version!==1 || Object.keys(obj).length!==3 ||
     !Array.isArray(obj.buttons) || !obj.buttons.length || obj.buttons.length>20 ||
-    !obj.buttons.every(v=>approved.has(v))) return [];
+    !obj.buttons.every(v=>approved.has(v)||descriptor(v))) return [];
   return [...obj.buttons];
 }

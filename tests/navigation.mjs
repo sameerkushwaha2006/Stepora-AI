@@ -169,3 +169,40 @@ assert.ok(!links().some(a=>a.textContent==='Upload file'&&wc.identifyButton(a)))
 assert.equal(wc.identifyButton(wd.querySelector('form input')),undefined);
 assert.equal(wc.identifyButton(wd.querySelector('form a')),undefined);
 console.log('PASS Wiki menu state, moved/missing/duplicate/renamed controls, scoped navigation, query restrictions, rejected edit and form actions');
+
+const semanticBundle=await build({entryPoints:['src/semantic.ts'],bundle:true,write:false,format:'iife',globalName:'semantic'});
+const {targetLabel,matchSemantic,descriptor,isSearch}=win.eval(semanticBundle.outputFiles[0].text+';semantic');
+function render(markup){
+  win.document.body.innerHTML=markup;
+  return [...win.document.querySelectorAll('button,a,input,select,summary')];
+}
+for(const html of [
+  '<form><input type=password><input type=search></form>',
+  '<form method=post><input type=checkbox aria-label=Display></form>',
+  '<a href="https://foreign.example/">Docs</a>', '<a href="/quit?token=abc">Docs</a>',
+  '<a href="/delete">Read</a>', '<button aria-label="Delete"><svg/></button>',
+  '<button>Run workflow</button>', '<input type=search autocomplete="one-time-code">',
+  '<input type=text aria-label=Search>', '<button data-private>Feed</button>'
+]){
+  const nodes=render(html);
+  for(const node of nodes)assert.equal(targetLabel(node,nodes),undefined,html);
+}
+const twins=render('<nav><button>Feed</button></nav><aside><button>Feed</button></aside>');
+const scoped=targetLabel(twins[1],twins);
+assert.ok(descriptor(scoped));
+assert.equal(matchSemantic(scoped,twins.reverse()).target,twins[0]);
+assert.equal(matchSemantic(scoped,twins.slice(1)).target,null);
+const same=render('<button>Feed</button><button>Feed</button>');
+assert.equal(targetLabel(same[0],same),undefined);
+const dynamic=render('<button aria-expanded="false" aria-label="Topics"><svg></svg></button>');
+const open=targetLabel(dynamic[0],dynamic);
+assert.match(open,/^~Open:/);
+const replacement=render('<button aria-label="Topics" aria-expanded="true"></button>');
+assert.ok(matchSemantic(open,replacement).satisfied);
+const search=render('<form role=search><input type=text value=HIDDEN></form>');
+assert.ok(isSearch(search[0]));
+const typed=targetLabel(search[0],search,'Type');
+assert.match(typed,/^~Type:/);
+assert.equal(unpack({version:1,origin,buttons:[open,typed]},origin).length,2);
+assert.ok(!descriptor(typed+'HIDDEN'));
+console.log('PASS generic controls, scope, replacement, search consent descriptor and protected actions');
