@@ -27,5 +27,22 @@ assert.deepEqual(plans('dark',[dark],other)[0].steps,['Dark']);
 assert.deepEqual(plans('dark',[settings,settings]),[]);
 assert.deepEqual(plans('dark',[btn('PRIVATE_NAME')],other),[]);
 assert.deepEqual(plans('dark',[btn('Appearance')])[0].steps,['Appearance','Dark']);
+const contrast=btn('High contrast');
+contrast.setAttribute('role','switch');
+contrast.setAttribute('aria-checked','true');
+for(const q of ['turn on high contrast','हाई कॉन्ट्रास्ट','হাই কনট্রাস্ট']){
+  assert.deepEqual(plans(q,[contrast],other)[0]?.steps,['Enable · High contrast'],q);
+}
+assert.deepEqual(plans('disable high contrast',[contrast],other),[]);
+assert.deepEqual(plans('high contrast',[contrast,contrast],other),[]);
+const advanced=btn('Advanced');
+advanced.setAttribute('aria-controls','options');
+advanced.setAttribute('aria-expanded','false');
+advanced.insertAdjacentHTML('afterend','<div id="options" hidden></div>');
+const route=['Open · Advanced','Enable · High contrast','Disable · High contrast'];
+assert.deepEqual(plans('high contrast',[advanced],other,[{origin:other.origin,buttons:route}])[0]?.steps,route.slice(0,2));
+assert.deepEqual(plans('high contrast',[advanced],other,[{origin:other.origin,buttons:[route[0],route[2]]}]),[]);
+assert.deepEqual(plans('high contrast',[advanced],other),[]);
+assert.deepEqual(plans('reduce motion',[btn('Reduced motion')],other),[]);
 win.close();
 console.log('PASS multilingual goals, corrections, exclusions, scope, saved prefixes and current view');

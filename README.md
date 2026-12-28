@@ -199,4 +199,12 @@ Only a small set of approved link names is supported. The destination must initi
 
 At /reading, start recording and choose the triangular Settings disclosure below the Settings link. Open it and close it. Review and save the two steps, then replay. Try opening the section before replay. Choose Continue to keep it open for the first step.
 
-Only native details elements with an approved first summary label are supported. The recorder checks for a state change after the click. Section text is excluded from saved steps. A renamed or duplicate summary pauses playback. Custom accordions and delayed scripted transitions are outside this feature.
+In 1.16 only native details elements with an approved first summary label are supported. The recorder checks for a state change after the click. Section text is excluded from saved steps. A renamed or duplicate summary pauses playback. The next version extends this behavior to selected custom controls.
+
+## Guide a setting change in 1.17
+
+1. On /reading, choose **Record buttons**, expand **Advanced** and turn **High contrast** on. Turn it off again and close Advanced. Review and save the guide.
+2. Pick **Build from a goal** and choose **High contrast**. The suggested saved path stops at the first enable step. Review the suggestion before saving. Try हाई कॉन्ट्रास्ट or হাই কনট্রাস্ট in the goal box.
+3. Replay with the setting already enabled. Use **Continue** to keep it on when the enable step appears.
+
+The extension checks approved controls with a single aria-controls panel and aria-expanded, or a switch with aria-checked. It allows up to 750 ms for a state update. A missing panel, conflicting state, duplicated label or replaced target can interrupt the guide. Only the approved action and name are saved for each step. Switches report the site's declared state. Stepora cannot verify the site's visual effect or whether a preference persists after reload.

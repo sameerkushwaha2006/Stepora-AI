@@ -1,6 +1,8 @@
 // Small on-device nearest-neighbour index. Only authored examples enter the corpus.
 type Goal = {name:string; target:string; phrases:string};
 const goals:Goal[]=[
+  {name:'High contrast',target:'Enable · High contrast',phrases:'high contrast|हाई कॉन्ट्रास्ट|হাই কনট্রাস্ট'},
+  {name:'Reduced motion',target:'Enable · Reduced motion',phrases:'reduced motion|reduce motion|कम एनीमेशन|কম অ্যানিমেশন'},
   {name:'Accessibility',target:'Accessibility',phrases:'accessibility|accessibility settings|ease of access|सुगम्यता|एक्सेसिबिलिटी|অ্যাক্সেসিবিলিটি'},
   {name:'Language',target:'Language',phrases:'language|language settings|choose language|bhasha|भाषा|ভাষা'},
   {name:'Help',target:'Help',phrases:'help|help center|help centre|support center|madad|मदद|সাহায্য'},
@@ -40,9 +42,12 @@ export function infer(query:string){
   if(first[1]>=0.56 && first[1]-second[1]>=0.14)return first[0];
 }
 // Compare both endpoints using only reviewed labels supplied by validated guide cards.
-const toolbarGoals = new Set(['Dark','Light','Grid','List','Accessibility','Language','Help','Filters']);
+const toolbarGoals = new Set(['Dark','Light','Grid','List','Accessibility','Language','Help','Filters','Enable · High contrast','Enable · Reduced motion']);
 const authored=new Set(goals.flatMap(goal=>goal.phrases.split('|')));
 export function toolbarGoal(label:string){
+  // A closing or disabling action cannot satisfy a positive goal.
+  if(toolbarGoals.has(label))return label;
+  label=label.replace(/^(Enable|Open|Link) · /,'');
   // A shared word such as Options cannot establish a button's purpose.
   if(!authored.has(label.toLowerCase()))return;
   const goal=infer(label);

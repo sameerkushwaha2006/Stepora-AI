@@ -150,3 +150,7 @@ The [placement test](../tests/placement.mjs) reproduced a covered bottom field a
 ### 1.16 native sections
 
 [Local checks](../tests/navigation.mjs) verified distinct button and disclosure labels, form exclusions and import restrictions. [Chromium tests](../tests/sections.mjs) with simulated storage verified cancelled clicks, keyboard activation, duplicate and renamed summaries, moved sections and already satisfied steps. The [installed extension suite](../tests/site.mjs) also checks storage and exported JSON for a synthetic private marker.
+
+### 1.17 custom sections, switches and goal planning
+
+[Local tests](../tests/navigation.mjs) cover inconsistent state, excluded forms and unapproved labels. [Planner checks](../tests/planner.mjs) cover multilingual high contrast queries and reject a disable-only path. [Chromium coverage](../tests/sections.mjs) exercises a delayed expansion, duplicate panel IDs, keyboard activation, switch state and explicit continuation. The [installed extension test](../tests/site.mjs) checks stored data and the exact six exported labels against synthetic fixtures.

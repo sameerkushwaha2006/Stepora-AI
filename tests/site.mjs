@@ -272,12 +272,12 @@ try {
   const sectionProof=await browser.newPage();
   await sectionProof.goto('chrome-extension://'+new URL(worker.url()).host+'/dashboard.html');
   const snapshot=await sectionProof.evaluate(async()=>JSON.stringify([await chrome.storage.local.get(null),await chrome.storage.session.get(null)]));
-  assert.doesNotMatch(snapshot,/PRIVATE_SECTION_TEXT/);
+  assert.doesNotMatch(snapshot,/PRIVATE_SECTION_TEXT|PRIVATE_ACCORDION/);
   sectionProof.once('dialog',d=>d.accept());
   const sectionFile=sectionProof.waitForEvent('download');
   await sectionProof.getByText('Export toolbar JSON').click();
   assert.deepEqual(JSON.parse(await readFile(await (await sectionFile).path(),'utf8')),
-    {version:1,origin:'http://127.0.0.1:4173',buttons:['Open · Settings','Close · Settings']});
+    {version:1,origin:'http://127.0.0.1:4173',buttons:['Open · Settings','Close · Settings','Open · Advanced','Enable · High contrast','Disable · High contrast','Close · Advanced']});
   await sectionProof.close();
   await page.bringToFront();
   page.once('dialog',d=>d.accept());
