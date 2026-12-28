@@ -21,7 +21,14 @@ try{
         await p.addScriptTag({path:path==='/'?'dist/guide.js':'dist/site.js'});
         const panel=p.locator('aside');
         await panel.getByRole('button',{name:path==='/'?'Record walkthrough':path==='/forms'?'Guide form fields':'Record buttons'}).click();
-        if(path==='/forms')await panel.getByRole('button',{name:'Guide form 2'}).click();
+        if(path==='/forms'){
+          await panel.getByRole('button',{name:'Required fields only · 1/4'}).click();
+          for(const lang of ['hi','bn','en']){
+            await panel.locator('section select').selectOption(lang);
+            if(await panel.evaluate(el=>el.scrollWidth-el.clientWidth)>1)failures.push([width,lang,'required fields overflow']);
+          }
+          await panel.getByRole('button',{name:'Restart with all supported fields'}).click();
+        }
         if(path==='/forms'){
           for(const lang of ['hi','bn','en']){
             await panel.locator('section select').selectOption(lang);

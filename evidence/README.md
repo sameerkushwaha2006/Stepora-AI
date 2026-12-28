@@ -118,3 +118,7 @@ Local tests passed for multilingual goals, selected spelling corrections, ambigu
 ### 1.8 multilingual form controls
 
 [Chromium checks](../tests/forms.mjs) with simulated extension APIs passed for Hindi form selection, a switch to Bengali after one step, a changed field, Bengali resume and Hindi completion. [Layout checks](../tests/screens.mjs) checked the active form panel in all three languages at nine viewport sizes. These checks do not assess voice quality or translation of external pages.
+
+### 1.9 required fields
+
+[Form tests](../tests/forms.mjs) passed in local Chromium with simulated extension APIs. The workshop retained two required steps after an optional field appeared. Full restart showed all four supported controls. Removing aria-required from City paused guidance and removed an obsolete resume option. Hindi selection and Bengali completion were exercised without a submission.
