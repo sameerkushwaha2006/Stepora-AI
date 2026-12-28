@@ -14,6 +14,8 @@ export function checked(value:unknown, origin:string):Progress|null {
   const {mode, buttons, cursor, lang}=value as Partial<Progress>;
   if(mode!=='record' && mode!=='play' && mode!=='try' && mode!=='review' && mode!=='done') return null;
   if(lang!=='en' && lang!=='hi' && lang!=='bn') return null;
+  // A just-started recording can survive a reload before its first supported action.
+  if(mode==='record' && Array.isArray(buttons) && buttons.length===0 && cursor===0)return {mode,buttons:[],cursor,lang};
   const safe=unpack({version:1,buttons,origin}, origin);
   if(!safe.length || typeof cursor!=='number' || !Number.isInteger(cursor) || cursor<0 ||
      (mode==='done' ? cursor!==safe.length || !safe.at(-1)?.startsWith('Link · ') : cursor>=safe.length) || ((mode==='record'||mode==='review') && cursor!==0)) return null;

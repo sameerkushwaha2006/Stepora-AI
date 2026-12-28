@@ -70,3 +70,47 @@ for(const name of ['Disable · Pay','Enable · PRIVATE_TEXT','Open · High contr
 form.append(box);
 assert.equal(identifyButton(trigger),undefined);
 console.log('PASS custom disclosure references, visibility, switch states, restricted imports and forms');
+
+const fixture=new JSDOM('<main></main>',{url:'https://en.wikipedia.org/wiki/Main_Page',runScripts:'outside-only'}).window;
+fixture.HTMLElement.prototype.getClientRects=()=>[{}];
+const pref=fixture.eval(bundle.outputFiles[0].text+';controls');
+const doc=fixture.document;
+doc.querySelector('main').innerHTML=`
+<form id="text"><input type="radio" name="skin-client-pref-vector-feature-custom-font-size-group" id="t1" value="PRIVATE_TEXT" checked><label for="t1">Standard</label><input type="radio" name="skin-client-pref-vector-feature-custom-font-size-group" id="t2"><label for="t2">Small</label></form>
+<form id="width"><input type="radio" name="skin-client-pref-vector-feature-limited-width-group" id="w1"><label for="w1">Standard</label></form>
+<form id="color"><input type="radio" name="skin-client-pref-skin-theme-group" id="c1"><label for="c1">Dark</label></form>
+<a href="/wiki/Help:Contents">Help page</a><a href="/wiki/Talk:Main_Page">Talk</a><a href="/wiki/Talk:Main_Page?action=edit">Talk</a>`;
+const t=doc.querySelector('#t1'),w=doc.querySelector('#w1'),c=doc.querySelector('#c1');
+const textLabel='Preference · Text · Standard',widthLabel='Preference · Width · Standard';
+const nodes=()=>[...doc.querySelectorAll('input')];
+assert.equal(pref.identifyButton(t),textLabel);
+assert.equal(pref.identifyButton(w),widthLabel);
+assert.equal(pref.identifyButton(c),'Preference · Color · Dark');
+assert.equal(pref.resolveControl(textLabel,nodes()).target,t);
+assert.equal(pref.resolveControl(textLabel,nodes()).satisfied,true);
+assert.equal(pref.resolveControl(widthLabel,nodes()).satisfied,false);
+doc.querySelector('#text').append(t,t.labels[0]);
+assert.equal(pref.resolveControl(textLabel,nodes()).target,t);
+t.labels[0].textContent='Renamed';
+assert.equal(pref.resolveControl(textLabel,nodes()).target,null);
+t.labels[0].textContent='Standard';
+const copy=doc.querySelector('#text').cloneNode(true);
+copy.querySelector('#t1').id='dup';copy.querySelector('label[for=t1]').htmlFor='dup';
+copy.querySelector('#t2').id='dup2';copy.querySelector('label[for=t2]').htmlFor='dup2';
+doc.body.append(copy);
+assert.equal(pref.resolveControl(textLabel,nodes()).count,2);
+copy.remove();
+t.disabled=true;
+assert.equal(pref.resolveControl(textLabel,nodes()).target,null);
+t.disabled=false;
+t.form.setAttribute('action','/submit');
+assert.equal(pref.identifyButton(t),undefined);
+t.form.removeAttribute('action');
+const secret=doc.createElement('input');secret.type='password';t.form.append(secret);
+assert.equal(pref.identifyButton(t),undefined);secret.remove();
+assert.equal(pref.unpack({version:1,origin:fixture.location.origin,buttons:['Preference · Text · PRIVATE_TEXT']},fixture.location.origin).length,0);
+assert.deepEqual([...doc.querySelectorAll('a')].map(a=>pref.identifyButton(a)),['Link · Help page','Link · Talk',undefined]);
+const unrelated=win.document.createElement('div');
+unrelated.innerHTML=doc.querySelector('#width').outerHTML;win.document.body.append(unrelated);
+assert.equal(identifyButton(unrelated.querySelector('input')),undefined);
+console.log('PASS reviewed preference groups, selected state, moved/renamed/duplicate/missing controls, forms, origins and read-only Wiki links');

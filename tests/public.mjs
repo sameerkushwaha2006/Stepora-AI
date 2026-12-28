@@ -10,7 +10,8 @@ const sites=[
   'https://stepora-ai-demo.vercel.app/',
   'https://stepora-guides.vercel.app/',
   'https://www.selenium.dev/selenium/web/web-form.html',
-  'https://playwright.dev/docs/intro'
+  'https://playwright.dev/docs/intro',
+  'https://en.wikipedia.org/wiki/Main_Page'
 ];
 const dir=await mkdtemp(join(tmpdir(),'stepora-smoke-'));
 let context,passed=0;
@@ -20,7 +21,7 @@ try{
   const m=JSON.parse(await readFile(file,'utf8'));
   m.content_scripts.push({matches:sites,js:['site.js']});
   await writeFile(file,JSON.stringify(m));
-  context=await chromium.launchPersistentContext('',{headless:true,channel:'chromium',
+  context=await chromium.launchPersistentContext('',{headless:true,channel:'chromium',viewport:{width:1600,height:1000},
     args:['--disable-extensions-except='+dir,'--load-extension='+dir]});
   for(const url of sites){
     const p=await context.newPage();
@@ -43,6 +44,37 @@ try{
         await visible('Guide complete');
         assert.equal(await p.locator('#work').getAttribute('class'),'workspace night');
         console.log('PASS hosted record and replay',url);
+      }else if(url===sites[4]){
+        // Anonymous, local-only appearance change; no edits, accounts, forms or submissions.
+        const group=p.locator('input[name="skin-client-pref-vector-feature-custom-font-size-group"]');
+        await group.first().waitFor({state:'attached'});
+        const small=p.locator('label').filter({hasText:/^Small$/}).first();
+        const large=p.locator('label').filter({hasText:/^Large$/}).first();
+        const smallId=await small.getAttribute('for');
+        const largeId=await large.getAttribute('for');
+        assert.ok(smallId&&largeId);
+        const isSmall=await p.locator('input[id="'+smallId+'"]').isChecked();
+        const option=isSmall?'Large':'Small';
+        const label=isSmall?large:small;
+        const id=isSmall?largeId:smallId;
+        await click('Record buttons');
+        await label.click();
+        await visible('Recording · 1/20');
+        await click('Review steps');
+        await visible('1. Preference · Text · '+option);
+        await click('Save guide');
+        await visible('Guide saved on this device.');
+        await p.reload({waitUntil:'domcontentloaded',timeout:15000});
+        await click('Start guide');
+        if(await p.locator('input[id="'+id+'"]').isChecked()){
+          await visible('Already selected. Continue without changing it.');
+          await click('Continue');
+        }else{
+          await visible('Choose “'+option+'” under Text.');
+          await label.click();
+        }
+        await visible('Guide complete');
+        console.log('PASS Wikipedia appearance record and replay',url);
       }else{
         const marker=['','button.primary','form','article'][sites.indexOf(url)];
         await p.locator(marker).first().waitFor();

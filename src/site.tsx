@@ -46,7 +46,11 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   const title=actual?.split(' · ')[1];
   const enable=actual?.startsWith('Enable · ');
   const toggle=enable||actual?.startsWith('Disable · ');
-  const instruction=toggle?(match.satisfied?
+  const preference=actual?.startsWith('Preference · ');
+  const option=actual?.split(' · ')[2];
+  const instruction=preference?(match.satisfied?
+    (lang==='hi'?'यह विकल्प पहले से चुना गया है।':lang==='bn'?'এই বিকল্পটি ইতিমধ্যেই নির্বাচিত।':'Already selected. Continue without changing it.'):
+    (lang==='hi'?title+' में “'+option+'” चुनें।':lang==='bn'?title+' থেকে “'+option+'” নির্বাচন করুন।':'Choose “'+option+'” under '+title+'.')):toggle?(match.satisfied?
     (lang==='hi'?'यह सेटिंग पहले से सही है।':lang==='bn'?'এই সেটিং ইতিমধ্যেই ঠিক আছে।':'Already '+(enable?'on':'off')+'. Continue without toggling.'):
     (lang==='hi'?'“'+title+'” '+(enable?'चालू करें।':'बंद करें।'):lang==='bn'?'“'+title+'” '+(enable?'চালু করুন।':'বন্ধ করুন।'):'Turn '+(enable?'on':'off')+' “'+title+'”.')):
     section?(match.satisfied?
@@ -105,7 +109,8 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   function transition(next: Mode){
     if(next==='try')checkpoint(draftProgress('try'));
     if(next==='play')saveCursor(0);
-    if(next==='idle' || next==='record') checkpoint();
+    if(next==='idle') checkpoint();
+    if(next==='record')checkpoint({mode:'record',buttons:[],cursor:0,lang});
     if(next!=='review' && next!=='saving' && next!=='edit' && next!=='try')markGenerated(false);
     recover(null);
     modeTo(next); tell(''); approve(null); update(empty); advance(0);
@@ -178,7 +183,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   }
   function replaceDraft(buttons:Label[]){
     record(buttons);
-    checkpoint(buttons.length ? {mode:'record',buttons,cursor:0,lang} : undefined);
+    checkpoint({mode:'record',buttons,cursor:0,lang});
   }
   async function persist(remove=false){
     transition('saving');
@@ -217,6 +222,8 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       if(!e.isTrusted) return;
       const el=clickedControl(e,host);
       if(!el) return;
+      // Radios are recorded only after a genuine selection change, not a repeated click.
+      if(el instanceof HTMLInputElement)return;
       if(el instanceof HTMLAnchorElement&&(e.button!==0||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey))return;
       const name=identifyButton(el,playing?expected:undefined);
       if(pending){tell('Waiting for the previous control to change.');return;}
@@ -265,17 +272,32 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         completeStep();
       }
     }
+    function changed(e:Event){
+      if(!e.isTrusted||pending||!(e.target instanceof HTMLInputElement)||!e.target.checked||e.target.type!=='radio')return;
+      const el=e.target;
+      const name=identifyButton(el);
+      if(!name?.startsWith('Preference · ')){if(playing)scan();return;}
+      const hit=resolveControl(name,controls());
+      if(hit.target!==el||!hit.satisfied){if(playing)scan();tell('Skipped. Check for duplicate preference options.');return;}
+      if(playing){
+        if(name!==expected){scan();tell('Step unchanged. Select the highlighted preference.');return;}
+        completeStep();
+      }else if(draft.length<20){replaceDraft([...draft,name]);tell('')}
+    }
+    document.addEventListener('change',changed,true);
     document.addEventListener('click',handle,true);
     if(playing)window.addEventListener('resize',scan);
     return ()=>{
       window.removeEventListener('resize',scan);
       clearTimeout(pending);observer.disconnect();cancelAnimationFrame(frame);
+      document.removeEventListener('change',changed,true);
       document.removeEventListener('click',handle,true);
     };
   },[mode,index,expected,approved,guide,draft,lang,revision]);
 
   useEffect(()=>{
-    const el=match.target;
+    const target=match.target;
+    const el=target instanceof HTMLInputElement?target.labels?.[0]:target;
     if(!ready || match.satisfied || !(el instanceof HTMLElement))return;
     const before=el.style.outline, offset=el.style.outlineOffset;
     el.style.outline='3px solid #7047eb'; el.style.outlineOffset='4px';
@@ -311,13 +333,13 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       {mode==='idle' && <><h2>{guide.length?'Your button guide':'Teach a workflow'}</h2>
         <p>Choose a path or record a new one. After navigation, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
       {mode==='record' && <><h2>Recording · {draft.length}/20</h2>
-        <p>{draft.length===20?'Limit reached. Review your steps.':'Choose a supported button, tab, section, switch, menu item or same-site link. Check the destination before opening a link.'}</p></>}
+        <p>{draft.length===20?'Limit reached. Review your steps.':'Choose a supported button, tab, section, switch, supported appearance preference, menu item or same-site link. Check the destination before opening a link.'}</p></>}
       {mode==='review' && <><h2>Review steps</h2><p>Clicks are real. Start the trial, then return to the first page in this tab. Reopen Stepora after navigation on the same site.</p></>}
       {previewing && <small>Draft trial · reopen Stepora in this tab after navigation</small>}
       {playing && <><h2>{ready?'Step '+(index+1)+' of '+guide.length:'Guide paused'}</h2>
         <p lang={ready?lang:'en'}>{ready?instruction:match.renamed && actual?
           'Is “'+actual+'” the new label for “'+expected+'”?':
-          match.count>1?'Multiple matches for “'+expected+'”. Waiting for one visible '+(expected.startsWith('Link · ')?'link.':/^(Open|Close) · /.test(expected)?'section.':'button.'):
+          match.count>1?'Multiple matches for “'+expected+'”. Waiting for one visible '+(expected.startsWith('Link · ')?'link.':expected.startsWith('Preference · ')?'preference option.':/^(Open|Close) · /.test(expected)?'section.':'button.'):
           'Waiting for “'+expected+'”. Return to the correct view.'}</p>
         {ready&&actual?.startsWith('Link · ')&&<small>Check the destination before opening. Only the link label was saved.</small>}
         {hint && <div className="help" lang={lang}>{hint}</div>}
