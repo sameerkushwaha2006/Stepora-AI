@@ -122,3 +122,7 @@ Local tests passed for multilingual goals, selected spelling corrections, ambigu
 ### 1.9 required fields
 
 [Form tests](../tests/forms.mjs) passed in local Chromium with simulated extension APIs. The workshop retained two required steps after an optional field appeared. Full restart showed all four supported controls. Removing aria-required from City paused guidance and removed an obsolete resume option. Hindi selection and Bengali completion were exercised without a submission.
+
+### 1.10 field review
+
+[Local Chromium checks](../tests/forms.mjs) with simulated extension APIs verified direct focus, returning to review, editing a selection, reset, explicit recheck and manual handling of ARIA-only requirements. No submit or invalid event fired during the review tests. [Viewport tests](../tests/screens.mjs) include the review in English, Hindi and Bengali.
