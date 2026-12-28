@@ -140,6 +140,7 @@ export function FormCoach({exit}:{exit:()=>void}){
   const [choice,choose]=useState<Choice|null>(null);
   const [index,move]=useState(0);
   const [lang,setLang]=useState<Language>('en');
+  const [paused,setPaused]=useState(false);
   const [changed,warn]=useState(false);
   const [resume,setResume]=useState<{target:Choice;at:number}|null>(null);
   const [requiredOnly,filterRequired]=useState(false);
@@ -150,7 +151,7 @@ export function FormCoach({exit}:{exit:()=>void}){
   const text=current?prompts[current.key][{en:0,hi:1,bn:2}[lang]]:'';
   function reset(stale=false){
     if(section.current?.matches(':focus-within'))section.current.querySelector('select')?.focus();
-    review(false);setIssues(null);
+    setPaused(false);review(false);setIssues(null);
     const available=scan();
     const target=stale&&choice?available.find(item=>item.form===choice.form):undefined;
     // Only keep the consecutive, unchanged steps the learner already passed.
@@ -164,18 +165,22 @@ export function FormCoach({exit}:{exit:()=>void}){
   }
   function begin(target:Choice,at=0,only=false){
     if(!unchanged(target)){reset(true);return}
-    review(false);setIssues(null);
+    setPaused(false);review(false);setIssues(null);
     filterRequired(only);setResume(null);warn(false);move(at);choose(target);
+  }
+  function continueFromPause(){
+    if(!choice||!unchanged(choice)){reset(true);return}
+    setPaused(false);
   }
   function navigate(next:number){
     if(!choice||!unchanged(choice)){reset(true);return}
     if(next>=0&&next<=stepsInGuide.length)move(next);
   }
   useLayoutEffect(()=>{
-    if(!choice)return;
+    if(!choice||paused)return;
     if(!current)reviewHeading.current?.focus();
-    else if(!reviewing)focusButton.current?.focus();
-  },[choice,index,reviewing]);
+    else if(!reviewing||document.activeElement!==current.node)focusButton.current?.focus();
+  },[choice,index,reviewing,paused]);
   function collectIssues():Issue[]{
     return stepsInGuide.flatMap((field,at)=>{
       const kind=reason(field);
@@ -212,7 +217,7 @@ export function FormCoach({exit}:{exit:()=>void}){
     };
   },[choice,current,requiredOnly]);
   useLayoutEffect(()=>{
-    if(!choice||!current)return;
+    if(paused||!choice||!current)return;
     if(!unchanged(choice)){reset(true);return}
     const el=current.node;
     // Listen only on this field and only act on an explicit return shortcut.
@@ -277,7 +282,7 @@ export function FormCoach({exit}:{exit:()=>void}){
       }
       window.removeEventListener('scroll',schedule,true);window.removeEventListener('resize',schedule);
     };
-  },[choice,current]);
+  },[choice,current,paused]);
   const t=(en:string,hi:string,bn:string)=>({en,hi,bn})[lang];
   const name=(key:Key)=>t(key,...translated[key]);
   const limit=current?.node instanceof HTMLInputElement?current.node:null;
@@ -303,6 +308,15 @@ export function FormCoach({exit}:{exit:()=>void}){
           <button onClick={()=>begin(choices[i],0,true)}>{requiredTitle} · {steps.filter(f=>f.required).length}/{steps.length}</button>}
       </div>)}
       <button onClick={()=>reset()}>{t('Scan again','फिर खोजें','আবার খুঁজুন')}</button>
+    </>:paused&&current?<>
+      <div className="help" role="status">
+        <b>{t('Guidance paused','निर्देश रुके हैं','নির্দেশ স্থগিত')}</b>
+        <p>{index+1} / {stepsInGuide.length} · {name(current.key)}</p>
+        {requiredOnly&&<small>{requiredTitle}</small>}
+      </div>
+      <button autoFocus className="primary" onClick={continueFromPause}>
+        {t('Resume guidance','जारी रखें','আবার চালান')}
+      </button>
     </>:current?<>
       {requiredOnly&&<><b>{requiredTitle}</b>
         <p>{t('Only recognized fields marked as required are shown. Check the rest yourself.','सिर्फ़ पहचानी गई अनिवार्य फ़ील्ड दिख रही हैं। बाकी फ़ॉर्म भी जाँचें।','শুধু চেনা আবশ্যক ঘর দেখানো হচ্ছে। বাকি ফর্মও দেখে নিন।')}</p></>}
@@ -312,20 +326,23 @@ export function FormCoach({exit}:{exit:()=>void}){
         {reviewing&&limit&&limit.maxLength>=0&&<p>{t('Maximum length','अधिकतम लंबाई','সর্বোচ্চ দৈর্ঘ্য')} · {limit.maxLength}</p>}
         <b>{name(current.key)}{current.required?t(' · Required',' · अनिवार्य',' · আবশ্যক'):''}</b><p lang={lang}>{text}</p>
       </div>
+      <button onClick={()=>setPaused(true)}>{t('Pause guidance','निर्देश रोकें','নির্দেশ থামান')}</button>
       <Voice localized lang={lang} text={text}/>
       <button ref={focusButton} aria-describedby="stepora-keys"
-        aria-keyshortcuts={reviewing?'ArrowRight':'ArrowLeft ArrowRight'}
+        aria-keyshortcuts={reviewing?'ArrowRight Escape':'ArrowLeft ArrowRight Escape'}
         onKeyDown={event=>{
           if(event.altKey||event.metaKey||event.shiftKey||event.ctrlKey||event.defaultPrevented||
-            event.nativeEvent.isComposing||!['ArrowRight','ArrowLeft'].includes(event.key))return;
+            event.nativeEvent.isComposing||!['ArrowRight','ArrowLeft','Escape'].includes(event.key))return;
           event.preventDefault();event.stopPropagation();
           if(event.repeat)return;
+          if(event.key==='Escape'){setPaused(true);return}
           if(reviewing){
             if(event.key==='ArrowRight')navigate(stepsInGuide.length);
           }else navigate(index+(event.key==='ArrowRight'?1:-1));
         }}
         onClick={()=>unchanged(choice)?current.node.focus():reset(true)}>{t('Focus field','फ़ील्ड पर जाएँ','ঘরে যান')}</button>
       <small id="stepora-keys">{reviewing?t('→ Review','→ समीक्षा','→ পর্যালোচনা'):t('← Previous · → Next or finish','← पिछला · → अगला या समाप्त','← আগের · → পরের বা শেষ')}<br/>
+        {t('Esc pauses guidance. ','Esc से निर्देश रोकें। ','Esc দিয়ে নির্দেশ থামান। ')}
         {t('Enter opens the field. Ctrl + Shift + Space returns here.','Enter से फ़ील्ड पर जाएँ। Ctrl + Shift + Space से वापस आएँ।','Enter দিয়ে ঘরে যান। Ctrl + Shift + Space দিয়ে ফিরে আসুন।')}</small>
       {reviewing?<button className="primary" onClick={()=>navigate(stepsInGuide.length)}>
         {t('Back to review','समीक्षा पर लौटें','পর্যালোচনায় ফিরুন')}</button>:
@@ -342,7 +359,7 @@ export function FormCoach({exit}:{exit:()=>void}){
         <button onClick={()=>unchanged(choice)?setIssues(collectIssues()):reset(true)}>{t('Check again','फिर जाँचें','আবার যাচাই করুন')}</button>
       </div>}
       <button onClick={()=>reset()}>{t('Review fields again','फ़ील्ड दोबारा देखें','ঘরগুলো আবার দেখুন')}</button></>}
-    {choice&&requiredOnly&&<button onClick={()=>begin(choice)}>{t('Restart with all supported fields','सभी उपलब्ध फ़ील्ड से फिर शुरू करें','সব পরিচিত ঘর নিয়ে আবার শুরু করুন')}</button>}
+    {choice&&!paused&&requiredOnly&&<button onClick={()=>begin(choice)}>{t('Restart with all supported fields','सभी उपलब्ध फ़ील्ड से फिर शुरू करें','সব পরিচিত ঘর নিয়ে আবার শুরু করুন')}</button>}
     <button onClick={exit}>{t('Stop guidance','निर्देश बंद करें','নির্দেশ বন্ধ করুন')}</button>
   </section>;
 }
