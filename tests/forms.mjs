@@ -23,7 +23,28 @@ export async function checkForms(page){
   await click('Next field');
   await click('Previous field');
   await visible('Workshop · Required');
+  await click('Next field');
+  await click('Next field');
+  await page.locator('#toggle-location').click();
+  await visible('The form changed. Review the fields again.');
+  await click('Resume at District');
+  await visible('2 of 4 steps completed');
+  await click('Focus field');
+  assert.equal(await page.evaluate(()=>document.activeElement.closest('label').id),'location');
+  await page.locator('#toggle-location').click();
+  await click('Resume at Language');
+  await visible('2 of 3 steps completed');
+  const time=page.locator('form').first().locator('select').nth(1);
+  await time.evaluate(el=>el.required=false);
+  await visible('Resume at Time slot');
+  // Change again while paused. A stale confirmation must never advance.
+  await time.evaluate(el=>el.required=true);
+  await click('Resume at Time slot');
+  assert.equal(await panel.getByRole('button',{name:/^Resume at/}).count(),0);
+  await click('Guide form 1');
+  await visible('0 of 3 steps completed');
   await click('Stop guidance');
+  console.log('PASS resume after adding and removing a field, changed requirement and stale confirmation');
   await click('Guide form fields');
   await click('Guide form 2');
   await panel.getByLabel('Guidance language').selectOption('hi');
@@ -37,7 +58,7 @@ export async function checkForms(page){
   await page.locator('#city').evaluate(el=>el.disabled=true);
   await visible('The form changed. Review the fields again.');
   await visible('Job title → Work mode → Experience level');
-  await click('Guide form 2');
+  await click('Restart form 2');
   await click('Next field');
   await click('Next field');
   await click('Finish guidance');
@@ -63,6 +84,7 @@ export async function checkForms(page){
   assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('form')),'external');
   await page.evaluate(()=>document.body.insertAdjacentHTML('beforeend','<input type="password" form="external">'));
   await visible('The form changed. Review the fields again.');
+  assert.equal(await panel.getByRole('button',{name:/^Resume at/}).count(),0);
   assert.equal(await panel.getByRole('button',{name:/^Guide form \d/}).count(),2);
   await click('Stop guidance');
   await page.evaluate(()=>{

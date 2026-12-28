@@ -110,3 +110,7 @@ Local tests passed for multilingual goals, selected spelling corrections, ambigu
 ### 1.6.2 label matching
 
 [Form fixtures](../tests/forms.mjs) passed locally in Chromium with simulated storage. Cases include nested formatting, a decorative icon, a Bengali label with an English alias, a separate required marker, conflicting labels, an editable label and a change during guidance. Only reviewed names qualify. Unrecognized qualifiers such as “of birth” exclude the field.
+
+### 1.7 resume after a form changes
+
+[Form tests](../tests/forms.mjs) ran locally with simulated extension APIs in Chromium. The workshop retained the first two steps when a district control appeared and disappeared. Changing a previous required flag moved the proposed restart point back. A second change invalidated the pending confirmation. The sensitive-control fixture offered no resume action.
