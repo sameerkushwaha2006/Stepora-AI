@@ -28,7 +28,8 @@ for name in sys.argv[1:]:
  time.sleep(.16)
 `,...names]);
 const dashboard=await ctx.newPage();await dashboard.goto(new URL('dashboard.html',worker.url()).href);
-const sites=['https://developer.mozilla.org/en-US/','https://github.com/','https://en.wikipedia.org/wiki/JavaScript','https://playwright.dev/'];
+import {cases,exercise} from './publicControls.mjs';
+const sites=['https://developer.mozilla.org/en-US/','https://github.com/','https://en.wikipedia.org/wiki/JavaScript','https://playwright.dev/',...Object.keys(cases)];
 let passed=0;
 try{
 for(const url of sites){
@@ -36,6 +37,7 @@ for(const url of sites){
  const panel=p.getByLabel('Stepora button guide',{exact:true});
  const click=name=>panel.getByRole('button',{name,exact:true}).click();
  try{
+ if(url.includes("web.dev"))await p.setViewportSize({width:1900,height:1000});
  const response=await p.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
  console.log('SITE',url,response.status());await p.waitForTimeout(1700);
  async function activate(){
@@ -53,6 +55,7 @@ for(const url of sites){
  }
  await activate();await click('Record buttons');
  console.log('ENTRY',url,await panel.locator('h2').innerText(),await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))));
+ if(cases[url]){await exercise({p,url,panel,click,dashboard});passed++;continue;}
  const site=sites.indexOf(url);
  const target=p.locator(["header button:visible","header button[aria-expanded]:visible","#p-lang-btn-checkbox","button.DocSearch:visible"][site]).first();
  const link=p.locator(['header a[href="/en-US/docs/Web/HTML"]:visible','header a[href="https://github.com/features/actions"]:visible','header input[type=search]:visible','#docsearch-input'][site]).first();
@@ -154,7 +157,7 @@ for(const url of sites){
    console.log('ENTRY PASS language menu and Hindi exit, 2 steps, no destination injection');
  }
  passed++;
- }catch(e){console.log('ENTRY FAIL',url,e.message.slice(0,500),e.stack.split('\n').filter(s=>s.includes('entry.mjs')).slice(-2),await panel.innerText({timeout:1000}).catch(()=>''))}finally{await p.close()}
+ }catch(e){console.log('ENTRY FAIL',url,e.message.slice(0,500),e.stack.split('\n').filter(s=>s.includes('entry.mjs')||s.includes('publicControls.mjs')).slice(-2),await panel.innerText({timeout:1000}).catch(()=>''))}finally{await p.close()}
 }
 }finally{await ctx.close();await rm(dir,{recursive:true,force:true})}
 console.log('ENTRY checks',passed,'of',sites.length);

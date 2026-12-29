@@ -227,3 +227,85 @@ for(const path of ['/delete','/profile?action=delete','/login?token=abc','/payme
   assert.equal(targetLabel(link,[link]),undefined);
 }
 console.log('PASS changing menu state, renamed and missing targets, alternate language boundary and unsafe legacy routes');
+
+for(const query of ['?hl=de','?locale=en-US','?language=zh-Hant']){
+  const nodes=render('<a href="/stories'+query+'">Journal</a>');
+  const id=targetLabel(nodes[0],nodes);
+  assert.match(id,/^Link · ~Follow:/);
+  assert.equal(matchSemantic(id,nodes).target,nodes[0]);
+  assert.equal(id.includes(query),false);
+}
+for(const query of ['?hl=de&hl=it','?hl=private@example.org','?hl=en&token=t','?locale=../../delete']){
+  const nodes=render('<a href="/stories'+query+'">Journal</a>');
+  assert.equal(targetLabel(nodes[0],nodes),undefined);
+}
+const queryFields=[
+  '<form action="/results"><input name=q type=text aria-label="Find"></form>',
+  '<form method=get action="/find"><input type=text name=query role=combobox aria-autocomplete=list></form>'
+];
+for(const markup of queryFields){
+  const nodes=render(markup);
+  const id=targetLabel(nodes[0],nodes,'Type');
+  assert.match(id,/^~Type:/);
+  nodes[0].value='PRIVATE_TYPED_TEXT';
+  assert.equal(targetLabel(nodes[0],nodes,'Type'),id);
+}
+for(const html of [
+  '<form method=post action="/search"><input type=text name=q></form>',
+  '<form action="/search"><input type=text name=q><input type=password></form>',
+  '<form action="https://other.example/search"><input type=text name=q></form>',
+  '<form action="/search"><input type=text name=q autocomplete="one-time-code"></form>',
+  '<form action="/profile"><input type=text name=q placeholder="Search"></form>',
+  '<form action="/search"><input type=text name=q><input type=email></form>'
+]){
+  const nodes=render(html);
+  assert.equal(targetLabel(nodes[0],nodes,'Type'),undefined,html);
+}
+console.log('PASS localized destinations, query markers, private, foreign and mixed form exclusions');
+for(const [path,allowed] of [
+  ['/docs/6.0/getting-started/install/',true],
+  ['/action/install/',false],['/docs/delete/install/',false],
+  ['/docs/chapter/install/?action=run',false]
+]){
+  const nodes=render('<a href="'+path+'">Docs</a>');
+  assert.equal(!!targetLabel(nodes[0],nodes),allowed,path);
+}
+const external=render('<form id=search-form action="https://provider.example/find"><input type=text name=q><button>Search</button></form>');
+assert.match(targetLabel(external[0],external,'Focus'),/^~Focus:/);
+assert.equal(targetLabel(external[1],external),undefined);
+external[0].form.method='post';
+assert.equal(targetLabel(external[0],external,'Type'),undefined);
+win.HTMLElement.prototype.getBoundingClientRect=()=>({width:40,height:40});
+for(const [href,allowed] of [['javascript:void(0)',true],['javascript:deleteAccount()',false],['/delete',false]]){
+  const nodes=render('<nav><a style="cursor:pointer" href="'+href+'"><i class="icon-menu">&#xf012;</i></a></nav>');
+  const label=targetLabel(nodes[0],nodes);
+  assert.equal(!!label,allowed,href);
+  if(label){
+    assert.equal(matchSemantic(label,nodes).target,nodes[0]);
+    nodes[0].firstChild.className='icon-close';
+    assert.equal(matchSemantic(label,nodes).target,null);
+  }
+}
+render('<header><locale-menu></locale-menu></header><footer><locale-menu></locale-menu></footer>');
+const menus=[...win.document.querySelectorAll('locale-menu')].map(host=>{
+  const root=host.attachShadow({mode:'open'});
+  root.innerHTML='<button aria-haspopup=true>Language</button>';
+  return root.firstChild;
+});
+const headerId=targetLabel(menus[0],menus);
+assert.ok(headerId);
+assert.equal(matchSemantic(headerId,menus.reverse()).target,menus[1]);
+console.log('PASS shadow menu scopes, icon changes, delegated search and documentation navigation');
+for(const button of menus){
+  button.getRootNode().host.setAttribute('aria-label','Select a display language');
+  button.setAttribute('aria-controls','locale-menu');
+}
+const picker=targetLabel(menus[1],menus);
+assert.ok(picker);
+menus.forEach(button=>button.textContent='Deutsch');
+assert.equal(matchSemantic(picker,menus).target,menus[1]);
+menus[1].textContent='Delete';
+assert.equal(matchSemantic(picker,menus).target,null);
+menus[1].textContent='Deutsch';
+menus[1].setAttribute('aria-controls','font-menu');
+assert.equal(matchSemantic(picker,menus).target,null);

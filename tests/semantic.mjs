@@ -6,6 +6,9 @@ export async function semanticFlow(page,browser,worker){
   await page.route(url,r=>r.fulfill({contentType:'text/html',body:`
     <form><input type=password><input type=search id=unsafe></form>
     <button id=run>Run workflow</button>
+    <div><button id="popup" aria-haspopup="menu" aria-expanded="false" aria-label="Categories"
+      onpointerdown="this.setAttribute('aria-expanded','true');this.parentNode.setAttribute('aria-hidden','true')">Categories</button></div>
+    <button id="unchanged" aria-haspopup="menu" aria-expanded="false">Widgets</button>
     <input type=search id=find>
     <button aria-label="Topics" aria-expanded="false" onclick="this.setAttribute('aria-expanded','true');document.querySelector('nav').hidden=false"><span>☰</span></button>
     <nav hidden><details><summary>Resources</summary>
@@ -21,10 +24,12 @@ export async function semanticFlow(page,browser,worker){
   await page.goto(url);await click('Record buttons');
   await page.locator('#unsafe').click();await page.locator('#run').click();
   await visible('Recording · 0/20');
+  await page.locator('#unchanged').click();await page.waitForTimeout(850);
+  await visible('Recording · 0/20');
   await field.click();await field.pressSequentially('PRIVATE_DENIED');await visible('Recording · 1/20');
   await click('Undo last');await click('Allow search typing step');
   const actions=[
-    ()=>field.click(),()=>field.pressSequentially('PRIVATE_SEARCH',{delay:15}),
+    ()=>page.locator('#popup').click(),()=>field.click(),()=>field.pressSequentially('PRIVATE_SEARCH',{delay:15}),
     ...['button span','summary','nav a','aside button','input[type=checkbox]','input[type=radio]'].map(s=>()=>page.locator(s).first().click()),
     ()=>page.locator('body > select').press('ArrowDown')
   ];

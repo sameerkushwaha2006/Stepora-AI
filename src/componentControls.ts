@@ -1,4 +1,10 @@
+import {iconCommand} from './semantic';
 import {selector} from './controls';
+
+function candidate(el:Element){
+  return el.matches(selector)||el.childElementCount===1&&el.matches('div,span')&&
+    !!el.firstElementChild?.matches('i,svg')&&!!iconCommand(el);
+}
 
 // Query each open tree once, including nested components. Never inspect Stepora's UI.
 export function pageControls(panel: HTMLElement, observer?: MutationObserver) {
@@ -14,7 +20,7 @@ export function pageControls(panel: HTMLElement, observer?: MutationObserver) {
     for (const el of root.querySelectorAll('*')) {
       if (el === panel) continue;
       if (el.shadowRoot) roots.push(el.shadowRoot);
-      if (el.matches(selector)) nodes.push(el);
+      if (candidate(el)) nodes.push(el);
     }
   }
   return nodes;
@@ -23,5 +29,5 @@ export function pageControls(panel: HTMLElement, observer?: MutationObserver) {
 export function clickedControl(event: MouseEvent, panel: HTMLElement) {
   const path = event.composedPath();
   if (path.includes(panel)) return;
-  return path.find((node): node is Element => node instanceof Element && node.matches(selector));
+  return path.find((node): node is Element => node instanceof Element && candidate(node));
 }
