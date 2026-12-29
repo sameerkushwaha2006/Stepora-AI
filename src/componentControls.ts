@@ -15,7 +15,7 @@ export function pageControls(panel: HTMLElement, observer?: MutationObserver) {
     observer?.observe(root, {
       childList:true, subtree:true, characterData:true, attributes:true,
       attributeFilter:['open','aria-controls','aria-expanded','aria-haspopup','aria-pressed','aria-checked','href','target','download','ping','attributionsrc','type','form','contenteditable','class','style','disabled','hidden',
-        'aria-label','aria-labelledby','id','aria-disabled','aria-hidden','inert','role','slot','name','for','checked','action','aria-selected','hreflang','lang','autocomplete','readonly','data-sensitive','data-private','placeholder','title','alt','method']
+        'aria-label','aria-labelledby','id','aria-disabled','aria-hidden','inert','role','slot','name','for','checked','action','aria-selected','hreflang','lang','autocomplete','readonly','data-sensitive','data-private','placeholder','title','alt','method','tabindex','aria-placeholder','aria-readonly','inputmode','aria-autocomplete']
     });
     for (const el of root.querySelectorAll('*')) {
       if (el === panel) continue;

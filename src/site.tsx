@@ -1,4 +1,4 @@
-import {descriptor,display,isSearch,targetLabel,verb} from './semantic';
+import {descriptor,display,editor,fieldAction,targetLabel,verb} from './semantic';
 import {PathEditor} from './PathEditor';
 import {FormCoach} from './FormCoach';
 import { GoalBuilder } from './GoalBuilder';
@@ -18,6 +18,7 @@ type Match=ReturnType<typeof resolveControl>;
 const empty:Match={satisfied:false,suggestion:undefined,label:undefined,count:0,target:null,renamed:false};
 
 function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
+  const focusedField=useRef<Element|null>(null);
   const popupGesture=useRef<Element|null>(null);
   const restoreFormFocus=useRef(false);
   const controls=()=>pageControls(host);
@@ -276,16 +277,28 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       };
       pending=window.setTimeout(verify,0);
     }
-    function searchEvent(e:Event){
-      if(!e.isTrusted||e.composedPath().includes(host))return;
-      const el=e.composedPath()[0];
-      if(!(el instanceof HTMLInputElement)||!isSearch(el))return;
-      const typingEvent=e.type==='input';
-      if(typingEvent&&(!(e instanceof InputEvent)||!e.inputType.startsWith('insert')||(!playing&&!typing)))return;
-      const op=typingEvent?'Type':'Focus';
-      const last=draft.at(-1);
-      if(!playing&&descriptor(last)&&verb(last)===op&&identifyButton(el,last)===last)return;
+    function eventField(e:Event){
+      const path=e.composedPath();
+      if(!e.isTrusted||path.includes(host))return;
+      return path.find((n): n is Element=>n instanceof Element&&editor(n));
+    }
+    function fieldEvent(e:Event){
+      const el=eventField(e);
+      if(!el||!el.matches(':focus'))return;
+      const op=fieldAction(el);
+      if(!op)return;
+      if(e.type==='input'){
+        if(op!=='Focus'||!(e instanceof InputEvent)||!e.inputType.startsWith('insert')||(!playing&&!typing))return;
+        const last=draft.at(-1);
+        if(!playing&&descriptor(last)&&verb(last)==='Type'&&identifyButton(el,last)===last)return;
+        semantic(el,'Type');return;
+      }
+      if(focusedField.current===el)return;
+      focusedField.current=el;
       semantic(el,op);
+    }
+    function blurField(e:FocusEvent){
+      if(e.isTrusted&&e.composedPath().includes(focusedField.current as Element))focusedField.current=null;
     }
     // Some popup libraries open on pointerdown and hide the trigger from
     // accessibility APIs before dispatching (or suppressing) click.
@@ -313,10 +326,10 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       const el=clickedControl(e,host);
       if(!el) return;
       if(e.detail&&popupGesture.current===el){if(!pending)popupGesture.current=null;return}
+      if(editor(el)){fieldEvent(e);return}
       // A checkbox has already toggled at native click dispatch. A cancelled
       // activation is reverted before the deferred state check.
       if(el instanceof HTMLInputElement){
-        if(isSearch(el)){searchEvent(e);return}
         // Some popup launchers cancel the checkbox default, so no change fires.
         if(el.matches('input[type=checkbox][role=button][aria-haspopup]:not([aria-expanded]):not([aria-controls])')&&!wikiMenu(el)){
           semantic(el,'Press');return;
@@ -399,14 +412,14 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     // Only accept focus associated with a trusted Tab or field pointer gesture.
     let tabTime=-Infinity;
     function pointerSearch(e:PointerEvent){
-      const field=e.composedPath()[0];
+
       tabTime=-Infinity;
-      if(!e.isTrusted||e.button!==0||e.composedPath().includes(host)||!(field instanceof HTMLInputElement)||!isSearch(field))return;
+      if(!e.isTrusted||e.button!==0||e.composedPath().includes(host)||!eventField(e))return;
       tabTime=performance.now();
-      if(field.matches(':focus'))searchEvent(e);
+      fieldEvent(e);
     }
     function focusSearch(e:FocusEvent){
-      if(performance.now()-tabTime<300)searchEvent(e);
+      if(performance.now()-tabTime<300)fieldEvent(e);
       tabTime=-Infinity;
     }
     function menuKey(e:KeyboardEvent){
@@ -419,7 +432,8 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     window.addEventListener('focusin',focusSearch,true);
     window.addEventListener('pointerdown',popupDown,true);
     window.addEventListener('pointerdown',pointerSearch,true);
-    window.addEventListener('input',searchEvent,true);
+    window.addEventListener('focusout',blurField,true);
+    window.addEventListener('input',fieldEvent,true);
     window.addEventListener('change',changed,true);
     window.addEventListener('click',handle,true);
     if(playing)window.addEventListener('resize',scan);
@@ -430,7 +444,8 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       window.removeEventListener('focusin',focusSearch,true);
       window.removeEventListener('pointerdown',popupDown,true);
       window.removeEventListener('pointerdown',pointerSearch,true);
-      window.removeEventListener('input',searchEvent,true);
+      window.removeEventListener('focusout',blurField,true);
+      window.removeEventListener('input',fieldEvent,true);
       window.removeEventListener('change',changed,true);
       window.removeEventListener('click',handle,true);
     };
@@ -474,7 +489,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       {mode==='idle' && <><h2>{guide.length?'Your button guide':'Teach a workflow'}</h2>
         <p>Choose a path or record a new one. After navigation, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
       {mode==='record' && <><h2>Recording · {draft.length}/20</h2>
-        <p>{draft.length===20?'Limit reached. Review your steps.':'Use a safe control, same-site link or search box. Changing sites ends access. No input values are saved.'}</p>
+        <p>{draft.length===20?'Limit reached. Review your steps.':'Click a control or focus a text field. Only search boxes support an optional typing step. No typed text is saved.'}</p>
         <button aria-pressed={typing} onClick={e=>{if(e.isTrusted)allowTyping(!typing)}}>{typing?'Stop search typing steps':'Allow search typing step'}</button></>}
       {mode==='review' && <><h2>Review steps</h2><p>Clicks are real. Start the trial, then return to the first page in this tab. Reopen Stepora after navigation on the same site.</p></>}
       {previewing && <small>Draft trial · reopen Stepora in this tab after navigation</small>}

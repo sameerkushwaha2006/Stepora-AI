@@ -1,4 +1,4 @@
-import {unsafeRoute,descriptor,matchSemantic,extraSelector,type Descriptor} from './semantic';
+import {editor,unsafeRoute,descriptor,matchSemantic,extraSelector,type Descriptor} from './semantic';
 import {toolbarGoal} from './search';
 // A closed vocabulary prevents storing arbitrary page text, user names or form values.
 const names = [
@@ -235,6 +235,7 @@ export function stateStep(label:Label){
 }
 export function identifyButton(el: Element | null, desired?:Label): Label | undefined {
   if(descriptor(desired))return el?matchSemantic(desired,[el]).label:undefined;
+  if(el&&editor(el))return;
   if(el instanceof HTMLInputElement){
     const menu=wikiMenu(el);
     if(menu){
