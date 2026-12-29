@@ -58,10 +58,9 @@ for(const url of sites){
  if(url==='https://www.cricbuzz.com/'){
    // Mask only the overlapping regional banner during the test. Never
    // interact with its contents or change a consent preference.
-   const banner=p.locator('iframe[title="Cookie Banner"]').first();
-   await p.addLocatorHandler(banner,async frame=>{
-     await frame.evaluate(el=>el.style.setProperty('display','none','important'));
-   },{noWaitAfter:true});
+   const mask=()=>p.addStyleTag({content:'iframe[title="Cookie Banner"]{pointer-events:none!important;visibility:hidden!important}'}).catch(()=>{});
+   await mask();
+   p.on('domcontentloaded',mask);
  }
  await click('Record buttons');
  console.log('ENTRY',url,await panel.locator('h2').innerText(),await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))));
