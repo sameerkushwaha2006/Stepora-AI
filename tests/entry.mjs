@@ -39,19 +39,34 @@ for(const url of sites){
  const response=await p.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
  console.log('SITE',url,response.status());await p.waitForTimeout(1700);
  async function activate(){
- await p.bringToFront();keys('Control_L+Shift_L+y');await p.waitForTimeout(800);
- console.log('popup',await worker.evaluate(async()=> (await chrome.runtime.getContexts({})).map(c=>c.contextType)));
- await dashboard.evaluate(()=>{const doc=chrome.extension.getViews({type:'popup'})[0].document;doc.querySelector('#follow').click();doc.querySelector('#open').click()});
+   for(let attempt=0;attempt<3;attempt++){
+     await p.bringToFront();keys('Control_L+Shift_L+y');
+     try{
+       await dashboard.waitForFunction(()=>!!chrome.extension.getViews({type:'popup'})[0]?.document.querySelector('#open'),null,{timeout:3500,polling:80});
+       await dashboard.evaluate(()=>{
+         const doc=chrome.extension.getViews({type:'popup'})[0].document;
+         doc.querySelector('#follow').click();doc.querySelector('#open').click();
+       });
+       await panel.waitFor();return;
+     }catch(e){if(attempt===2)throw e;keys('Escape')}
+   }
  }
  await activate();await click('Record buttons');
  console.log('ENTRY',url,await panel.locator('h2').innerText(),await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))));
  const site=sites.indexOf(url);
  const target=p.locator(["header button:visible","header button[aria-expanded]:visible","#p-lang-btn-checkbox","button.DocSearch:visible"][site]).first();
- const link=p.locator(['header a[href="/en-US/docs/Web/HTML"]:visible','header a[href="https://github.com/features/actions"]:visible','#searchInput','#docsearch-input'][site]).first();
+ const link=p.locator(['header a[href="/en-US/docs/Web/HTML"]:visible','header a[href="https://github.com/features/actions"]:visible','header input[type=search]:visible','#docsearch-input'][site]).first();
  const visible=text=>panel.getByText(text,{exact:true}).waitFor();
  async function count(n){
    await visible('Recording · '+n+'/20');
    console.log('COUNT',url,n,await panel.locator('li').last().textContent());
+ }
+ async function typeSearch(example){
+   // The search widget can replace the original input when its JS loads.
+   await p.waitForTimeout(750);
+   if(!await link.evaluate(e=>e.matches(':focus')))await link.click();
+   assert.ok(await link.evaluate(e=>e.matches(':focus')&&e.type==='search'));
+   await p.keyboard.type(example,{delay:70});
  }
  async function dismissLanguages(){
    const language=p.locator('a[hreflang="hi"]:visible').first();
@@ -70,7 +85,7 @@ for(const url of sites){
  }else{
    if(site===2)await dismissLanguages();
    await link.click();await count(2);
-   await link.pressSequentially('planet',{delay:70});await count(3);
+   await typeSearch('planet');await count(3);
    await p.keyboard.press('Escape');
  }
  await p.reload({waitUntil:'domcontentloaded'});await click('Continue recording');await count(site<2?2:3);
@@ -83,7 +98,7 @@ for(const url of sites){
  await target.click();await visible('Step 2 of '+total);
  if(site===2)await dismissLanguages();
  await link.click();
- if(site>=2){await visible('Step 3 of 3');await link.pressSequentially('moon',{delay:70})}
+ if(site>=2){await visible('Step 3 of 3');await typeSearch('moon')}
  await visible('Guide complete');
  console.log('ENTRY PASS',url,'refresh, save, replay',total);
  if(site===0||site===1){
@@ -110,7 +125,14 @@ for(const url of sites){
    await click('Back to guide');
    await p.goto('https://github.com/microsoft/vscode',{waitUntil:'domcontentloaded',timeout:25000});
    await p.waitForTimeout(1400);
-   console.log('Repository menus',await p.locator('button:visible,summary:visible').evaluateAll(ns=>ns.map(b=>[b.getAttribute('aria-label'),b.innerText.trim().slice(0,28),b.getAttribute('aria-expanded')]).filter(x=>/more|actions|options|menu|navigation/i.test(x.join(' '))).slice(0,10)));
+   const more=p.locator('button[aria-expanded]:visible').filter({hasText:/more\s+items/i}).first();
+   await more.waitFor();
+   console.log('Repository menu',await more.evaluate(e=>e.outerHTML.slice(0,420)));
+   await click('Record buttons');await more.click();await count(1);
+   await p.reload({waitUntil:'domcontentloaded'});await click('Continue recording');await count(1);
+   await click('Review steps');await click('Save guide');await visible('Guide saved on this device.');
+   await click('Start guide');await visible('Step 1 of 1');await more.click();await visible('Guide complete');
+   console.log('ENTRY PASS repository More items');
  }
  if(site===2){
    await click('Back to guide');
@@ -128,7 +150,7 @@ for(const url of sites){
    await click('Review steps');await click('Save guide');await visible('Guide saved on this device.');
    await click('Start guide');await visible('Step 1 of 2');await target.click();await visible('Step 2 of 2');
    await exit();
-   assert.ok(await dashboard.evaluate(async()=>!Object.values(await chrome.storage.session.get(null)).some(x=>x?.origin==='https://en.wikipedia.org'&&x?.value?.mode==='play')));
+   await dashboard.waitForFunction(async()=>!Object.values(await chrome.storage.session.get(null)).some(x=>x?.origin==='https://en.wikipedia.org'&&x?.value?.mode==='play'),null,{timeout:5000,polling:100});
    console.log('ENTRY PASS language menu and Hindi exit, 2 steps, no destination injection');
  }
  passed++;

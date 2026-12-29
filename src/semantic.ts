@@ -66,7 +66,11 @@ function safeGroup(el:HTMLElement){
     try{if(new URL(form.action,document.baseURI).origin!==location.origin)return false}catch{return false}
   }
   if(form.getAttribute('method')?.toLowerCase()==='post'||risky(form.getAttribute('action')||'')||form.hasAttribute('target'))return false;
-  return !form.querySelector('textarea,[contenteditable],input:not([type=hidden],[type=search],[type=checkbox],[type=radio],[type=submit],[type=button],[role=searchbox],[role=search] input[type=text],search input[type=text])');
+  if(form.querySelector('textarea,[contenteditable],[autocomplete*=password i],[autocomplete=one-time-code i]'))return false;
+  return [...form.querySelectorAll('input')].every(input=>
+    ['hidden','search','checkbox','radio','submit','button'].includes(input.type)||
+    input.type==='text'&&(input.getAttribute('role')==='searchbox'||!!input.closest('search,[role=search]')));
+
 }
 export function isSearch(el:Element):boolean{
   return el instanceof HTMLInputElement&&(el.type==='search'||(el.type==='text'&&(el.getAttribute('role')==='searchbox'||!!el.closest('[role=search],search'))))&&
@@ -127,7 +131,12 @@ function describe(el:Element,desired?:Verb){
     action=desired==='Type'?'Type':'Focus';
     name='search';
   }else{
-    if(el.matches('[role=option]')&&(!el.closest('[role=listbox]')||el.closest('[role=search],search,form')))return;
+    if(el.matches('[role=option]')){
+      const list=el.closest('[role=listbox]');
+      if(!list||el.closest('[role=search],search,form,[role=combobox]'))return;
+      if(list.id&&[...document.querySelectorAll('input[aria-controls],input[aria-owns]')].some(input=>
+        [input.getAttribute('aria-controls'),input.getAttribute('aria-owns')].join(' ').split(/\s+/).includes(list.id)))return;
+    }
     if(el.matches('input,select')&&sensitive.test([el.id,el.getAttribute('name'),el.getAttribute('autocomplete')].join(' ')))return;
     name=nameOf(el);if(!name)return;
     if(el instanceof HTMLAnchorElement)action=linkKind(el);
@@ -157,7 +166,9 @@ function describe(el:Element,desired?:Verb){
   const kind=action==='Focus'||action==='Type'?'search':el instanceof HTMLInputElement?el.type:role;
   // Accessible names often alternate between 'Open …' and 'Close …'.
   const identity=(action==='Open'||action==='Close')?name.replace(/^(open|close|show|hide|expand|collapse)\s+/i,''):name;
-  const key=fingerprint(location.origin+'|'+kind+'|'+identity.toLowerCase()+(el instanceof HTMLAnchorElement?'|'+el.pathname+el.search:'')+(action==='Language'?'|'+el.getAttribute('hreflang'):''));
+  const route=el instanceof HTMLAnchorElement?'|'+el.origin+el.pathname+el.search+el.hash:'';
+  const language=action==='Language'?'|'+el.getAttribute('hreflang'):'';
+  const key=fingerprint(location.origin+'|'+kind+'|'+identity.toLowerCase()+route+language);
   const base=(action==='Follow'?'Link · ':'')+'~'+action+':'+key;
   return {base,action};
 }

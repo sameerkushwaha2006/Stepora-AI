@@ -269,7 +269,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       const verify=()=>{
         pending=0;
         const after=resolveControl(label,controls());
-        if(after.target===el&&after.satisfied)capture(label);
+        if(after.satisfied&&(after.target===el||!el.isConnected))capture(label);
         else if(performance.now()<until)pending=window.setTimeout(verify,50);
         else tell('Step unchanged. Check the control state.');
       };
