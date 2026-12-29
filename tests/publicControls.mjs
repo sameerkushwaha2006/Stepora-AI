@@ -6,7 +6,21 @@ export const cases={
     press('.menu-more .icon-menu'),press('a.btn-close .close-m-i:visible'),
     press('nav .icon-search:visible'),focus('#s'),type('#s')
   ],
-  'https://web.dev/?hl=de':({press,focus,type,navigate,p})=>[focus('devsite-search input:visible'),type('devsite-search input:visible'),press('devsite-header button.devsite-tabs-dropdown-only:visible'),async()=>{await p.keyboard.press('Escape');await press('devsite-header devsite-language-selector button:visible')()},async replay=>{await p.keyboard.press('Escape');await navigate('devsite-header a[href*="/blog"]:visible')(replay)}],
+  'https://web.dev/?hl=de':({press,focus,type,navigate,p})=>[
+    focus('devsite-search input:visible'),type('devsite-search input:visible'),
+    async()=>{
+      const button='devsite-header button.devsite-tabs-dropdown-only:visible';
+      await press(button)();
+      await p.locator(button+'[aria-expanded=true]').first().waitFor();
+      await p.keyboard.press('Escape');
+    },
+    async()=>{
+      await press('devsite-header devsite-language-selector button:visible')();
+      await p.locator('a[role=menuitem][lang=en]:visible').first().waitFor({timeout:4000});
+      await p.keyboard.press('Escape');
+    },
+    navigate('devsite-header a[href*="/blog"]:visible')
+  ],
   'https://www.python.org/':({focus,type,navigate})=>[focus('#id-search-field'),type('#id-search-field'),navigate('nav a[href="/about/"]:visible')],
   'https://www.rust-lang.org/':({navigate})=>[navigate('a[href="/learn/get-started"]:visible')],
   'https://vuejs.org/':({press,focus,type})=>[press('button.DocSearch'),focus('#docsearch-input'),type('#docsearch-input')],
@@ -47,9 +61,15 @@ export async function exercise({p,url,panel,click,dashboard}){
       if(await panel.getByText('Continue recording?',{exact:true}).isVisible())await click('Continue recording');
     }
   };
+  const inspect=async()=>{if(url.includes('web.dev'))console.log('LANG',await p.locator('devsite-language-selector button:visible').evaluateAll(nodes=>nodes.map(el=>{
+    const path=[];
+    for(let n=el;n;n=n.parentElement||n.getRootNode().host)path.push([n.localName,n.getAttribute('aria-hidden'),n.getAttribute('aria-label')]);
+    return [el.innerText,el.getAttribute('aria-expanded'),path];
+  })).then(JSON.stringify))};
   const steps=cases[url]({p,press,focus,type,navigate,selector});
   await click('Allow search typing step');
   for(const [i,act] of steps.entries()){
+    if(i===3)await inspect();
     await act(false);await p.waitForTimeout(450);
     console.log('ACT',url,i+1,await panel.locator('h2').innerText({timeout:3000}));
     await count(i+1);
@@ -61,6 +81,7 @@ export async function exercise({p,url,panel,click,dashboard}){
   await p.goto(start,{waitUntil:'domcontentloaded',timeout:25000});await p.waitForTimeout(1700);
   await click('Start guide');
   for(const [i,act] of steps.entries()){
+    if(i===3)await inspect();
     await visible('Step '+(i+1)+' of '+steps.length);
     await act(true);
   }
