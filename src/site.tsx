@@ -372,7 +372,16 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         completeStep();
       }else if(draft.length<20){replaceDraft([...draft,name]);tell('')}
     }
+    // A search component can replace its input between focus and click.
+    // Only accept focus associated with a trusted Tab or field pointer gesture.
     let tabTime=-Infinity;
+    function pointerSearch(e:PointerEvent){
+      const field=e.composedPath()[0];
+      tabTime=-Infinity;
+      if(!e.isTrusted||e.button!==0||e.composedPath().includes(host)||!(field instanceof HTMLInputElement)||!isSearch(field))return;
+      tabTime=performance.now();
+      if(field.matches(':focus'))searchEvent(e);
+    }
     function focusSearch(e:FocusEvent){
       if(performance.now()-tabTime<300)searchEvent(e);
       tabTime=-Infinity;
@@ -385,6 +394,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     }
     document.addEventListener('keydown',menuKey,true);
     window.addEventListener('focusin',focusSearch,true);
+    window.addEventListener('pointerdown',pointerSearch,true);
     window.addEventListener('input',searchEvent,true);
     window.addEventListener('change',changed,true);
     window.addEventListener('click',handle,true);
@@ -394,6 +404,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       clearTimeout(pending);observer.disconnect();cancelAnimationFrame(frame);
       document.removeEventListener('keydown',menuKey,true);
       window.removeEventListener('focusin',focusSearch,true);
+      window.removeEventListener('pointerdown',pointerSearch,true);
       window.removeEventListener('input',searchEvent,true);
       window.removeEventListener('change',changed,true);
       window.removeEventListener('click',handle,true);

@@ -154,7 +154,7 @@ function describe(el:Element,desired?:Verb){
     if(desired===reverse||(!desired&&on))action=reverse;
   }
   if(desired&&desired!==action)return;
-  const kind=el instanceof HTMLInputElement?el.type:role;
+  const kind=action==='Focus'||action==='Type'?'search':el instanceof HTMLInputElement?el.type:role;
   // Accessible names often alternate between 'Open …' and 'Close …'.
   const identity=(action==='Open'||action==='Close')?name.replace(/^(open|close|show|hide|expand|collapse)\s+/i,''):name;
   const key=fingerprint(location.origin+'|'+kind+'|'+identity.toLowerCase()+(el instanceof HTMLAnchorElement?'|'+el.pathname+el.search:'')+(action==='Language'?'|'+el.getAttribute('hreflang'):''));

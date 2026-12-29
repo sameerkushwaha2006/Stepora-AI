@@ -206,3 +206,24 @@ assert.match(typed,/^~Type:/);
 assert.equal(unpack({version:1,origin,buttons:[open,typed]},origin).length,2);
 assert.ok(!descriptor(typed+'HIDDEN'));
 console.log('PASS generic controls, scope, replacement, search consent descriptor and protected actions');
+const iconMenu=render('<button aria-label="Open navigation" aria-expanded="false"><svg/></button>');
+const opening=targetLabel(iconMenu[0],iconMenu);
+iconMenu[0].setAttribute('aria-label','Close navigation');
+iconMenu[0].setAttribute('aria-expanded','true');
+assert.ok(matchSemantic(opening,iconMenu).satisfied);
+assert.match(targetLabel(iconMenu[0],iconMenu),/^~Close:/);
+iconMenu[0].setAttribute('aria-label','Close a different panel');
+assert.equal(matchSemantic(opening,iconMenu).target,null);
+assert.equal(matchSemantic(opening,[]).target,null);
+const languages=render('<a hreflang="fr" href="https://fr.example.test/doc">Français</a>');
+assert.equal(targetLabel(languages[0],languages),undefined);
+win.document.head.insertAdjacentHTML('beforeend','<link rel="alternate" hreflang="fr" href="https://fr.example.test/doc">');
+assert.match(targetLabel(languages[0],languages),/^~Language:/);
+languages[0].href='https://fr.example.test/logout';
+assert.equal(targetLabel(languages[0],languages),undefined);
+for(const path of ['/delete','/profile?action=delete','/login?token=abc','/payment/submit']){
+  const [link]=render('<a href="'+path+'">Help</a>');
+  assert.equal(identifyButton(link),undefined);
+  assert.equal(targetLabel(link,[link]),undefined);
+}
+console.log('PASS changing menu state, renamed and missing targets, alternate language boundary and unsafe legacy routes');

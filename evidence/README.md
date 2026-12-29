@@ -188,3 +188,9 @@ User screenshots on Wikipedia showed an existing Help link step but no additiona
 ### 1.25 reviewed Wiki menu and link capture
 
 User confirmed 1.24's same-tab reattachment works but reported missing Main menu, Tools and navigation steps. Live DOM inspection verified checkbox-backed Vector dropdowns, visible labels, and separate Tools/top-tab link locations. New synthetic and installed browser checks cover explicit menu open/close, keyboard, navigation across Help/Contents/Tools, query restrictions, duplicate pause and storage/export exclusion. Optional live Wikipedia checks exercise anonymous menu and read-only navigation without accounts, edits or form submissions. See the linked PR and CI for measured outcomes.
+
+### 1.26 semantic recorder
+
+The [1.25 baseline](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52379403404) used a fresh Chromium profile with an action shortcut added to a disposable extension manifest. Opening MDN HTML, GitHub Products, Wikipedia's language picker and Playwright Search each left the counter at zero. The shortcut invoked the browser action. The harness then selected follow and Open on this page inside the real extension popup.
+
+[PR 30](https://github.com/sameerkushwaha2006/Stepora-AI/pull/30) adds both public checks and a nine-step local browser fixture. The fixture covers opt-in search, nested controls, a client-side route, duplicate scopes, choices and export privacy. See the public step's individual ENTRY and COUNT lines for measured site coverage. Its optional workflow status alone does not establish a pass.

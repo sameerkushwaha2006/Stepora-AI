@@ -53,6 +53,10 @@ for(const url of sites){
    await visible('Recording · '+n+'/20');
    console.log('COUNT',url,n,await panel.locator('li').last().textContent());
  }
+ async function dismissLanguages(){
+   const language=p.locator('a[hreflang="hi"]:visible').first();
+   await language.waitFor();await p.keyboard.press('Escape');await language.waitFor({state:'hidden'});
+ }
  if(site>=2)await click('Allow search typing step');
  await target.click();
  await p.waitForTimeout(650);
@@ -62,7 +66,7 @@ for(const url of sites){
    if(await panel.getByText('Continue recording?').isVisible())await click('Continue recording');
    await count(2);
  }else{
-   if(site===2)await p.keyboard.press('Escape');
+   if(site===2)await dismissLanguages();
    await link.click();await count(2);
    await link.pressSequentially('planet',{delay:70});await count(3);
    await p.keyboard.press('Escape');
@@ -75,7 +79,7 @@ for(const url of sites){
  const total=site<2?2:3;
  await visible('Step 1 of '+total);
  await target.click();await visible('Step 2 of '+total);
- if(site===2)await p.keyboard.press('Escape');
+ if(site===2)await dismissLanguages();
  await link.click();
  if(site>=2){await visible('Step 3 of 3');await link.pressSequentially('moon',{delay:70})}
  await visible('Guide complete');
