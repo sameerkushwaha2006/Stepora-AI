@@ -1,0 +1,201 @@
+// Additional user-performed actions. Descriptors never contain selectors, values,
+// text, URLs or executable instructions. A fingerprint is for matching, not secrecy.
+const verbs = ['Press','Open','Close','Check','Uncheck','Choose','Select','Focus','Type','Follow','Language'] as const;
+type Verb=typeof verbs[number];
+export type Descriptor = `~${Verb}:${string}` | `Link · ~Follow:${string}`;
+export function descriptor(value:unknown): value is Descriptor {
+  return typeof value==='string' && /^(?:Link · ~Follow|~(?:Press|Open|Close|Check|Uncheck|Choose|Select|Focus|Type|Language)):[0-9a-f]{16}(?::[0-9a-f]{16})?$/.test(value);
+}
+export function verb(value:string){return value.slice(value.indexOf('~')+1).split(':')[0] as Verb}
+const captions:Record<Verb,string>={Press:'Press button',Open:'Open menu',Close:'Close menu',Check:'Check option',Uncheck:'Uncheck option',Choose:'Choose option',Select:'Change selection',Focus:'Focus search',Type:'Type your own search',Follow:'Follow link',Language:'Language link · site change'};
+export function display(value:string, target?:Element|null){
+  if(!descriptor(value))return value;
+  const text=target&&nameOf(target);
+  return captions[verb(value)]+(text&& !['Focus','Type','Select'].includes(verb(value))?' · '+text:'');
+}
+function fingerprint(s:string){
+  let a=2166136261,b=5381;
+  for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c}
+  return [a,b].map(n=>(n>>>0).toString(16).padStart(8,'0')).join('');
+}
+const norm=(s:string|null|undefined)=>s?.normalize('NFKC').replace(/\s+/g,' ').trim()||'';
+const sensitive=/(?:password|passcode|pin code|credential|secret|one.time|otp|token|private|credit.card|billing|payment|bank|recovery.code|security.code|address|phone|e.?mail|passport|ssn|cvv|autofill|api.key|two.factor)/i;
+const risk=/\b(?:consent|agree|terms|remember me|trust|share|subscribe|authorise|checkout|purchase|unsubscribe|trash|reject|deny|withdraw|close account|wipe|terminate|delete|remove|erase|destroy|transfer|send|publish|post|submit|upload|download|install|unsubscribe|subscribe|buy|cart|checkout|order|pay|purchase|donate|confirm|approve|authorize|consent|accept|grant|revoke|sign[ -]?(?:in|out|up)|log[ -]?(?:in|out)|register|authentication|oauth|edit|save|commit|merge|deploy|execute|dispatch|run|rerun|cancel|reset|disable|enable|invite|block|report|archive|billing|credentials?|passwords?|tokens?|account|settings\/security|sessions?|logout|disconnect|connect|start workflow|create|fork|star|follow|unfollow|subscribe|disable|credentials)\b|हटाएँ|मिटाएँ|भुगतान|पुष्टि|लॉग इन|মুছুন|পেমেন্ট/i;
+function risky(s:string){return risk.test(s.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]/g,' '))||sensitive.test(s)}
+const blocked='[aria-autocomplete] [role=option],[data-action*=delete i],[data-action*=submit i],[contenteditable],[inert],[hidden],[aria-hidden=true],[aria-disabled=true],:disabled,textarea,[role=textbox],[role=application] [data-private],[data-sensitive],[data-private]';
+function excluded(el:Element){
+  for(let n:Element|null=el;n;){
+    if((n!==el&&n.matches('form,[role=form]')&&!el.closest('form,[role=form]'))||n.matches(blocked)||(n.assignedSlot&&n.assignedSlot.closest(blocked+',form,[role=form]'))||n.id==='stepora-button-panel')return true;
+    const root:Node|null=n.parentNode;
+    n=root instanceof ShadowRoot?root.host:n.parentElement;
+  }
+  return false;
+}
+function labelled(el:Element){
+  const ids=el.getAttribute('aria-labelledby')?.trim().split(/\s+/);
+  if(!ids)return '';
+  const root=el.getRootNode();
+  if(!(root instanceof ShadowRoot||root instanceof Document)||ids.length>3)return null;
+  const labels=[];
+  for(const id of ids){
+    if(!/^[\w:.-]{1,100}$/.test(id))return null;
+    const refs=root.querySelectorAll('[id="'+id+'"]');
+    if(refs.length!==1||refs[0].matches('input,textarea,select')||refs[0].closest('[contenteditable]')||refs[0].querySelector('input,textarea,select,[contenteditable]'))return null;
+    labels.push(norm(refs[0].textContent));
+  }
+  return labels.join(' ');
+}
+export function nameOf(el:Element){
+  const ref=labelled(el);
+  if(ref===null)return '';
+  const aria=norm(el.getAttribute('aria-label'));
+  const field=el instanceof HTMLInputElement||el instanceof HTMLSelectElement;
+  const label=field&&el.labels?.length===1?el.labels[0]:null;
+  const own=field?(label?norm([...label.childNodes].filter(n=>!(n instanceof Element&&n.matches('select,input,textarea'))).map(n=>n.textContent).join(' ')):''):norm((el as HTMLElement).innerText??el.textContent);
+  if(ref&&[own,aria].some(s=>s&&s.toLowerCase()!==ref.toLowerCase()))return '';
+  const result=ref||aria||own||norm(el.getAttribute('title'))||norm(el.querySelector('svg title')?.textContent)||norm(el.querySelector('img[alt]')?.getAttribute('alt'));
+  if(!result||result.length>88||/@|https?:|\d{5}|[\u202a-\u202e\u2066-\u2069]/i.test(result)||risky(result)||risky(own))return '';
+  return result;
+}
+function safeGroup(el:HTMLElement){
+  const form=el.closest('form')||el.closest('[role=form]');
+  if(el.hasAttribute('form')||el.closest('[autocomplete*=password]'))return false;
+  if(!form)return true;
+  if(!(el instanceof HTMLInputElement||el instanceof HTMLSelectElement))return false;
+  if(form instanceof HTMLFormElement){
+    try{if(new URL(form.action,document.baseURI).origin!==location.origin)return false}catch{return false}
+  }
+  if(form.getAttribute('method')?.toLowerCase()==='post'||risky(form.getAttribute('action')||'')||form.hasAttribute('target'))return false;
+  if(form.querySelector('textarea,[contenteditable],[autocomplete*=password i],[autocomplete=one-time-code i]'))return false;
+  return [...form.querySelectorAll('input')].every(input=>
+    ['hidden','search','checkbox','radio','submit','button'].includes(input.type)||
+    input.type==='text'&&(input.getAttribute('role')==='searchbox'||!!input.closest('search,[role=search]')));
+
+}
+export function isSearch(el:Element):boolean{
+  return el instanceof HTMLInputElement&&(el.type==='search'||(el.type==='text'&&(el.getAttribute('role')==='searchbox'||!!el.closest('[role=search],search'))))&&
+    !el.readOnly&&!el.hasAttribute('list')&&!excluded(el)&&safeGroup(el)&&
+    !sensitive.test([el.id,el.name,el.getAttribute('aria-label'),el.placeholder,el.autocomplete].join(' '))&&
+    (!el.autocomplete||['off','on'].includes(el.autocomplete));
+}
+// Apply the same destructive route checks to legacy navigation labels.
+export function unsafeRoute(a:HTMLAnchorElement){
+  try{
+    const u=new URL(a.href);
+    if(a.matches('[data-method],[data-turbo-method]')||/(?:^|[/#_\-])(?:delete|logout|signout|remove|destroy|transfer|send|publish|purchase|checkout|submit|approve|revoke|execute|run|deploy|dispatch|reset|unsubscribe|password|credentials|tokens?)(?:$|[/#_\-])/i.test(decodeURIComponent(u.pathname+u.hash)))return true;
+    for(const [key,v] of u.searchParams){
+      if((v&&sensitive.test(key))||/^(?:action|redirect|returnto|next|url|destination|continue)$/i.test(key)||risk.test(v))return true;
+    }
+    return false;
+  }catch{return true}
+}
+function linkKind(a:HTMLAnchorElement):Verb|undefined{
+  if(a.matches('[download],[ping],[attributionsrc],[data-method],[data-turbo-method],[form]')||
+    (a.getAttribute('target')??document.querySelector('base[target]')?.getAttribute('target')??'_self').toLowerCase()!=='_self'||
+    !a.getAttribute('href')?.trim()||a.getAttribute('href')==='#')return;
+  try{
+    const url=new URL(a.href);
+    if(!/^https?:$/.test(url.protocol)||url.username||url.password||risky(decodeURIComponent(url.pathname))||risky(decodeURIComponent(url.hash)))return;
+    for(const [k,v] of url.searchParams){
+      if(!/^(?:page|lang|tab|sort|order|view|section|category|version|ref|type|filter|utm_[a-z]+)$/i.test(k)||!/^[\w.~-]{1,60}$/.test(v)||risky(v))return;
+    }
+    if(url.origin===location.origin&&!unsafeRoute(a))return 'Follow';
+    // A language switch is an exit marker only. No destination or cross-site access.
+    if(url.protocol==='https:'&&!url.search&&/^[a-z]{2,3}(-[a-z0-9]+)*$/i.test(a.hreflang)&&
+      [...document.querySelectorAll<HTMLAnchorElement|HTMLLinkElement>('a[lang][hreflang],link[rel~=alternate][hreflang]')].some(other=>
+        other!==a&&other.hreflang===a.hreflang&&other.href===a.href&&
+        (other instanceof HTMLLinkElement||other.lang===a.hreflang)))return 'Language';
+  }catch{return}
+}
+export const extraSelector='select,input[type=search],input[role=searchbox],search input,[role=search] input,[role=checkbox],[role=radio],[role=menuitemcheckbox],[role=menuitemradio],[role=option],[role=combobox],[aria-haspopup][tabindex],[aria-expanded][tabindex]';
+export function expanded(el:Element){
+  if(el.localName==='summary'&&el.parentElement instanceof HTMLDetailsElement)return el.parentElement.open;
+  if(el instanceof HTMLInputElement&&el.type==='checkbox')return el.checked;
+  for(const attr of ['aria-expanded','aria-checked','aria-pressed']){
+    const value=el.getAttribute(attr);
+    if(value==='true'||value==='false')return value==='true';
+  }
+  return undefined;
+}
+function describe(el:Element,desired?:Verb){
+  if(desired==='Language'&&(!el.hasAttribute('hreflang')||!(el instanceof HTMLAnchorElement)))return;
+  if(desired&&(['Follow','Language'].includes(desired)!==(el instanceof HTMLAnchorElement)))return;
+  if(desired&&['Type','Focus'].includes(desired)&&!(el instanceof HTMLInputElement))return;
+  if(!(el instanceof HTMLElement)||!el.isConnected||excluded(el)||!el.getClientRects().length||getComputedStyle(el).visibility!=='visible'||
+    el.matches('[formaction],[formmethod],[type=submit],[type=reset],[data-method],[data-turbo-method]')||
+    el.querySelector('input,textarea,select,[contenteditable]')||el.parentElement?.closest('a,button')||!safeGroup(el))return;
+  const role=el.getAttribute('role')||el.localName;
+  let action:Verb|undefined;
+  let name='';
+  if(isSearch(el)){
+    action=desired==='Type'?'Type':'Focus';
+    name='search';
+  }else{
+    if(el.matches('[role=option]')){
+      const list=el.closest('[role=listbox]');
+      if(!list||el.closest('[role=search],search,form,[role=combobox]'))return;
+      if(list.id&&[...document.querySelectorAll('input[aria-controls],input[aria-owns]')].some(input=>
+        [input.getAttribute('aria-controls'),input.getAttribute('aria-owns')].join(' ').split(/\s+/).includes(list.id)))return;
+    }
+    if(el.matches('input,select')&&sensitive.test([el.id,el.getAttribute('name'),el.getAttribute('autocomplete')].join(' ')))return;
+    name=nameOf(el);if(!name)return;
+    if(el instanceof HTMLAnchorElement)action=linkKind(el);
+    else if(el instanceof HTMLInputElement){
+      if(sensitive.test(el.name+' '+el.id)||el.form?.method.toLowerCase()==='post')return;
+      if(el.type==='radio')action='Choose';
+      if(el.type==='checkbox'){
+        const launcher=el.matches('[role=button][aria-haspopup]:not([aria-expanded]):not([aria-controls])');
+        action=launcher?'Press':el.matches('[role=button],[aria-haspopup]')?'Open':'Check';
+      }
+    }else if(el instanceof HTMLSelectElement){if(!el.multiple)action='Select'}
+    else if(el.closest('form,[role=form]'))return;
+    else if(el.matches('[role=checkbox],[role=switch],[role=menuitemcheckbox],[aria-pressed]'))action='Check';
+    else if(el.matches('[role=radio],[role=menuitemradio],[role=option]'))action='Choose';
+    else if(el.matches('details > summary,[aria-expanded]')&&expanded(el)!==undefined)action='Open';
+    else if(el.matches('button,[role=button],[role=tab],[role=menuitem],[role=combobox],[aria-haspopup][tabindex]'))action='Press';
+  }
+  if(!action)return;
+  if(action==='Press'&&el.matches('[aria-expanded]')&&expanded(el)===undefined)return;
+  const on=expanded(el);
+  if(action==='Open'||action==='Check'){
+    if(on===undefined)return;
+    const reverse=action==='Open'?'Close':'Uncheck';
+    if(desired===reverse||(!desired&&on))action=reverse;
+  }
+  if(desired&&desired!==action)return;
+  const kind=action==='Focus'||action==='Type'?'search':el instanceof HTMLInputElement?el.type:role;
+  // Accessible names often alternate between 'Open …' and 'Close …'.
+  const identity=(action==='Open'||action==='Close')?name.replace(/^(open|close|show|hide|expand|collapse)\s+/i,''):name;
+  const route=el instanceof HTMLAnchorElement?'|'+el.origin+el.pathname+el.search+el.hash:'';
+  const language=action==='Language'?'|'+el.getAttribute('hreflang'):'';
+  const key=fingerprint(location.origin+'|'+kind+'|'+identity.toLowerCase()+route+language);
+  const base=(action==='Follow'?'Link · ':'')+'~'+action+':'+key;
+  return {base,action};
+}
+function scope(el:Element){
+  const parts:string[]=[];
+  for(let n=el.parentElement;n&&parts.length<4;n=n.parentElement){
+    if(n.matches('header,footer,main,nav,aside,details,fieldset,dialog,[role=region],[role=group],[role=menu],[role=navigation],[role=dialog],[role=radiogroup],[role=listbox]')){
+      const title=n.getAttribute('aria-label')||n.querySelector(':scope > summary,:scope > legend')?.textContent||'';
+      parts.push((n.getAttribute('role')||n.localName)+'-'+norm(title).toLowerCase());
+    }
+  }
+  if(el instanceof HTMLAnchorElement)parts.push(el.pathname);
+  return fingerprint(parts.join('|'));
+}
+export function targetLabel(el:Element,nodes:Element[],desired?:Verb){
+  const info=describe(el,desired);
+  if(!info)return;
+  const matches=nodes.filter(n=>describe(n,info.action)?.base===info.base);
+  if(matches.length===1&&matches[0]===el)return info.base as Descriptor;
+  const key=scope(el),same=matches.filter(n=>scope(n)===key);
+  if(same.length===1&&same[0]===el)return (info.base+':'+key) as Descriptor;
+}
+export function matchSemantic(label:Descriptor,nodes:Element[]){
+  const action=verb(label),parts=label.split(':');
+  const pool=nodes.filter(n=>describe(n,action)?.base===parts.slice(0,2).join(':')&&(!parts[2]||scope(n)===parts[2]));
+  const target=pool.length===1?pool[0]:null;
+  const on=target instanceof HTMLInputElement?target.checked:target?expanded(target):undefined;
+  const satisfied=!!target&&(['Open','Check','Choose'].includes(action)?on===true:['Close','Uncheck'].includes(action)&&on===false);
+  return {target,count:pool.length,label:target?label:undefined,satisfied,renamed:false,suggestion:undefined};
+}

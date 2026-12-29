@@ -169,3 +169,61 @@ assert.ok(!links().some(a=>a.textContent==='Upload file'&&wc.identifyButton(a)))
 assert.equal(wc.identifyButton(wd.querySelector('form input')),undefined);
 assert.equal(wc.identifyButton(wd.querySelector('form a')),undefined);
 console.log('PASS Wiki menu state, moved/missing/duplicate/renamed controls, scoped navigation, query restrictions, rejected edit and form actions');
+
+const semanticBundle=await build({entryPoints:['src/semantic.ts'],bundle:true,write:false,format:'iife',globalName:'semantic'});
+const {targetLabel,matchSemantic,descriptor,isSearch}=win.eval(semanticBundle.outputFiles[0].text+';semantic');
+function render(markup){
+  win.document.body.innerHTML=markup;
+  return [...win.document.querySelectorAll('button,a,input,select,summary')];
+}
+for(const html of [
+  '<form><input type=password><input type=search></form>',
+  '<form method=post><input type=checkbox aria-label=Display></form>',
+  '<a href="https://foreign.example/">Docs</a>', '<a href="/quit?token=abc">Docs</a>',
+  '<a href="/delete">Read</a>', '<button aria-label="Delete"><svg/></button>',
+  '<button>Run workflow</button>', '<input type=search autocomplete="one-time-code">',
+  '<input type=text aria-label=Search>', '<button data-private>Feed</button>'
+]){
+  const nodes=render(html);
+  for(const node of nodes)assert.equal(targetLabel(node,nodes),undefined,html);
+}
+const twins=render('<nav><button>Feed</button></nav><aside><button>Feed</button></aside>');
+const scoped=targetLabel(twins[1],twins);
+assert.ok(descriptor(scoped));
+assert.equal(matchSemantic(scoped,twins.reverse()).target,twins[0]);
+assert.equal(matchSemantic(scoped,twins.slice(1)).target,null);
+const same=render('<button>Feed</button><button>Feed</button>');
+assert.equal(targetLabel(same[0],same),undefined);
+const dynamic=render('<button aria-expanded="false" aria-label="Topics"><svg></svg></button>');
+const open=targetLabel(dynamic[0],dynamic);
+assert.match(open,/^~Open:/);
+const replacement=render('<button aria-label="Topics" aria-expanded="true"></button>');
+assert.ok(matchSemantic(open,replacement).satisfied);
+const search=render('<form role=search><input type=text value=HIDDEN></form>');
+assert.ok(isSearch(search[0]));
+const typed=targetLabel(search[0],search,'Type');
+assert.match(typed,/^~Type:/);
+assert.equal(unpack({version:1,origin,buttons:[open,typed]},origin).length,2);
+assert.ok(!descriptor(typed+'HIDDEN'));
+console.log('PASS generic controls, scope, replacement, search consent descriptor and protected actions');
+const iconMenu=render('<button aria-label="Open navigation" aria-expanded="false"><svg/></button>');
+const opening=targetLabel(iconMenu[0],iconMenu);
+iconMenu[0].setAttribute('aria-label','Close navigation');
+iconMenu[0].setAttribute('aria-expanded','true');
+assert.ok(matchSemantic(opening,iconMenu).satisfied);
+assert.match(targetLabel(iconMenu[0],iconMenu),/^~Close:/);
+iconMenu[0].setAttribute('aria-label','Close a different panel');
+assert.equal(matchSemantic(opening,iconMenu).target,null);
+assert.equal(matchSemantic(opening,[]).target,null);
+const languages=render('<a hreflang="fr" href="https://fr.example.test/doc">Français</a>');
+assert.equal(targetLabel(languages[0],languages),undefined);
+win.document.head.insertAdjacentHTML('beforeend','<link rel="alternate" hreflang="fr" href="https://fr.example.test/doc">');
+assert.match(targetLabel(languages[0],languages),/^~Language:/);
+languages[0].href='https://fr.example.test/logout';
+assert.equal(targetLabel(languages[0],languages),undefined);
+for(const path of ['/delete','/profile?action=delete','/login?token=abc','/payment/submit']){
+  const [link]=render('<a href="'+path+'">Help</a>');
+  assert.equal(identifyButton(link),undefined);
+  assert.equal(targetLabel(link,[link]),undefined);
+}
+console.log('PASS changing menu state, renamed and missing targets, alternate language boundary and unsafe legacy routes');

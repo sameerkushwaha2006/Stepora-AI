@@ -1,3 +1,4 @@
+import {display} from './semantic';
 import {useState} from 'react';
 import type {Label} from './controls';
 
@@ -19,7 +20,7 @@ export function PathEditor({steps,apply,cancel}:{
     remember([...past.slice(-39),current]);
     keep([]);
     set({steps:next,index:Math.min(index+offset,next.length-1)});
-    say(offset?'Moved '+item+' to step '+(index+offset+1)+'.':'Removed '+item+'.');
+    say(offset?'Moved '+display(item)+' to step '+(index+offset+1)+'.':'Removed '+display(item)+'.');
   }
   return <section className="path-editor">
     <h2>Edit steps</h2>
@@ -28,7 +29,7 @@ export function PathEditor({steps,apply,cancel}:{
       <select aria-label="Selected step" value={index} onChange={event=>{
         set({steps:items,index:Number(event.target.value)});say('');
       }}>
-        {items.map((item,i)=><option key={i} value={i}>{i+1}. {item}</option>)}
+        {items.map((item,i)=><option key={i} value={i}>{i+1}. {display(item)}</option>)}
       </select>
     </label>
     <div className="tools">

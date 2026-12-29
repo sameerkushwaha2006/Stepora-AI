@@ -1,3 +1,4 @@
+import {descriptor,display,isSearch,targetLabel,verb} from './semantic';
 import {PathEditor} from './PathEditor';
 import {FormCoach} from './FormCoach';
 import { GoalBuilder } from './GoalBuilder';
@@ -33,6 +34,8 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   const [revision,rescan]=useState(0);
   const [editingCopy,setEditingCopy]=useState(false);
   const [generated,markGenerated]=useState(false);
+  const [typing,allowTyping]=useState(false);
+  useEffect(()=>{if(mode!=='record')allowTyping(false)},[mode]);
   const [notice,tell]=useState('');
   const [left,move]=useState(false);
   const [lang,setLang]=useState<Language>('en');
@@ -48,7 +51,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   const toggle=enable||actual?.startsWith('Disable · ');
   const preference=actual?.startsWith('Preference · ');
   const option=actual?.split(' · ')[2];
-  const instruction=preference?(match.satisfied?
+  const instruction=descriptor(actual)?(match.satisfied?'Already set. Continue without changing it.':display(actual,match.target)):preference?(match.satisfied?
     (lang==='hi'?'यह विकल्प पहले से चुना गया है।':lang==='bn'?'এই বিকল্পটি ইতিমধ্যেই নির্বাচিত।':'Already selected. Continue without changing it.'):
     (lang==='hi'?title+' में “'+option+'” चुनें।':lang==='bn'?title+' থেকে “'+option+'” নির্বাচন করুন।':'Choose “'+option+'” under '+title+'.')):toggle?(match.satisfied?
     (lang==='hi'?'यह सेटिंग पहले से सही है।':lang==='bn'?'এই সেটিং ইতিমধ্যেই ঠিক আছে।':'Already '+(enable?'on':'off')+'. Continue without toggling.'):
@@ -244,6 +247,45 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       };
       pending=window.setTimeout(verify,0);
     }
+    function capture(label:Label){
+      if(playing){
+        if(expected===label)completeStep();
+      }else if(draft.length<20){replaceDraft([...draft,label]);tell('')}
+    }
+    function semantic(el:Element, action?:Parameters<typeof targetLabel>[2]){
+      if(pending||playing&&!descriptor(expected))return;
+      const nodes=controls();
+      const label=playing&&descriptor(expected)?expected:targetLabel(el,nodes,action);
+      if(!label||!descriptor(label)||action&&verb(label)!==action||playing&&resolveControl(label,nodes).target!==el){
+        if(!playing)tell('Skipped. Check for unsupported or duplicate controls.');
+        return;
+      }
+      const op=verb(label);
+      if(action||['Press','Follow','Language','Choose'].includes(op)){
+        capture(label);return;
+      }
+      if(!['Open','Close','Check','Uncheck'].includes(op)||resolveControl(label,nodes).satisfied)return;
+      const until=performance.now()+750;
+      const verify=()=>{
+        pending=0;
+        const after=resolveControl(label,controls());
+        if(after.satisfied&&(after.target===el||!el.isConnected))capture(label);
+        else if(performance.now()<until)pending=window.setTimeout(verify,50);
+        else tell('Step unchanged. Check the control state.');
+      };
+      pending=window.setTimeout(verify,0);
+    }
+    function searchEvent(e:Event){
+      if(!e.isTrusted||e.composedPath().includes(host))return;
+      const el=e.composedPath()[0];
+      if(!(el instanceof HTMLInputElement)||!isSearch(el))return;
+      const typingEvent=e.type==='input';
+      if(typingEvent&&(!(e instanceof InputEvent)||!e.inputType.startsWith('insert')||(!playing&&!typing)))return;
+      const op=typingEvent?'Type':'Focus';
+      const last=draft.at(-1);
+      if(!playing&&descriptor(last)&&verb(last)===op&&identifyButton(el,last)===last)return;
+      semantic(el,op);
+    }
     function handle(e:MouseEvent){
       if(!e.isTrusted) return;
       const el=clickedControl(e,host);
@@ -251,12 +293,20 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       // A checkbox has already toggled at native click dispatch. A cancelled
       // activation is reverted before the deferred state check.
       if(el instanceof HTMLInputElement){
+        if(isSearch(el)){searchEvent(e);return}
+        // Some popup launchers cancel the checkbox default, so no change fires.
+        if(el.matches('input[type=checkbox][role=button][aria-haspopup]:not([aria-expanded]):not([aria-controls])')&&!wikiMenu(el)){
+          semantic(el,'Press');return;
+        }
         if(e.button===0&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey)queueMenu(el,el.checked);
         return;
       }
       if(el instanceof HTMLAnchorElement&&(e.button!==0||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey))return;
       const name=identifyButton(el,playing?expected:undefined);
       if(pending){tell('Waiting for the previous control to change.');return;}
+      if(descriptor(name)||(!playing&&(!name||(!stateStep(name)&&(el.hasAttribute('aria-expanded')||resolveControl(name,controls()).count>1))))){
+        semantic(el);return;
+      }
       if(name&&stateStep(name)){
         if(resolveControl(name,controls()).target!==el){
           tell('Skipped. Check for duplicate controls.');return;
@@ -303,12 +353,18 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       }
     }
     function changed(e:Event){
-      if(!e.isTrusted||pending||!(e.target instanceof HTMLInputElement))return;
-      const el=e.target;
+      if(!e.isTrusted||pending||e.composedPath().includes(host))return;
+      const el=e.composedPath()[0];
+      if(el instanceof HTMLSelectElement){semantic(el,'Select');return;}
+      if(!(el instanceof HTMLInputElement))return;
       if(wikiMenu(el)){queueMenu(el,el.checked);return;}
+      if(el.type==='checkbox'){
+        if(el.matches('[role=button][aria-haspopup]:not([aria-expanded]):not([aria-controls])'))return;
+        semantic(el,el.matches('[role=button],[aria-haspopup]')?(el.checked?'Open':'Close'):(el.checked?'Check':'Uncheck'));return;
+      }
       if(!el.checked||el.type!=='radio')return;
       const name=identifyButton(el);
-      if(!name?.startsWith('Preference · ')){if(playing)scan();return;}
+      if(!name?.startsWith('Preference · ')){semantic(el,'Choose');return;}
       const hit=resolveControl(name,controls());
       if(hit.target!==el||!hit.satisfied){if(playing)scan();tell('Skipped. Check for duplicate preference options.');return;}
       if(playing){
@@ -316,27 +372,48 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         completeStep();
       }else if(draft.length<20){replaceDraft([...draft,name]);tell('')}
     }
+    // A search component can replace its input between focus and click.
+    // Only accept focus associated with a trusted Tab or field pointer gesture.
+    let tabTime=-Infinity;
+    function pointerSearch(e:PointerEvent){
+      const field=e.composedPath()[0];
+      tabTime=-Infinity;
+      if(!e.isTrusted||e.button!==0||e.composedPath().includes(host)||!(field instanceof HTMLInputElement)||!isSearch(field))return;
+      tabTime=performance.now();
+      if(field.matches(':focus'))searchEvent(e);
+    }
+    function focusSearch(e:FocusEvent){
+      if(performance.now()-tabTime<300)searchEvent(e);
+      tabTime=-Infinity;
+    }
     function menuKey(e:KeyboardEvent){
+      if(e.isTrusted&&e.key==='Tab')tabTime=performance.now();
       if(e.isTrusted&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&
         (e.key===' '||e.key==='Enter')&&e.target instanceof HTMLInputElement&&wikiMenu(e.target))
         queueMenu(e.target,!e.target.checked);
     }
     document.addEventListener('keydown',menuKey,true);
-    document.addEventListener('change',changed,true);
-    document.addEventListener('click',handle,true);
+    window.addEventListener('focusin',focusSearch,true);
+    window.addEventListener('pointerdown',pointerSearch,true);
+    window.addEventListener('input',searchEvent,true);
+    window.addEventListener('change',changed,true);
+    window.addEventListener('click',handle,true);
     if(playing)window.addEventListener('resize',scan);
     return ()=>{
       window.removeEventListener('resize',scan);
       clearTimeout(pending);observer.disconnect();cancelAnimationFrame(frame);
       document.removeEventListener('keydown',menuKey,true);
-      document.removeEventListener('change',changed,true);
-      document.removeEventListener('click',handle,true);
+      window.removeEventListener('focusin',focusSearch,true);
+      window.removeEventListener('pointerdown',pointerSearch,true);
+      window.removeEventListener('input',searchEvent,true);
+      window.removeEventListener('change',changed,true);
+      window.removeEventListener('click',handle,true);
     };
-  },[mode,index,expected,approved,guide,draft,lang,revision]);
+  },[mode,index,expected,approved,guide,draft,lang,revision,typing]);
 
   useEffect(()=>{
     const target=match.target;
-    const el=target instanceof HTMLInputElement?target.labels?.[0]:target;
+    const el=target instanceof HTMLInputElement?(target.labels?.[0]??target):target;
     if(!ready || match.satisfied || !(el instanceof HTMLElement))return;
     const before=el.style.outline, offset=el.style.outlineOffset;
     el.style.outline='3px solid #7047eb'; el.style.outlineOffset='4px';
@@ -344,7 +421,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     return ()=>{el.style.outline=before; el.style.outlineOffset=offset;};
   },[match.target,ready,match.satisfied]);
 
-  const hint=playing && !ready?recovery(lang,match.count,guide[index-1]):'';
+  const hint=playing && !ready?recovery(lang,match.count,display(guide[index-1]??'')):'';
   const path=resume?.buttons ?? (creating?draft:guide);
   return <aside className={left?'left':''} aria-label="Stepora button guide">
     <header><strong>✦ Stepora AI</strong><button onClick={event=>{
@@ -364,7 +441,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       {mode==='resume' && resume && <>
         <h2>{resume.mode==='try'?'Resume draft trial?':resume.mode==='review'?'Review your draft?':resume.mode==='record'?'Continue recording?':'Resume your guide?'}</h2>
         <p>{resume.mode==='review'?'Unsaved draft · '+resume.buttons.length+' steps.':resume.mode==='record'?resume.buttons.length+' recorded steps. Recording is paused.':
-          'Next: '+resume.buttons[resume.cursor]+'. Check you are on the right page.'}</p>
+          'Next: '+display(resume.buttons[resume.cursor])+'. Check you are on the right page.'}</p>
         <button className="primary" onClick={()=>void load(resume)}>{resume.mode==='try'?'Resume trial':resume.mode==='review'?'Review draft':resume.mode==='record'?'Continue recording':'Resume guide'}</button>
         {resume.mode==='try' && <button onClick={()=>void load(resume,true)}>Back to draft</button>}
         <button onClick={()=>transition('idle')}>Discard progress</button>
@@ -372,15 +449,16 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       {mode==='idle' && <><h2>{guide.length?'Your button guide':'Teach a workflow'}</h2>
         <p>Choose a path or record a new one. After navigation, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
       {mode==='record' && <><h2>Recording · {draft.length}/20</h2>
-        <p>{draft.length===20?'Limit reached. Review your steps.':'Choose a supported button, tab, section, switch, supported appearance preference, reviewed menu, menu item or same-site link. Check the destination before opening a link.'}</p></>}
+        <p>{draft.length===20?'Limit reached. Review your steps.':'Use a safe control, same-site link or search box. Changing sites ends access. No input values are saved.'}</p>
+        <button aria-pressed={typing} onClick={e=>{if(e.isTrusted)allowTyping(!typing)}}>{typing?'Stop search typing steps':'Allow search typing step'}</button></>}
       {mode==='review' && <><h2>Review steps</h2><p>Clicks are real. Start the trial, then return to the first page in this tab. Reopen Stepora after navigation on the same site.</p></>}
       {previewing && <small>Draft trial · reopen Stepora in this tab after navigation</small>}
       {playing && <><h2>{ready?'Step '+(index+1)+' of '+guide.length:'Guide paused'}</h2>
         <p lang={ready?lang:'en'}>{ready?instruction:match.renamed && actual?
-          'Is “'+actual+'” the new label for “'+expected+'”?':
-          match.count>1?'Multiple matches for “'+expected+'”. Waiting for one visible '+(expected.startsWith('Link · ')?'link.':expected.startsWith('Preference · ')?'preference option.':/^(Open|Close) · /.test(expected)?'section.':'button.'):
-          'Waiting for “'+expected+'”. Return to the correct view.'}</p>
-        {ready&&actual?.startsWith('Link · ')&&<small>Check the destination before opening. Only the link label was saved.</small>}
+          'Is “'+actual+'” the new label for “'+display(expected)+'”?':
+          match.count>1?'Multiple matches for “'+display(expected)+'”. Waiting for one visible '+(expected.startsWith('Link · ')?'link.':expected.startsWith('Preference · ')?'preference option.':/^(Open|Close) · /.test(expected)?'section.':'button.'):
+          'Waiting for “'+display(expected)+'”. Return to the correct view.'}</p>
+        {ready&&actual?.startsWith('Link · ')&&<small>Check the destination before opening. No destination URL was saved.</small>}
         {hint && <div className="help" lang={lang}>{hint}</div>}
         {actual && <small>{match.suggestion?'Offline suggestion · '+match.suggestion:match.renamed?'Related label · check the meaning':'Exact label · one match'}</small>}</>}
       {mode==='done' && <h2>Guide complete</h2>}
@@ -399,9 +477,9 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       choose={steps=>{record(steps);markGenerated(true);transition('review')}}/>}
     {mode==='idle' && items.length>1 && <label>Saved paths · {items.length}
       <select value={current.id} aria-label="Saved paths" onChange={e=>{select(e.target.value);tell('')}}>
-        {items.map((p,i)=><option key={p.id} value={p.id}>{i+1}. {p.buttons.at(-1)} · {p.buttons.join(' → ')}</option>)}
+        {items.map((p,i)=><option key={p.id} value={p.id}>{i+1}. {display(p.buttons.at(-1)!)} · {p.buttons.map(s=>display(s)).join(' → ')}</option>)}
       </select></label>}
-    {mode!=='plan' && mode!=='edit' && mode!=='fields' && path.length>0 && <ol>{path.map((name,i)=><li key={i} aria-current={playing && i===index?'step':undefined}>{i+1}. {name}</li>)}</ol>}
+    {mode!=='plan' && mode!=='edit' && mode!=='fields' && path.length>0 && <ol>{path.map((name,i)=><li key={i} aria-current={playing && i===index?'step':undefined}>{i+1}. {display(name)}</li>)}</ol>}
     {mode==='idle' && <>
       {guide.length>0 && <button className="primary" onClick={()=>transition('play')}>Start guide</button>}
       <button ref={node=>{
@@ -411,7 +489,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         }
       }} onClick={()=>transition('fields')}>Guide form fields</button>
       <button onClick={()=>transition('plan')}>Build from a goal</button>
-      <button className={guide.length?'':'primary'} onClick={()=>transition('record')}>Record buttons</button>
+      <button className={guide.length?'':'primary'} onClick={e=>{if(e.isTrusted)transition('record')}}>Record buttons</button>
       {guide.length>0 && <button onClick={()=>{
         setEditingCopy(true);record([...guide]);markGenerated(true);transition('edit');
       }}>Edit a copy</button>}
@@ -437,7 +515,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       <select aria-label="Instructions"  value={lang} onChange={e=>{const next=e.target.value as Language;setLang(next);saveCursor(index,next)}}>
         <option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option>
       </select>
-      <Voice lang={lang} text={ready?instruction:hint}/>
+      <Voice lang={lang} text={ready&&descriptor(actual)?display(actual):ready?instruction:hint}/>
       <button onClick={pause}>{previewing?'Pause trial':'Pause guide'}</button>
       {previewing?<button onClick={()=>transition('review')}>Back to draft</button>:
         <button onClick={()=>transition('idle')}>Stop</button>}

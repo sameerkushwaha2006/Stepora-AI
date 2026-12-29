@@ -146,3 +146,7 @@ try{
 }
 console.log('Public checks',passed,'of',sites.length);
 if(passed!==sites.length)process.exitCode=1;
+
+import {spawnSync} from 'node:child_process';
+const entry=spawnSync('xvfb-run',['-a','-s','-screen 0 1600x1100x24',process.execPath,'tests/entry.mjs'],{stdio:'inherit'});
+if(entry.status!==0)process.exitCode=1;

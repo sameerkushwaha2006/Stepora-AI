@@ -1,3 +1,4 @@
+import {display} from './semantic';
 import {Intro,PathEditor} from './Studio';
 import {findGuides} from './search';
 import {useState,useEffect} from 'react';
@@ -29,9 +30,9 @@ function Guide({card}:{card:Card}){
   }
   return <article>
     <small>{link?'Scholarship':'Toolbar'} · {card.steps.length} steps</small>
-    <h2>{link?card.title:card.steps.at(-1)}</h2>
+    <h2>{link?card.title:display(card.steps.at(-1)!)}</h2>
     {!link && <p className="domain">{card.title}</p>}
-    <ol>{card.steps.map((s,i)=><li key={i}><b>{i+1}</b>{s}</li>)}</ol>
+    <ol>{card.steps.map((s,i)=><li key={i}><b>{i+1}</b>{display(s)}</li>)}</ol>
     <footer>{link?<><a className="primary" href={link} target="_blank" rel="noreferrer">Open for review</a>
       <button onClick={()=>{set(action==='share'?'':'share');say('')}}>Share link</button></>:
       <><button className="primary" onClick={()=>{set('edit');say('')}}>Edit steps</button>
