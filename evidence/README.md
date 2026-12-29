@@ -210,3 +210,7 @@ The [baseline](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/525
 ### 1.28.0 — Difficult public controls
 
 [Before](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52517430393) shows the original 0/20 readings for MUI autocomplete, the embedded jQuery UI accordion and OpenStreetMap zoom. [PR 36](https://github.com/sameerkushwaha2006/Stepora-AI/pull/36) includes two actions on each, refresh, review, save and replay. Inspect MEASURE, ENTRY PASS and ENTRY checks in the public compatibility step. Its failures are advisory in the workflow. The fixture also checks for option text leakage into storage and exported JSON.
+
+### 1.28.1 — Filter trigger regression
+
+[Baseline run](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52553847339) showed zero steps on seven replaced triggers in the Chromium fixture. It subsequently failed during the transition to the next test. [PR 37](https://github.com/sameerkushwaha2006/Stepora-AI/pull/37) checks each caption and arrow, reload, save and playback. The fixture models job filters and does not certify the authenticated LinkedIn page.

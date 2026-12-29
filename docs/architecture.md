@@ -175,3 +175,7 @@ The composed event path and replay scanner share tile eligibility. Pointer-style
 The parent listens for trusted clicks on disclosures in direct, visible, same-origin frame documents and rechecks ownership before matching. Sandbox, srcdoc, query-bearing child documents and nested frames are excluded. The action uses a path and name fingerprint with the existing Open/Close state check. No extra host access or child script injection is used.
 
 Editable list comboboxes use a fingerprint of component scope and ID for focus. A Pick marker identifies the single expanded non-search owner through aria-controls. Replay targets the live list and accepts a learner click on an eligible option. The key does not depend on the value, option text or index. Changing IDs can interrupt replay. Icon-only fragment anchors with an accessible label and button class must still pass destination and risk checks.
+
+### Filter trigger replacement
+
+On a trusted pointer gesture, a detached popup launcher can be replaced by a single matching expanded control within the original verification window. Active filter state (aria-pressed) does not establish popup visibility. A bounded, matching visible caption may stand in for verbose popup instructions after checking both strings for risk. Inside a same-origin GET form only explicit, non-submitting filter disclosure buttons with a boolean expanded state qualify for this exception. Sensitive fields, POST and external destinations disqualify the form. This change requires no additional host access.

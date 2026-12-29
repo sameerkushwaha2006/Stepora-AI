@@ -8,8 +8,6 @@ export const cases={
       const dismiss=p.locator('[role=dialog] button[aria-label="Dismiss" i]:visible').first();
       if(await dismiss.isVisible())await dismiss.click();
       await trigger.waitFor();
-      console.log('FILTER public',name,await trigger.evaluate(el=>JSON.stringify([el.form?.method,el.form?.target,el.form&&new URL(el.form.action).pathname,
-        [...(el.form?.querySelectorAll('input')||[])].map(x=>x.type).filter((t,i,a)=>a.indexOf(t)===i),el.getAttribute('aria-expanded')])));
       await trigger.click();
       await p.locator('button[aria-label^="'+name+' filter" i][aria-expanded='+open+']:visible').first().waitFor();
     })),
@@ -138,7 +136,15 @@ export async function exercise({p,url,panel,click,dashboard}){
   await click('Continue recording');await count(steps.length);
   await click('Review steps');await click('Save guide');await visible('Guide saved on this device.');
   assert.ok(await dashboard.evaluate(async()=>!JSON.stringify([await chrome.storage.local.get(null),await chrome.storage.session.get(null)]).includes('galaxy')));
-  await p.goto(start,{waitUntil:'domcontentloaded',timeout:25000});await p.waitForTimeout(1700);
+  // Filters start closed on the page just reloaded for the persistence
+  // check. Avoid issuing a third identical job search before playback.
+  if(url.includes('linkedin.com/')){
+    const dismiss=p.locator('[role=dialog] button[aria-label="Dismiss" i]:visible').first();
+    if(await dismiss.isVisible())await dismiss.click();
+    console.log('FILTER after reload',new URL(p.url()).pathname,await p.locator('button[aria-label^="Date posted filter" i]:visible').count());
+  }else{
+    await p.goto(start,{waitUntil:'domcontentloaded',timeout:25000});await p.waitForTimeout(1700);
+  }
   await click('Start guide');
   for(const [i,act] of steps.entries()){
     await visible('Step '+(i+1)+' of '+steps.length);
