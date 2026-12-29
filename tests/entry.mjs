@@ -56,11 +56,17 @@ for(const url of sites){
  if(url.includes('linkedin.com/'))await prepareFilters(p);
  await activate();
  if(url==='https://www.cricbuzz.com/'){
-   // Mask only the overlapping regional banner during the test. Never
-   // interact with its contents or change a consent preference.
-   const mask=()=>p.addStyleTag({content:'iframe[title="Cookie Banner"]{pointer-events:none!important;visibility:hidden!important}'}).catch(()=>{});
-   await mask();
-   p.on('domcontentloaded',mask);
+   // Decline optional cookies only in the disposable, signed-out profile.
+   const banner=p.frameLocator('iframe[title="Cookie Banner"]');
+   const reject=banner.getByText(/^(?:reject(?: all)?(?: cookies)?|do not (?:consent|accept)|decline(?: all)?|continue without accepting|necessary only|only necessary|essential only)$/i).first();
+   if(await reject.isVisible()){
+     await reject.click();
+   }else{
+     console.log("BANNER",await banner.locator('button,[role=button]').allInnerTexts());
+     const mask=()=>p.addStyleTag({content:'iframe[title="Cookie Banner"]{display:none!important} body,body *{pointer-events:auto!important}'}).catch(()=>{});
+     await mask();
+     p.on('domcontentloaded',mask);
+   }
  }
  await click('Record buttons');
  console.log('ENTRY',url,await panel.locator('h2').innerText(),await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))));
