@@ -19,6 +19,7 @@ const empty:Match={satisfied:false,suggestion:undefined,label:undefined,count:0,
 
 function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   const focusedField=useRef<Element|null>(null);
+  const deferReview=useRef<null|(()=>void)>(null);
   const popupGesture=useRef<Element|null>(null);
   const restoreFormFocus=useRef(false);
   const controls=()=>pageControls(host);
@@ -220,15 +221,19 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     // Only pending popup verification can buffer subsequent, independently
     // matched actions. Keep descriptors in memory, never events or values.
     let trailing:Label[]|undefined;
+    let reviewRequested=false,clickedLauncher=false;
+    let launcher:Label|undefined;
     function finishPopup(opener?:Label){
       const later=trailing??[];
       trailing=undefined;
+      deferReview.current=null;
       if(playing){if(opener)capture(opener);return}
       const batch=opener?[opener,...later]:later;
       if(batch.length&&draft.length<20){
         replaceDraft([...draft,...batch].slice(0,20));
         tell('');
       }
+      if(reviewRequested)transition('review');
     }
     function scan(){
       const next=resolveControl(expected,pageControls(host,observer));
@@ -268,7 +273,14 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     }
     function capture(label:Label){
       if(trailing){
-        if(draft.length+trailing.length<20)trailing.push(label);
+        if(draft.length+trailing.length>=20)return;
+        trailing.push(label);
+        // Send before the anchor default action can unload this document.
+        // On a surviving page finishPopup replaces this with verified state.
+        if(mayNavigate(label)){
+          const press=clickedLauncher&&launcher?[launcher]:[];
+          checkpoint({mode:'record',buttons:[...draft,...press,...trailing].slice(0,20),cursor:0,lang});
+        }
         return;
       }
       if(playing){
@@ -284,7 +296,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         return;
       }
       const op=verb(label);
-      if(action||['Card','Press','Follow','Language','Choose'].includes(op)){
+      if(action||['Launch','Card','Press','Follow','Language','Choose'].includes(op)){
         capture(label);return;
       }
       if(pending)return;
@@ -334,7 +346,12 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       const label=targetLabel(el,nodes);
       if(!label||verb(label)!=='Open'||playing&&label!==expected)return;
       popupGesture.current=el;
-      if(!playing)trailing=[];
+      if(!playing){
+        trailing=[];
+        clickedLauncher=false;
+        launcher=targetLabel(el,nodes,'Launch');
+        deferReview.current=()=>{reviewRequested=true;tell('Checking menu state before review.')};
+      }
       const until=performance.now()+750;
       function verify(){
         pending=0;
@@ -352,7 +369,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       if(!e.isTrusted) return;
       const el=clickedControl(e,host);
       if(!el) return;
-      if(e.detail&&popupGesture.current===el){if(!pending)popupGesture.current=null;return}
+      if(e.detail&&popupGesture.current===el){if(!pending)popupGesture.current=null;else clickedLauncher=true;return}
       if(editor(el)){fieldEvent(e);return}
       if(el.matches('[role=option]')){
         const list=optionList(el);
@@ -420,7 +437,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       }
     }
     function changed(e:Event){
-      if(!e.isTrusted||pending||e.composedPath().includes(host))return;
+      if(!e.isTrusted||(pending&&!trailing)||e.composedPath().includes(host))return;
       const el=e.composedPath()[0];
       if(el instanceof HTMLSelectElement){semantic(el,'Select');return;}
       if(!(el instanceof HTMLInputElement))return;
@@ -437,7 +454,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       if(playing){
         if(name!==expected){scan();tell('Step unchanged. Select the highlighted preference.');return;}
         completeStep();
-      }else if(draft.length<20){replaceDraft([...draft,name]);tell('')}
+      }else capture(name);
     }
     // A search component can replace its input between focus and click.
     // Only accept focus associated with a trusted Tab or field pointer gesture.
@@ -452,7 +469,32 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       if(performance.now()-tabTime<300)fieldEvent(e);
       tabTime=-Infinity;
     }
+    let pickTimer=0;
+    function keyboardPick(e:KeyboardEvent){
+      if(!e.isTrusted||e.key!=='Enter'||e.isComposing||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||
+         pickTimer||pending&&!trailing||e.composedPath().includes(host))return;
+      const owner=e.target;
+      if(!(owner instanceof HTMLInputElement)||owner!==document.activeElement)return;
+      const id=owner.getAttribute('aria-activedescendant');
+      if(!id||!/^[-a-z0-9_:]{1,100}$/i.test(id))return;
+      const options=document.querySelectorAll('[id="'+id+'"]');
+      const option=options[0];
+      if(options.length!==1||!option.getClientRects().length||getComputedStyle(option).visibility!=='visible')return;
+      const list=optionList(option);
+      if(!list||owner.getAttribute('aria-controls')!==list.id)return;
+      const nodes=controls(),label=targetLabel(list,nodes,'Pick');
+      if(!label||playing&&(label!==expected||lookup().target!==list))return;
+      const selected=option.getAttribute('aria-selected')==='true';
+      // Wait for the site's key handler. Never read the editor or supply an option.
+      pickTimer=window.setTimeout(()=>{
+        pickTimer=0;
+        if(owner.isConnected&&owner.getAttribute('aria-controls')===list.id&&
+          (owner.getAttribute('aria-expanded')==='false'||!selected&&option.getAttribute('aria-selected')==='true'&&optionList(option)===list))
+          capture(label);
+      },0);
+    }
     function menuKey(e:KeyboardEvent){
+      keyboardPick(e);
       if(e.isTrusted&&e.key==='Tab')tabTime=performance.now();
       if(e.isTrusted&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&
         (e.key===' '||e.key==='Enter')&&e.target instanceof HTMLInputElement&&wikiMenu(e.target))
@@ -470,6 +512,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     if(playing)window.addEventListener('resize',scan);
     return ()=>{
       unbind();
+      deferReview.current=null;clearTimeout(pickTimer);
       window.removeEventListener('resize',scan);
       clearTimeout(pending);observer.disconnect();cancelAnimationFrame(frame);
       document.removeEventListener('keydown',menuKey,true);
@@ -568,7 +611,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       {guide.length>0 && <button onClick={()=>{if(confirm('Delete only the selected guide?')) void persist(true);}}>Delete guide</button>}
     </>}
     {creating && <>
-      {mode==='record'?<button className="primary" disabled={!draft.length} onClick={()=>transition('review')}>Review steps</button>:
+      {mode==='record'?<button className="primary" disabled={!draft.length} onClick={()=>deferReview.current?deferReview.current():transition('review')}>Review steps</button>:
         <button className="primary" disabled={!draft.length} onClick={()=>void persist()}>Save guide</button>}
       {mode==='review' && draft.length>0 &&
         <button onClick={()=>transition('try')}>Try draft</button>}
