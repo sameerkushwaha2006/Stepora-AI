@@ -2,6 +2,39 @@ import assert from 'node:assert/strict';
 
 // Keep site-specific selectors in the public test harness, outside the extension.
 export const cases={
+  'https://www.w3schools.com/':({p,press,focus,navigate,click,panel})=>[
+    focus('#tnb-google-search-input'),
+    async()=>{
+      await p.keyboard.press('Escape');
+      await press('#navbtn_certified')();
+      await p.locator('.certnav-close-btn:visible').waitFor();
+    },
+    press('.certnav-close-btn:visible'),
+    press('#navbtn_exercises'),
+    press('.exnav-close-btn:visible'),
+    focus('#tnb-google-search-input'),
+    async replay=>{
+      await p.keyboard.press('Escape');
+      if(!replay)await click('Allow search typing step');
+      await press('#navbtn_exercises')();
+    },
+    focus('#filter-exercises-input'),
+    async()=>{
+      assert.ok(await p.locator('#filter-exercises-input').evaluate(el=>el.matches(':focus')));
+      await p.keyboard.type('html',{delay:90});
+      await p.waitForTimeout(300);
+    },
+    async replay=>{
+      const title=p.locator('.exnav-card-title:visible').filter({hasText:/^HTML$/});
+      await title.click();
+      await p.waitForURL('**/html/html_exercises.asp',{waitUntil:'domcontentloaded'});
+      await panel.waitFor({timeout:14000});
+      await click(replay?'Resume guide':'Continue recording');
+    },
+    navigate('#subtopnav a[href*="/css/default.asp"]:visible',true),
+    navigate('#subtopnav a[href*="/js/default.asp"]:visible')
+  ],
+
   'https://thehackernews.com/':({press,focus,type})=>[
     press('.menu-more .icon-menu'),press('a.btn-close .close-m-i:visible'),
     press('nav .icon-search:visible'),focus('#s'),type('#s')
@@ -48,21 +81,22 @@ export async function exercise({p,url,panel,click,dashboard}){
     await p.keyboard.type(replay?'planet':'galaxy',{delay:65});
     await p.keyboard.press('Escape');
   };
-  const navigate=css=>async replay=>{
+  const navigate=(css,intermediate=false)=>async replay=>{
     const link=selector(css);
     assert.ok(await link.evaluate(e=>e.origin===location.origin&&e.href!==location.href));
     const here=p.url();
     await link.click();
     await p.waitForURL(u=>u.href!==here,{timeout:18000,waitUntil:'domcontentloaded'});
     assert.equal(new URL(p.url()).origin,new URL(start).origin);
+    if(replay&&intermediate)await click('Resume guide');
     if(!replay){
       await panel.waitFor({timeout:14000});
       await panel.locator('h2').filter({hasText:/Continue recording|Recording ·/}).waitFor();
       if(await panel.getByText('Continue recording?',{exact:true}).isVisible())await click('Continue recording');
     }
   };
-  const steps=cases[url]({p,press,focus,type,navigate,selector});
-  await click('Allow search typing step');
+  const steps=cases[url]({p,press,focus,type,navigate,selector,click,panel});
+  if(!url.includes('w3schools'))await click('Allow search typing step');
   for(const [i,act] of steps.entries()){
     await act(false);
     await count(i+1);

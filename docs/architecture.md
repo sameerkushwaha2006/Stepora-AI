@@ -163,3 +163,9 @@ Text search detection checks form context, query semantics, credentials, method 
 ### Editor markers in 1.27
 
 Field matching runs before ordinary button classification. It uses a fixed purpose, an origin-bound fingerprint and, when necessary, landmark scope. An editor is never named from its draft or rendered text. Trusted pointer and Tab gestures allow a focus event. A reference to the current editor coalesces pointer, focus and click until blur. Delegation handles newly mounted editors. A trusted insertion can contribute a Type marker only for recognized search and requires explicit opt-in while recording. The listener never reads InputEvent.data. Focus and Type remain compatible with existing search guides. Field is focus-only. No new permission, background listener or message submission is involved.
+
+### Fragment buttons and tiles in 1.27.1
+
+A button-role anchor with a same-document bare fragment is classified separately from navigation. It can use existing state verification when it exposes expanded state. A local filter gets a distinct matching key from the header search field. Neither stores its contents.
+
+The composed event path and replay scanner share tile eligibility. Pointer-styled card or tile containers in a list or grid require one visible bounded heading and no nested interactive fields. Exposed destination attributes must pass same-origin link checks. An opaque JavaScript destination cannot be predicted. Stepora stores a heading fingerprint, never handler code. As with final links, a final card activation can leave a short-lived completion receipt for the current origin and tab. This acknowledges the click only.

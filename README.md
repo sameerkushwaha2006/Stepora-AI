@@ -282,3 +282,9 @@ Recognized GET search fields include query comboboxes and a single search box ba
 Click or Tab into a supported text field during recording. Leaving the field and returning creates another focus step. Clicking inside the same focused editor or typing a message does not add steps. On replay, **Focus text field** asks the learner to focus the highlighted field. Stepora never sends a message.
 
 For searches, enable **Allow search typing step** and enter a non-sensitive example. **Type your own search** represents an insertion, not the search term. The learner provides their own query. Ordinary editors remain focus-only. Recheck the highlighted field before entering anything. Unsupported, sensitive or indistinguishable targets can be skipped. Use **Guide form fields** for dedicated form walkthroughs.
+
+## Menu and topic navigation in 1.27.1
+
+Links with button semantics and a bare fragment can open menus. Search and filter fields now use separate matching identities. On eligible heading-based tiles in a grid, Stepora can record **Choose card** even when a site attaches the handler separately. Check the destination yourself. The extension cannot verify a route hidden in a page handler. It does not run the handler or select the card on your behalf.
+
+A recorded header search and a menu filter may both display **Focus search**. With the optional typing step enabled, enter your own filter on replay to reveal the same topic. Continue recording or resume the guide when prompted after navigation.

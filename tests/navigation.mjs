@@ -346,3 +346,48 @@ assert.equal(targetLabel(iconOnly[0],iconOnly),undefined);
 const overlay=render('<div role=button><form role=search><input type=search autocomplete=off></form></div>');
 assert.match(targetLabel(overlay[0],overlay,'Focus'),/^~Focus:/);
 assert.match(targetLabel(overlay[0],overlay,'Type'),/^~Type:/);
+const fragment=render('<a href="#" role="button"><span>Courses</span></a><a href="/courses">Courses</a>');
+const press=targetLabel(fragment[0],fragment);
+assert.match(press,/^~Press:/);
+assert.equal(matchSemantic(press,fragment).target,fragment[0]);
+fragment[0].setAttribute('aria-expanded','false');
+const disclosure=targetLabel(fragment[0],fragment);
+assert.match(disclosure,/^~Open:/);
+fragment[0].setAttribute('aria-expanded','true');
+assert.equal(matchSemantic(disclosure,fragment).satisfied,true);
+for(const attrs of ['target=_blank','download','data-action=delete','title="Transfer"','data-method=POST']){
+  const nodes=render('<a role=button href="#" '+attrs+'>Courses</a>');
+  assert.equal(targetLabel(nodes[0],nodes),undefined);
+}
+const bars=render('<input placeholder="Search..."><input placeholder="Filter...">');
+for(const op of ['Focus','Type']){
+  const searchId=targetLabel(bars[0],bars,op),filterId=targetLabel(bars[1],bars,op);
+  assert.ok(searchId&&filterId&&filterId!==searchId);
+  assert.equal(matchSemantic(filterId,bars).target,bars[1]);
+  assert.equal(matchSemantic(filterId,[bars[0]]).target,null);
+}
+console.log('PASS fragment menu buttons, state transitions and independent filter/search identities');
+render('<div class="catalog-grid"><div class="topic-card" style="cursor:pointer"><h4>Geometry</h4></div></div>');
+const tile=win.document.querySelector('.topic-card');
+const tileId=targetLabel(tile,[tile]);
+assert.match(tileId,/^~Card:/);
+assert.ok(!tileId.includes('Geometry'));
+const clone=tile.cloneNode(true);
+tile.after(clone);
+assert.equal(matchSemantic(tileId,[tile,clone]).target,null);
+clone.remove();
+assert.equal(matchSemantic(tileId,[]).target,null);
+assert.equal(matchSemantic(tileId,[tile]).target,tile);
+tile.firstChild.textContent='Other';
+assert.equal(matchSemantic(tileId,[tile]).target,null);
+tile.firstChild.textContent='Delete';
+assert.equal(targetLabel(tile,[tile]),undefined);
+tile.firstChild.textContent='Geometry';
+for(const attr of ['https://other.example/','/delete','javascript:alert(1)']){
+  tile.setAttribute('data-url',attr);
+  assert.equal(targetLabel(tile,[tile]),undefined);
+}
+tile.removeAttribute('data-url');
+tile.innerHTML+='<textarea>PRIVATE</textarea>';
+assert.equal(targetLabel(tile,[tile]),undefined);
+console.log('PASS bounded card matching, ambiguous and missing targets, private fields and unsafe destinations');

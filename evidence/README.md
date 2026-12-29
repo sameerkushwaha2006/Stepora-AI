@@ -202,3 +202,7 @@ The [desktop icon baseline](https://github.com/sameerkushwaha2006/Stepora-AI/act
 ### 1.27 dynamic field capture
 
 [PR 32](https://github.com/sameerkushwaha2006/Stepora-AI/pull/32) extends the installed Chromium fixture with an in-page search launcher, two dynamically mounted query fields, a nested editable composer, Tab and Shift+Tab, repeated clicks, credential exclusions and storage/export checks. It represents a messaging screen without using a live personal account. Public tests exercise separate anonymous flows. Check individual ENTRY results in the latest run for external site availability.
+
+### 1.27.1 nested menu navigation
+
+The [baseline](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52504226751) captured header and filter focus but skipped both menu launchers. The [card probe](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52504649000) showed the prior count surviving a topic navigation without a new step. [PR 33](https://github.com/sameerkushwaha2006/Stepora-AI/pull/33) checks both menu launchers, close controls, search, filtering, topic selection and navigation through the real Chromium action. See the public step's MEASURE and ENTRY PASS lines for actual counts and replay results.

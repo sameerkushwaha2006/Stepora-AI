@@ -1,13 +1,13 @@
 // Additional user-performed actions. Descriptors never contain selectors, values,
 // text, URLs or executable instructions. A fingerprint is for matching, not secrecy.
-const verbs = ['Press','Open','Close','Check','Uncheck','Choose','Select','Focus','Field','Type','Follow','Language'] as const;
+const verbs = ['Card','Press','Open','Close','Check','Uncheck','Choose','Select','Focus','Field','Type','Follow','Language'] as const;
 type Verb=typeof verbs[number];
 export type Descriptor = `~${Verb}:${string}` | `Link · ~Follow:${string}`;
 export function descriptor(value:unknown): value is Descriptor {
-  return typeof value==='string' && /^(?:Link · ~Follow|~(?:Press|Open|Close|Check|Uncheck|Choose|Select|Focus|Field|Type|Language)):[0-9a-f]{16}(?::[0-9a-f]{16})?$/.test(value);
+  return typeof value==='string' && /^(?:Link · ~Follow|~(?:Card|Press|Open|Close|Check|Uncheck|Choose|Select|Focus|Field|Type|Language)):[0-9a-f]{16}(?::[0-9a-f]{16})?$/.test(value);
 }
 export function verb(value:string){return value.slice(value.indexOf('~')+1).split(':')[0] as Verb}
-const captions:Record<Verb,string>={Press:'Press button',Open:'Open menu',Close:'Close menu',Check:'Check option',Uncheck:'Uncheck option',Choose:'Choose option',Select:'Change selection',Focus:'Focus search',Field:'Focus text field',Type:'Type your own search',Follow:'Follow link',Language:'Language link · site change'};
+const captions:Record<Verb,string>={Card:'Choose card',Press:'Press button',Open:'Open menu',Close:'Close menu',Check:'Check option',Uncheck:'Uncheck option',Choose:'Choose option',Select:'Change selection',Focus:'Focus search',Field:'Focus text field',Type:'Type your own search',Follow:'Follow link',Language:'Language link · site change'};
 export function display(value:string, target?:Element|null){
   if(!descriptor(value))return value;
   if(['Field','Focus','Type','Select'].includes(verb(value)))return captions[verb(value)];
@@ -73,6 +73,7 @@ export function iconCommand(el:Element){
   if(/(?:^|[ _-])(?:search|magnify|magnifying-glass)(?:$|[ _-])/i.test(cls))return 'Search';
 }
 export function nameOf(el:Element){
+  const tile=tileTitle(el);if(tile)return tile;
   const icon=iconCommand(el);if(icon)return icon;
   const ref=labelled(el);
   if(ref===null)return '';
@@ -136,6 +137,10 @@ export function editor(el:Element){
     (el.matches('textarea,input,[contenteditable]:not([contenteditable=false])')||
       el.tabIndex>=0&&!el.matches('[role=combobox][aria-haspopup]:not([aria-autocomplete])'));
 }
+function filterField(el:Element){
+  return ['aria-label','placeholder','aria-placeholder'].some(k=>
+    /^filter(?:\b|[.…])/i.test(norm(el.getAttribute(k))));
+}
 export function fieldAction(el:Element):'Field'|'Focus'|undefined{
   if(!(el instanceof HTMLElement)||!editor(el)||excluded(el,true)||
      el.matches('[readonly],[aria-readonly=true],[list],[form],[inputmode=numeric],[inputmode=decimal],[contenteditable=false]')||
@@ -149,7 +154,7 @@ export function fieldAction(el:Element):'Field'|'Focus'|undefined{
   const hint=['aria-label','aria-placeholder','placeholder'].some(k=>
     /^(?:search|find|suche|खोजें|खोज|অনুসন্ধান)(?:\b|\s|[.…]|$)/i.test(norm(el.getAttribute(k))));
   const search=el.matches('[role=searchbox]')||!!el.closest('search,[role=search]')||
-    el instanceof HTMLInputElement&&searchField(el)||hint;
+    el instanceof HTMLInputElement&&searchField(el)||hint||filterField(el);
   return search?'Focus':'Field';
 }
 export function isSearch(el:Element){return fieldAction(el)==='Focus'}
@@ -157,9 +162,45 @@ function fieldDescriptor(el:Element,desired?:Verb){
   const purpose=fieldAction(el);
   if(!purpose||desired&&desired!==purpose&&!(desired==='Type'&&purpose==='Focus'))return;
   const action=desired??purpose;
-  const kind=purpose==='Focus'?'search':el.localName+'-'+(el.getAttribute('role')||'plain');
+  const kind=purpose==='Focus'?(filterField(el)?'filter':'search'):el.localName+'-'+(el.getAttribute('role')||'plain');
   const key=fingerprint(location.origin+'|'+kind+'|'+(purpose==='Focus'?'search':'field'));
   return {base:'~'+action+':'+key,action};
+}
+// Non-native tiles have no verifiable href. Recognize a bounded heading in
+// a repeated collection. Never infer a link from scripts or invoke a handler.
+export function tileTitle(el:Element){
+  if(!(el instanceof HTMLElement)||!el.matches('div,article,li')||!el.parentElement||
+    !/(?:^|[-_ ])(?:card|tile)(?:$|\s)/i.test(el.className)||
+    el.closest('a,button,form,[role=form],[role=button],[contenteditable],[data-private],[data-sensitive]')||
+    el.matches('[role]:not([role=listitem]),[data-method],[data-turbo-method],[formaction]')||
+    el.querySelector('input,textarea,select,button,a,[contenteditable],[role=button],[role=textbox]'))return;
+  const headings=el.querySelectorAll('h1,h2,h3,h4,h5,h6,[role=heading]');
+  if(headings.length!==1||getComputedStyle(el).cursor!=='pointer'||
+    getComputedStyle(el.parentElement).cursor==='pointer')return;
+  const heading=headings[0] as HTMLElement;
+  if(!heading.getClientRects().length||getComputedStyle(heading).visibility!=='visible')return;
+  const name=norm(heading.innerText??heading.textContent);
+  if(!name||name.length>55||/@|https?:|\d{5}|[\u202a-\u202e\u2066-\u2069]/i.test(name)||
+    risky(name)||risky([el.id,el.title,el.getAttribute('aria-label'),el.getAttribute('onclick'),
+      el.getAttribute('data-action'),el.innerText??el.textContent].join(' ')))return;
+  const group=el.parentElement;
+  if(!group.matches('[role=grid],[role=list],ul,ol')&&!/(?:^|[-_ ])(?:grid|tiles|cards|list)(?:$|[-_ ])/i.test(group.className))return;
+  for(const attr of ['data-href','data-url','data-link']){
+    const path=el.getAttribute(attr);
+    if(path!==null){
+      const a=document.createElement('a');a.href=path;
+      if(linkKind(a)!=='Follow')return;
+    }
+  }
+  return name;
+}
+// A fragment-only anchor with button semantics delegates its behavior to
+// the page. Never infer a navigation step or follow a handler ourselves.
+function fragmentButton(el:Element){
+  return el instanceof HTMLAnchorElement&&el.matches('[role=button][href="#"]')&&
+    !el.matches('[target],[ping],[download],[attributionsrc],[data-method],[data-turbo-method]')&&
+    el.origin===location.origin&&el.pathname===location.pathname&&el.search===location.search&&
+    !risky([el.id,el.title,el.getAttribute('data-action'),el.getAttribute('onclick')].join(' '));
 }
 // In-page launchers may be fragment links or keyboard-accessible link roles.
 function searchTrigger(el:Element){
@@ -223,6 +264,7 @@ function describe(el:Element,desired?:Verb){
   if(desired==='Language'&&(!el.hasAttribute('hreflang')||!(el instanceof HTMLAnchorElement)))return;
   if(desired&&['Follow','Language'].includes(desired)&&!(el instanceof HTMLAnchorElement))return;
   if(desired&&el instanceof HTMLAnchorElement&&!['Follow','Language'].includes(desired)&&
+     !(fragmentButton(el)&&['Open','Close','Press'].includes(desired))&&
      (desired!=='Press'||(!iconCommand(el)&&!searchTrigger(el))))return;
 
   if(!(el instanceof HTMLElement)||!el.isConnected||excluded(el)||!el.getClientRects().length||getComputedStyle(el).visibility!=='visible'||
@@ -241,7 +283,9 @@ function describe(el:Element,desired?:Verb){
     }
     if(el.matches('input,select')&&sensitive.test([el.id,el.getAttribute('name'),el.getAttribute('autocomplete')].join(' ')))return;
     name=nameOf(el);if(!name)return;
-    if(iconCommand(el))action='Press';
+    if(tileTitle(el))action='Card';
+    else if(iconCommand(el))action='Press';
+    else if(fragmentButton(el))action=expanded(el)===undefined?'Press':'Open';
     else if(el instanceof HTMLAnchorElement)action=linkKind(el);
     else if(el instanceof HTMLInputElement){
       if(sensitive.test(el.name+' '+el.id)||el.form?.method.toLowerCase()==='post')return;
@@ -279,7 +323,7 @@ function describe(el:Element,desired?:Verb){
     el.matches('button[aria-haspopup=true],button[aria-haspopup=menu],button[aria-haspopup=listbox]')
     ?['popup',tree.host.localName,context,popup].join('|'):'';
   const identity=picker||((action==='Open'||action==='Close')?name.replace(/^(open|close|show|hide|expand|collapse)\s+/i,''):name);
-  const route=el instanceof HTMLAnchorElement&&action!=='Press'?'|'+el.origin+el.pathname+el.search+el.hash:'';
+  const route=el instanceof HTMLAnchorElement&&['Language','Follow'].includes(action)?'|'+el.origin+el.pathname+el.search+el.hash:'';
   const language=action==='Language'?'|'+el.getAttribute('hreflang'):'';
   const key=fingerprint(location.origin+'|'+kind+'|'+identity.toLowerCase()+route+language);
   const base=(action==='Follow'?'Link · ':'')+'~'+action+':'+key;
