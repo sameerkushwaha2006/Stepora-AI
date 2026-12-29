@@ -1,13 +1,13 @@
 // Additional user-performed actions. Descriptors never contain selectors, values,
 // text, URLs or executable instructions. A fingerprint is for matching, not secrecy.
-const verbs = ['Pick','Card','Press','Open','Close','Check','Uncheck','Choose','Select','Focus','Field','Type','Follow','Language'] as const;
+const verbs = ['Launch','Pick','Card','Press','Open','Close','Check','Uncheck','Choose','Select','Focus','Field','Type','Follow','Language'] as const;
 type Verb=typeof verbs[number];
 export type Descriptor = `~${Verb}:${string}` | `Link · ~Follow:${string}`;
 export function descriptor(value:unknown): value is Descriptor {
-  return typeof value==='string' && /^(?:Link · ~Follow|~(?:Pick|Card|Press|Open|Close|Check|Uncheck|Choose|Select|Focus|Field|Type|Language)):[0-9a-f]{16}(?::[0-9a-f]{16})?$/.test(value);
+  return typeof value==='string' && /^(?:Link · ~Follow|~(?:Launch|Pick|Card|Press|Open|Close|Check|Uncheck|Choose|Select|Focus|Field|Type|Language)):[0-9a-f]{16}(?::[0-9a-f]{16})?$/.test(value);
 }
 export function verb(value:string){return value.slice(value.indexOf('~')+1).split(':')[0] as Verb}
-const captions:Record<Verb,string>={Pick:'Choose your own option',Card:'Choose card',Press:'Press button',Open:'Open menu',Close:'Close menu',Check:'Check option',Uncheck:'Uncheck option',Choose:'Choose option',Select:'Change selection',Focus:'Focus search',Field:'Focus text field',Type:'Type your own search',Follow:'Follow link',Language:'Language link · site change'};
+const captions:Record<Verb,string>={Launch:'Press menu button',Pick:'Choose your own option',Card:'Choose card',Press:'Press button',Open:'Open menu',Close:'Close menu',Check:'Check option',Uncheck:'Uncheck option',Choose:'Choose option',Select:'Change selection',Focus:'Focus search',Field:'Focus text field',Type:'Type your own search',Follow:'Follow link',Language:'Language link · site change'};
 export function display(value:string, target?:Element|null){
   if(!descriptor(value))return value;
   if(['Pick','Field','Focus','Type','Select'].includes(verb(value)))return captions[verb(value)];
@@ -437,6 +437,9 @@ function describe(el:Element,desired?:Verb){
     const reverse=action==='Open'?'Close':'Uncheck';
     if(desired===reverse||(!desired&&on))action=reverse;
   }
+  // A navigation checkpoint may prove the click but not the final state.
+  if(desired==='Launch'&&action==='Open'&&on===false&&!(el instanceof HTMLInputElement)&&
+     el.matches('button[aria-haspopup][aria-expanded=false],[role=button][aria-haspopup][aria-expanded=false]'))action='Launch';
   if(desired&&desired!==action)return;
   const kind=el instanceof HTMLInputElement?el.type:role;
   // Accessible names often alternate between 'Open …' and 'Close …'.
@@ -453,7 +456,19 @@ function describe(el:Element,desired?:Verb){
   const identity=picker||((action==='Open'||action==='Close')?name.replace(/^(open|close|show|hide|expand|collapse)\s+/i,''):name);
   const route=el instanceof HTMLAnchorElement&&['Language','Follow'].includes(action)?'|'+el.origin+el.pathname+el.search+el.hash:'';
   const language=action==='Language'?'|'+el.getAttribute('hreflang'):'';
-  const key=fingerprint(location.origin+'|'+kind+'|'+identity.toLowerCase()+route+language);
+  // Bind even a unique button to its explicit region. A later page may
+  // contain exactly one identically named action in a different section.
+  let region='';
+  if(['Press','Launch','Open','Close'].includes(action)){
+    for(let n=parentAcrossRoots(el);n;n=parentAcrossRoots(n)){
+      if(!n.matches('section,[role=region],dialog,[role=dialog]')||!n.matches('[aria-labelledby],[aria-label]'))continue;
+      const title=norm(n.hasAttribute('aria-labelledby')?labelled(n):n.getAttribute('aria-label'));
+      if(!title||title.length>100||risky(title))return;
+      region='|region:'+fingerprint(title.toLowerCase());
+      break;
+    }
+  }
+  const key=fingerprint(location.origin+'|'+kind+'|'+identity.toLowerCase()+route+language+region);
   const base=(action==='Follow'?'Link · ':'')+'~'+action+':'+key;
   return {base,action};
 }

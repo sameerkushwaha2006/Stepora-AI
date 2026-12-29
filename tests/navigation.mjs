@@ -508,3 +508,17 @@ for(const html of [
   for(const op of ['Field','Focus','Type'])assert.equal(targetLabel(field,[field],op),undefined);
 }
 console.log('PASS EDGE field identity independent of value and protected label variants');
+
+{
+  const original=render('<section aria-label="Products"><button>Browse topics</button></section>');
+  const label=targetLabel(original[0],original);
+  assert.ok(descriptor(label));
+  const moved=render('<section aria-labelledby="heading"><h2 id="heading">Products</h2><div><button>Browse topics</button></div></section>');
+  assert.equal(matchSemantic(label,moved).target,moved[0]);
+  for(const html of [
+    '', '<button>Browse topics</button>',
+    '<section aria-label="Locations"><button>Browse topics</button></section>',
+    '<section aria-label="Products"><button>Browse categories</button></section>',
+    '<section aria-label="Products"><button>Browse topics</button><button>Browse topics</button></section>'
+  ])assert.equal(matchSemantic(label,render(html)).target,null);
+}

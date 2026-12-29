@@ -304,3 +304,9 @@ A filter can show that a selection is applied while its menu is closed. Stepora 
 New search steps distinguish named search boxes. A renamed field or an older guide without enough identifying information can pause. Record that search step again if necessary. Identical fields that cannot be distinguished still pause. The typing marker asks the learner to supply their own query.
 
 A quick follow-up button press can now be retained while a popup opens. Direct same-origin disclosure frames are checked again when revealed. Password and verification labels associated with fields are checked before recording focus.
+
+## Recorder changes in 1.30.0
+
+Review waits briefly for a pending menu. Native choices made while it opens stay in order. If a link loads another page before confirmation, a trusted launcher click can appear as “Press menu button”. Continue recording in the same tab. The optional 15-minute panel setting is unchanged.
+
+For supported list comboboxes, select your own option with the mouse or highlight it and press Enter. No option value is saved. A button moved to a differently named section may pause the guide. Re-record that step if an older guide lacks the section context.

@@ -185,3 +185,9 @@ On a trusted pointer gesture, a detached popup launcher can be replaced by a sin
 Search focus and typing share a fingerprint derived from field metadata. Native and ARIA label inspection skips editable descendants. Input values are never used for matching. Legacy generic descriptors cannot establish the identity of a newly named search box.
 
 While a popup is being verified, the active recording effect buffers independently matched immediate actions in order up to the guide limit. It commits the verified opener first. On timeout only the later actions are kept. Playback continues to require the current step. Frame visibility changes trigger the same document and origin eligibility checks used on load.
+
+### Pending menus and keyboard choices in 1.30.0
+
+Before a navigation action can unload the page, the recording session receives a bounded snapshot of the ordered batch. Launch represents a trusted click on an eligible closed popup trigger. It cannot assert expansion. On a surviving page the normal verification replaces the snapshot. Review waits for this verification and Discard cancels it.
+
+Press, Launch, Open and Close include an explicit enclosing section or dialog name fingerprint when available. Keyboard Pick requires the focused list owner, a unique visible active option, the same eligibility checks as pointer selection and a subsequent collapse or selected state. The learner performs the action.

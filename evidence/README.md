@@ -218,3 +218,7 @@ The [baseline](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/525
 ### 1.29.0 — Recorder regression tests
 
 The [1.28.1 audit](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52574465010) showed missed rapid clicks, confusion between distinct search fields, incorrect completion on a replacement field, focus markers on indirectly labelled verification fields, and a missed frame reveal. [PR 40](https://github.com/sameerkushwaha2006/Stepora-AI/pull/40) adds mandatory assertions for these cases. Look for PASS EDGE in the build and Chromium test logs.
+
+### 1.30.0 — Recording transitions
+
+The [1.29.0 baseline](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52583112462) showed lost actions during navigation, review and checkbox changes, a missing keyboard choice and a false completion in another named region. See tests/transitions.mjs and PASS TRANS in the Chromium job for the regression checks.

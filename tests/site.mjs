@@ -706,6 +706,7 @@ try {
   await (await import('./filters.mjs')).filters(page);
   await semanticFlow(page,browser,worker);
   await (await import('./recorderEdges.mjs')).recorderEdges(browser);
+  await (await import('./transitions.mjs')).transitions(browser);
   assert.deepEqual(errors,[]);
   console.log('PASS persistence, missing, ambiguous, alias confirmation, wrong step, completion and deletion');
 } finally {
