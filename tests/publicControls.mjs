@@ -14,6 +14,10 @@ export async function prepareFilters(p){
   console.log('FILTER ready',await button.evaluate(el=>[el.getAttribute('aria-expanded'),!!el.closest('[inert],[aria-hidden=true]'),el.form?.method]));
 }
 export const cases={
+  'https://www.cricbuzz.com/':({navigate,focus})=>[
+    navigate('a[href*="/cricket-schedule/series"]:visible',true),
+    focus('input[placeholder*="Search Series" i]:visible')
+  ],
   'https://github.com/microsoft/vscode':({p,press})=>[
     press('button[aria-label*="branch" i]:visible'),
     async()=>{
