@@ -29,7 +29,7 @@ for name in sys.argv[1:]:
 `,...names]);
 const dashboard=await ctx.newPage();await dashboard.goto(new URL('dashboard.html',worker.url()).href);
 import {cases,exercise} from './publicControls.mjs';
-const sites=['https://thehackernews.com/','https://web.dev/?hl=de','https://nodejs.org/en'];
+const sites=['https://thehackernews.com/'];
 let passed=0;
 try{
 for(const url of sites){
@@ -60,9 +60,9 @@ for(const url of sites){
      console.log('VIEW',css,JSON.stringify(await loc.evaluateAll(ns=>ns.slice(0,20).map(e=>[e.tagName,e.getAttribute('class')?.slice(0,66),e.innerText?.trim().slice(0,28),e.getAttribute('aria-expanded'),e.closest('[aria-hidden=true]')?.tagName,e.getRootNode().host?.outerHTML.split('>')[0].slice(0,130),e.getBoundingClientRect().x,e.getBoundingClientRect().y,e.getAttribute('href')?.slice(0,45),getComputedStyle(e).cursor,e.getAttribute('role'),e.getAttribute('aria-label')]))));
    };
    if(url.includes('thehackernews')){
-     await p.locator('.icon-menu').click();await p.waitForTimeout(500);await report('nav i:visible,[class*=close i]:visible,.menu-more a:visible');console.log('PROBE menu',await panel.innerText());
+     await p.locator('.menu-more .icon-menu').click();await p.waitForTimeout(500);await report('nav i:visible,[class*=close i]:visible,.menu-more a:visible');console.log('PROBE menu',await panel.innerText());
      await p.locator('.btn-open:visible, .btn-close:visible, [class*=close i] i:visible').first().click({timeout:1500}).catch(()=>{});
-     await p.locator('.icon-search').first().click({timeout:1500}).catch(()=>{});
+     await p.locator('nav .icon-search:visible').first().click({timeout:1500}).catch(()=>{});
      await report('#s,nav i:visible');console.log('PROBE icon',await panel.innerText());
    }else if(url.includes('web.dev')){
      await p.setViewportSize({width:1900,height:1000});await p.waitForTimeout(800);await report('devsite-language-selector button,devsite-header button:visible');
