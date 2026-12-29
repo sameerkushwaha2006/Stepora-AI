@@ -4,8 +4,10 @@ export async function audit(browser,worker){
   for(const [key,markup,run] of [
     ['popupSlow',button,async p=>{await p.click('#popup');await p.waitForTimeout(500);await p.click('#items')}],
     ['popupFast',button,async p=>{await p.click('#popup');await p.waitForTimeout(60);await p.click('#items')}],
+    ['popupFastAgain',button,async p=>{await p.click('#popup');await p.waitForTimeout(100);await p.click('#items')}],
     ['popupLongHold','<button aria-haspopup="menu" aria-expanded="false" onclick="this.setAttribute(\'aria-expanded\',\'true\')">Topics</button>',p=>p.click('button',{delay:980})],
     ['searchPair','<input type=search aria-label="Search products"><input type=search aria-label="Search locations">',async p=>{await p.locator('input').first().click();await p.locator('input').last().click()}],
+    ['separateSearch','<header><input type=search aria-label="Search products"></header><main><input type=search aria-label="Search locations"></main>',async p=>{await p.locator('input').first().click();await p.locator('input').last().click()}],
     ['labelledCode','<label for="x">One-time password</label><input id="x" type=text>',p=>p.click('#x')],
     ['ariaCode','<input type=text aria-label="One-time password">',p=>p.click('input')],
     ['linkedCode','<span id="hint">One-time password</span><input type=text aria-labelledby="hint">',p=>p.click('input')],
@@ -13,12 +15,13 @@ export async function audit(browser,worker){
     ['repeat','<input type=search><p>Spacer</p>',async p=>{await p.click('input');await p.click('p');await p.click('input')}],
     ['frameVisible',frame,p=>p.frameLocator('iframe').locator('button').click()],
     ['frameRevealed','<div hidden>'+frame+'</div>',async p=>{await p.evaluate(()=>document.querySelector('div[hidden]').hidden=false);await p.waitForTimeout(200);await p.frameLocator('iframe').locator('button').click()}],
+    ['frameMounted','<main></main>',async p=>{await p.evaluate(()=>document.querySelector('main').innerHTML='<iframe src="/embedded"></iframe>');await p.waitForTimeout(250);await p.frameLocator('iframe').locator('button').click()}],
     ['wrongReplay','<input type=search aria-label="Search jobs" id="jobs">',p=>p.click('#jobs')],
     ['sameReplay','<input type=search aria-label="Search jobs" id="jobs">',p=>p.click('#jobs')]
   ]){
     const p=await browser.newPage();p.setDefaultTimeout(3800);
     try{
-      await p.route('https://isolated.example/embedded',r=>r.fulfill({contentType:'text/html',body:'<button type=button aria-controls="panel" aria-expanded="false" onclick="this.setAttribute(\'aria-expanded\',\'true\')">Expand topics</button><div id="panel"></div>'}));
+      await p.route('https://isolated.example/embedded',r=>r.fulfill({contentType:'text/html',body:'<button type=button aria-controls="panel" aria-expanded="false">Topics</button><div id="panel"></div><script>document.querySelector("button").addEventListener("click",function(){this.setAttribute("aria-expanded","true")})</script>'}));
       await p.route('https://isolated.example/audit',r=>r.fulfill({contentType:'text/html',body:'<script>window.clicks=0;document.addEventListener("click",e=>{if(e.target.matches("button"))window.clicks++})</script>'+markup}));
       await p.goto('https://isolated.example/audit');
       const panel=p.getByLabel('Stepora button guide',{exact:true});
