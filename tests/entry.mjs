@@ -35,7 +35,11 @@ try{
 for(const url of sites){
  const p=await ctx.newPage();p.setDefaultTimeout(8000);
  const panel=p.getByLabel('Stepora button guide',{exact:true});
- const click=name=>panel.getByRole('button',{name,exact:true}).click();
+ const click=name=>{
+   const button=panel.getByRole('button',{name,exact:true});
+   // A regional cookie iframe can cover the bottom of the panel.
+   return url==='https://www.cricbuzz.com/'?button.press('Enter'):button.click();
+ };
  try{
  if(url.includes("web.dev"))await p.setViewportSize({width:1900,height:1000});
  const response=await p.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
@@ -52,6 +56,11 @@ for(const url of sites){
        await panel.waitFor();return;
      }catch(e){if(attempt===2)throw e;keys('Escape')}
    }
+ }
+ if(url==='https://www.cricbuzz.com/'){
+   const banner=p.frameLocator('iframe[title="Cookie Banner"]');
+   const reject=banner.getByRole('button',{name:/^(reject all|decline all|reject non-essential|only necessary)$/i}).first();
+   if(await reject.isVisible())await reject.click();
  }
  if(url.includes('linkedin.com/'))await prepareFilters(p);
  await activate();await click('Record buttons');
