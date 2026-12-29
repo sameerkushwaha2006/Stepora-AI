@@ -24,9 +24,25 @@ export async function filters(page){
   const click=name=>panel.getByRole('button',{name,exact:true}).click();
   const visible=text=>panel.getByText(text,{exact:true}).waitFor({timeout:4500});
   await page.goto(url);await click('Record buttons');
-  for(const [i,label] of labels.entries()){
-    await page.locator('#f'+i+' span').click();
-    await page.waitForTimeout(850);
-    console.log('FILTER',label,await panel.locator('h2').innerText());
+  const steps=labels.flatMap((name,i)=>[true,false].map(open=>async()=>{
+    const button=page.locator('#f'+i);
+    await button.locator(open?'span':'svg').click();
+    assert.equal(await button.getAttribute('aria-expanded'),String(open),name);
+  }));
+  for(const [i,step] of steps.entries()){
+    await step();
+    await visible('Recording · '+(i+1)+'/20');
+    console.log('FILTER',labels[Math.floor(i/2)],i+1);
   }
+  await page.reload();
+  await click('Continue recording');
+  await visible('Recording · 14/20');
+  await click('Review steps');await click('Save guide');await visible('Guide saved on this device.');
+  await click('Start guide');
+  for(const [i,step] of steps.entries()){
+    await visible('Step '+(i+1)+' of '+steps.length);
+    await step();
+  }
+  await visible('Guide complete');await click('Back to guide');await visible('Record buttons');
+  console.log('PASS FILTER 14 open and close steps, reload, save and replay');
 }

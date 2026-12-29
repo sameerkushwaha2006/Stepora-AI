@@ -72,6 +72,14 @@ export function iconCommand(el:Element){
   if(/(?:^|[ _-])(?:menu|hamburger|bars|ellipsis)(?:$|[ _-])/i.test(cls))return 'Menu';
   if(/(?:^|[ _-])(?:search|magnify|magnifying-glass)(?:$|[ _-])/i.test(cls))return 'Search';
 }
+// Filter pills often expose the applied state as aria-pressed. Opening the
+// popup need not change that state. Never infer this from pressed alone.
+function popupButton(el:Element){
+  if(!el.matches('button,[role=button]')||el.closest('form,[role=form],a'))return false;
+  return el.matches('[aria-haspopup=true],[aria-haspopup=menu],[aria-haspopup=listbox],[aria-haspopup=dialog],[aria-expanded=true],[aria-expanded=false]')||
+    (el.hasAttribute('aria-pressed')&&/\bfilters?\b/i.test(el.getAttribute('aria-label')||'')&&
+      !!el.querySelector('svg,[aria-hidden=true]'));
+}
 export function nameOf(el:Element){
   const tile=tileTitle(el);if(tile)return tile;
   const icon=iconCommand(el);if(icon)return icon;
@@ -81,6 +89,12 @@ export function nameOf(el:Element){
   const field=el instanceof HTMLInputElement||el instanceof HTMLSelectElement;
   const label=field&&el.labels?.length===1?el.labels[0]:null;
   const own=field?(label?norm([...label.childNodes].filter(n=>!(n instanceof Element&&n.matches('select,input,textarea'))).map(n=>n.textContent).join(' ')):''):norm((el as HTMLElement).innerText??el.textContent);
+  // A short caption plus verbose accessible instructions can exceed the
+  // name limit. Keep checking the entire instruction before using the caption.
+  if(aria.length>88&&aria.length<=256&&own&&own.length<=60&&popupButton(el)&&
+     (!ref||ref===own)&&aria.toLowerCase().startsWith(own.toLowerCase())&&
+     /^[\s.,:;-]/.test(aria.slice(own.length))&&!risky(aria)&&!risky(own)&&
+     !/@|https?:|\d{5}|[\u202a-\u202e\u2066-\u2069]/i.test(aria+own))return own;
   if(ref&&[own,aria].some(s=>s&&s.toLowerCase()!==ref.toLowerCase()))return '';
   const iconLabel=el.querySelectorAll('svg[aria-label]:not([aria-hidden=true])');
   const result=ref||aria||own||norm(el.getAttribute('title'))||norm(el.querySelector('svg title')?.textContent)||norm(el.querySelector('img[alt]')?.getAttribute('alt'))||
@@ -357,6 +371,7 @@ function describe(el:Element,desired?:Verb){
       }
     }else if(el instanceof HTMLSelectElement){if(!el.multiple)action='Select'}
     else if(el.closest('form,[role=form]'))return;
+    else if(el.hasAttribute('aria-pressed')&&popupButton(el))action=el.hasAttribute('aria-expanded')?'Open':'Press';
     else if(el.matches('[role=checkbox],[role=switch],[role=menuitemcheckbox],[aria-pressed]'))action='Check';
     else if(el.matches('[role=radio],[role=menuitemradio],[role=option]'))action='Choose';
     else if(el.matches('details > summary,[aria-expanded]')&&expanded(el)!==undefined)action='Open';
