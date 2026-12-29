@@ -21,7 +21,7 @@ function fingerprint(s:string){
 }
 const norm=(s:string|null|undefined)=>s?.normalize('NFKC').replace(/\s+/g,' ').trim()||'';
 const sensitive=/(?:password|passcode|pin code|credential|secret|one.time|otp|token|private|credit.card|billing|payment|bank|recovery.code|security.code|address|phone|e.?mail|passport|ssn|cvv|autofill|api.key|two.factor)/i;
-const risk=/\b(?:consent|agree|terms|remember me|trust|share|subscribe|authorise|checkout|purchase|unsubscribe|trash|reject|deny|withdraw|close account|wipe|terminate|delete|remove|erase|destroy|transfer|send|publish|post|submit|upload|download|install|unsubscribe|subscribe|buy|cart|checkout|order|pay|purchase|donate|confirm|approve|authorize|consent|accept|grant|revoke|sign[ -]?(?:in|out|up)|log[ -]?(?:in|out)|register|authentication|oauth|edit|save|commit|merge|deploy|execute|dispatch|run|rerun|cancel|reset|disable|enable|invite|block|report|archive|billing|credentials?|passwords?|tokens?|account|settings\/security|sessions?|logout|disconnect|connect|start workflow|create|fork|star|follow|unfollow|subscribe|disable|credentials)\b|हटाएँ|मिटाएँ|भुगतान|पुष्टि|लॉग इन|মুছুন|পেমেন্ট/i;
+const risk=/\b(?:leave page|discard changes|consent|agree|terms|remember me|trust|share|subscribe|authorise|checkout|purchase|unsubscribe|trash|reject|deny|withdraw|close account|wipe|terminate|delete|remove|erase|destroy|transfer|send|publish|post|submit|upload|download|install|unsubscribe|subscribe|buy|cart|checkout|order|pay|purchase|donate|confirm|approve|authorize|consent|accept|grant|revoke|sign[ -]?(?:in|out|up)|log[ -]?(?:in|out)|register|authentication|oauth|edit|save|commit|merge|deploy|execute|dispatch|run|rerun|cancel|reset|disable|enable|invite|block|report|archive|billing|credentials?|passwords?|tokens?|account|settings\/security|sessions?|logout|disconnect|connect|start workflow|create|fork|star|follow|unfollow|subscribe|disable|credentials)\b|हटाएँ|मिटाएँ|भुगतान|पुष्टि|लॉग इन|মুছুন|পেমেন্ট/i;
 function risky(s:string){return risk.test(s.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]/g,' '))||sensitive.test(s)}
 const restricted='[aria-autocomplete] [role=option],[data-action*=delete i],[data-action*=submit i],[inert],[hidden],[aria-hidden=true],[aria-disabled=true],:disabled,[role=application] [data-private],[data-sensitive],[data-private]';
 const blocked=restricted+',textarea,[contenteditable],[role=textbox]';
@@ -80,7 +80,19 @@ function popupButton(el:Element){
     (el.hasAttribute('aria-pressed')&&/\bfilters?\b/i.test(el.getAttribute('aria-label')||'')&&
       !!el.querySelector('svg,[aria-hidden=true]'));
 }
+// A navigation picker may call its icon-only dismissal “Cancel”. Never
+// extend that exception to ordinary cancel buttons or confirmation dialogs.
+function pickerDismiss(el:Element){
+  if(!(el instanceof HTMLButtonElement)||el.form||el.closest('form,[role=form]')||
+     !/^cancel$/i.test(norm(el.getAttribute('aria-label')))||norm(el.textContent)||
+     !el.querySelector('svg')||el.matches('[onclick],[data-action],[formaction],[popovertarget]'))return false;
+  const dialog=el.closest('dialog,[role=dialog]');
+  if(!dialog||dialog.querySelector('form,[role=form],textarea,[contenteditable],input:not([type=search],[type=text]),[role=alertdialog]'))return false;
+  const fields=dialog.querySelectorAll('input');
+  return fields.length===1&&isSearch(fields[0])&&!risky(el.id+' '+el.title);
+}
 export function nameOf(el:Element){
+  if(pickerDismiss(el))return 'Close picker';
   const tile=tileTitle(el);if(tile)return tile;
   const icon=iconCommand(el);if(icon)return icon;
   const ref=labelled(el);
@@ -162,7 +174,7 @@ function safeGroup(el:HTMLElement){
 }
 // Never derive a field identity from editable descendants, selected text,
 // the placeholder itself, or a form value. Only persist a coarse purpose.
-export const editorSelector='input:not([type]),input[type=text i],input[type=search i],textarea,[contenteditable]:not([contenteditable=false]),[role=textbox],[role=searchbox],[role=combobox]';
+export const editorSelector='input[type=email i],input[type=tel i],input:not([type]),input[type=text i],input[type=search i],textarea,[contenteditable]:not([contenteditable=false]),[role=textbox],[role=searchbox],[role=combobox]';
 export function editor(el:Element){
   return el instanceof HTMLElement&&el.matches(editorSelector)&&
     !el.matches('button,select,a,[role=button]')&&
@@ -204,10 +216,65 @@ function searchIdentity(el:Element){
   const key=label||fallback;
   return key?'|named|'+key.toLowerCase():'';
 }
+// Classify explicit field metadata into a closed vocabulary. Never inspect
+// input values, autofill suggestions or the contents of an editable node.
+function purposeOf(input:HTMLInputElement){
+  const labels=[fieldLabels(input),input.getAttribute('aria-label'),input.placeholder,
+    input.name,input.id,input.autocomplete];
+  const found=new Set<string>();
+  for(const label of labels){
+    const text=norm(label).toLowerCase().replace(/[\s_*.:…-]/g,'');
+    if(/^(first|given)name$/.test(text))found.add('given');
+    if(/^(last|family|sur)name$/.test(text))found.add('family');
+    if(/^(fullname|name)$/.test(text))found.add('full');
+    if(/^email(address)?$/.test(text))found.add('mail');
+    if(/^(tel|mobile|phone)(number)?$/.test(text))found.add('tel');
+    if(/^(jobtitle(orskill[s]?)?|keywords?|jobsearch)$/.test(text))found.add('keywords');
+    if(/^(citystateprovinceorcountry|joblocation|searchlocation)$/.test(text))found.add('location');
+  }
+  return found.size===1?[...found][0]:undefined;
+}
+const credential=/password|passcode|login|log[ _-]?in|sign[ _-]?(?:in|up)|username|auth|verif|otp|one.?time|token|secret|credential|\bpin\b|payment|billing|bank|credit|card|cvv|cvc|ssn|passport|secure|recovery|two.?step|ओटीपी|ওটিপি/i;
+function reviewedPurpose(el:Element){
+  if(!(el instanceof HTMLInputElement)||!['text','search','email','tel'].includes(el.type))return;
+  const key=purposeOf(el);
+  if(!key||el.type==='email'&&key!=='mail'||el.type==='tel'&&key!=='tel')return;
+  const search=key==='keywords'||key==='location';
+  if(!search&&(el.type==='search'||el.matches('[role=searchbox]')||el.closest('[role=search],search')))return;
+  if(!/^(on|off|given-name|family-name|name|email|tel)?$/i.test(el.autocomplete))return;
+  const form=el.closest('form,[role=form]');
+  const root=form??el.closest('fieldset,[role=group],dialog,[role=dialog],main,section')??el.getRootNode();
+  if(!(root instanceof Element||root instanceof Document||root instanceof ShadowRoot))return;
+  if(form){
+    if(credential.test([form.id,form.getAttribute('name'),form.getAttribute('aria-label'),form.getAttribute('action')].join(' '))||form.hasAttribute('target'))return;
+    if(form instanceof HTMLFormElement){
+      try{if(new URL(form.action,document.baseURI).origin!==location.origin||search&&form.method!=='get')return}catch{return}
+    }
+  }
+  if(credential.test(location.pathname)||credential.test([el.id,el.name,el.placeholder,el.title,el.autocomplete,
+    el.getAttribute('aria-label'),el.getAttribute('aria-labelledby'),fieldLabels(el)].join(' ')))return;
+  const group=new Set<string>();
+  const boxes=root instanceof HTMLFormElement?Array.from(root.elements):root.querySelectorAll('input');
+  for(const box of boxes){
+    if(!(box instanceof HTMLInputElement)||box.type==='hidden')continue;
+    if(box.type==='password'||credential.test([box.id,box.name,box.placeholder,box.title,box.autocomplete,box.getAttribute('aria-label'),
+        box.getAttribute('aria-labelledby'),fieldLabels(box)].join(' ')))return;
+    if(box.matches(':disabled,[readonly]')||excluded(box,true)||!box.getClientRects().length)continue;
+    const purpose=purposeOf(box);
+    if(purpose)group.add(purpose);
+  }
+  // A lone email or telephone field may be an authentication identifier.
+  if(search)return group.has('keywords')&&group.has('location')?key:undefined;
+  if(!group.has('mail')||!(group.has('full')||group.has('given')&&group.has('family')))return;
+  return key;
+}
 export function fieldAction(el:Element):'Field'|'Focus'|undefined{
   if(!(el instanceof HTMLElement)||!editor(el)||excluded(el,true)||
      el.matches('[readonly],[aria-readonly=true],[list],[form],[inputmode=numeric],[inputmode=decimal],[contenteditable=false]')||
      el.closest('a,button'))return;
+  const purpose=reviewedPurpose(el);
+  if(purpose)return purpose==='keywords'||purpose==='location'?'Focus':'Field';
+  if(el instanceof HTMLInputElement&&['given','family','full','mail','tel'].includes(purposeOf(el)??''))return;
   if(el instanceof HTMLInputElement&&!['text','search'].includes(el.type))return;
   const hints=['aria-label','aria-placeholder','placeholder','name','id','aria-labelledby','autocomplete'].map(k=>el.getAttribute(k)||'').join(' ');
   const context=hints+' '+fieldLabels(el)+' '+(el.getAttribute('title')||'');
@@ -227,7 +294,9 @@ function fieldDescriptor(el:Element,desired?:Verb){
   if(!purpose||desired&&desired!==purpose&&!(desired==='Type'&&purpose==='Focus'))return;
   const action=desired??purpose;
   const kind=purpose==='Focus'?(filterField(el)?'filter':'search'):el.localName+'-'+(el.getAttribute('role')||'plain');
-  const key=fingerprint(location.origin+'|'+kind+'|'+(purpose==='Focus'?'search'+searchIdentity(el):'field'));
+  const reviewed=reviewedPurpose(el);
+  const identity=reviewed?'purpose:'+reviewed:purpose==='Focus'?'search'+searchIdentity(el):'field';
+  const key=fingerprint(location.origin+'|'+kind+'|'+identity);
   return {base:'~'+action+':'+key,action};
 }
 // Non-native tiles have no verifiable href. Recognize a bounded heading in
@@ -302,6 +371,8 @@ function linkKind(a:HTMLAnchorElement):Verb|undefined{
        risky(chapter?path.replace(/install\/?$/i,''):path)||risky(decodeURIComponent(url.hash)))return;
     for(const [k,v] of url.searchParams){
       if(url.searchParams.getAll(k).length!==1)return;
+      if(/^author$/i.test(k)&&/^[a-z0-9][a-z0-9_.-]{0,38}$/i.test(v)&&!risky(v)&&
+         a.closest('nav,[role=navigation],[role=tablist]')&&url.origin===location.origin)continue;
       if(/^(?:hl|locale|language)$/i.test(k)&&/^[a-z]{2,3}(?:[-_][a-z0-9]{2,8}){0,3}$/i.test(v))continue;
       if(!/^(?:page|lang|tab|sort|order|view|section|category|version|ref|type|filter|utm_[a-z]+)$/i.test(k)||!/^[\w.~-]{1,60}$/.test(v)||risky(v))return;
     }

@@ -57,19 +57,20 @@ for(const url of sites){
  await activate();await click('Record buttons');
  console.log('ENTRY',url,await panel.locator('h2').innerText(),await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))));
  if(url.includes('vinsol.')||url.endsWith('microsoft/vscode')){
-   const inspect=async()=>console.log("PUBLIC DOM",JSON.stringify(await p.locator('input:visible,button:visible').evaluateAll(ns=>ns.filter(n=>n.tagName==='INPUT'||/close|cancel|branch|agent|apply|interested/i.test(n.getAttribute('aria-label')||n.innerText)).slice(0,18).map(n=>[n.type,n.name,n.id,n.getAttribute('aria-label'),n.placeholder,n.autocomplete,n.form?.method,n.closest('[role=dialog],dialog')?.getAttribute('aria-label'),n.closest('[role=dialog],dialog')?.getAttribute('aria-labelledby'),n.parentElement.previousElementSibling?.tagName]))));
-   await inspect();
+   const inspect=async()=>console.log("PUBLIC DOM",JSON.stringify(await p.locator('input:visible,button:visible,[role=button]:visible').evaluateAll(ns=>ns.filter(n=>!n.getRootNode().host&&(n.tagName==='INPUT'||n.closest('dialog,[role=dialog]')||/interested|apply/i.test(n.innerText))).slice(0,22).map(n=>[n.tagName,n.type,n.name,n.id,n.getAttribute('aria-label'),n.getAttribute('aria-labelledby'),n.placeholder,n.autocomplete,n.form?.method,n.innerText?.slice(0,36),n.querySelector('svg')?.getAttribute('class'),n.parentElement.previousElementSibling?.tagName,n.parentElement.previousElementSibling?.className]))));
    if(url.includes('vinsol.')){
      for(const box of await p.locator('input[type=text]:visible,input:not([type]):visible').all())await box.click();
+     console.log('PUBLIC COUNT',await panel.locator('li').allInnerTexts());
      const link=p.getByText('Fresher',{exact:true}).first();
      if(await link.isVisible()){
-       await link.click();await p.waitForTimeout(2200);await inspect();
-       const apply=p.getByText(/^(I.m interested|Apply now)$/i).first();
-       if(await apply.isVisible()){await apply.click();await p.waitForTimeout(2000);await inspect()}
+       await link.click();await p.waitForTimeout(3000);await inspect();
+       const apply=p.locator('button:visible').filter({hasText:/interested|apply now/i}).first();
+       if(await apply.isVisible()){await apply.click();await p.waitForTimeout(3000);await inspect()}
      }
    }else{
      await p.locator('button[aria-label*="branch" i]:visible').first().click();await p.waitForTimeout(550);await inspect();
-     await p.locator('button[aria-label="Cancel"]:visible,button[aria-label="Close"]:visible').first().click();
+     console.log('PUBLIC DOM', (await p.getByRole('dialog').first().ariaSnapshot()).slice(0,300));
+     await p.getByRole('button',{name:/^cancel$|^close$/i}).first().click();
    }
    console.log('PUBLIC COUNT',await panel.locator('li').allInnerTexts());passed++;continue;
  }

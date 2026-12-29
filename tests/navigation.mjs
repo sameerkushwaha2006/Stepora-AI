@@ -522,3 +522,23 @@ console.log('PASS EDGE field identity independent of value and protected label v
     '<section aria-label="Products"><button>Browse topics</button><button>Browse topics</button></section>'
   ])assert.equal(matchSemantic(label,render(html)).target,null);
 }
+
+{
+  const make=(name,extra='')=>render('<form><input aria-label="First Name"><input aria-label="Last Name"><input type=email aria-label="'+name+'">'+extra+'</form>');
+  const initial=make('Email');
+  const label=targetLabel(initial[2],initial);
+  assert.ok(descriptor(label));
+  assert.equal(targetLabel(initial[2],initial,'Type'),undefined);
+  const moved=make('Email').reverse();
+  assert.equal(matchSemantic(label,moved).target,moved[0]);
+  for(const nodes of [make('Other'),make('Email','<input aria-label="Email" type=email>'),
+    make('Email','<input type=password>'),make('Email','<input autocomplete="one-time-code">'),[]]){
+    // Resolve against the live document, including all credential siblings.
+    if(nodes.length)win.document.body.replaceChildren(nodes[0].closest('form'));
+    assert.equal(matchSemantic(label,nodes).target,null);
+  }
+  for(const tail of ['?author=delete','?author=person&action=send','?author=user%40example.org','?author=a&author=b']){
+    const links=render('<nav><a href="/items'+tail+'">Agents</a></nav>');
+    assert.equal(targetLabel(links[0],links),undefined);
+  }
+}
