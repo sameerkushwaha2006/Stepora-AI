@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 
 // Keep site-specific selectors in the public test harness, outside the extension.
 export const cases={
-  'https://thehackernews.com/':null,
-  'https://web.dev/?hl=de':null,
+  'https://thehackernews.com/':({press,focus,type})=>[
+    press('.menu-more .icon-menu'),press('a.btn-close .close-m-i:visible'),
+    press('nav .icon-search:visible'),focus('#s'),type('#s')
+  ],
+  'https://web.dev/?hl=de':({press,focus,type,navigate,p})=>[focus('devsite-search input:visible'),type('devsite-search input:visible'),press('devsite-header button.devsite-tabs-dropdown-only:visible'),async()=>{await p.keyboard.press('Escape');await press('devsite-header devsite-language-selector button:visible')()},async replay=>{await p.keyboard.press('Escape');await navigate('devsite-header a[href*="/blog"]:visible')(replay)}],
   'https://www.python.org/':({focus,type,navigate})=>[focus('#id-search-field'),type('#id-search-field'),navigate('nav a[href="/about/"]:visible')],
   'https://www.rust-lang.org/':({navigate})=>[navigate('a[href="/learn/get-started"]:visible')],
   'https://vuejs.org/':({press,focus,type})=>[press('button.DocSearch'),focus('#docsearch-input'),type('#docsearch-input')],
-  'https://nodejs.org/en':({press})=>[press('button[aria-label="Choose Language"]'),press('button[aria-label="Choose Language"]')],
+  'https://nodejs.org/en':({press})=>[press('button[aria-label="Choose Language"]')],
   'https://getbootstrap.com/':({press,navigate})=>[press('#bd-theme'),press('#bd-theme'),navigate('a[href*="/getting-started/install"]:visible')]
 };
 
@@ -47,7 +50,9 @@ export async function exercise({p,url,panel,click,dashboard}){
   const steps=cases[url]({p,press,focus,type,navigate,selector});
   await click('Allow search typing step');
   for(const [i,act] of steps.entries()){
-    await act(false);await count(i+1);
+    await act(false);await p.waitForTimeout(450);
+    console.log('ACT',url,i+1,await panel.locator('h2').innerText({timeout:3000}));
+    await count(i+1);
   }
   await p.reload({waitUntil:'domcontentloaded',timeout:20000});
   await click('Continue recording');await count(steps.length);

@@ -262,3 +262,37 @@ for(const html of [
   assert.equal(targetLabel(nodes[0],nodes,'Type'),undefined,html);
 }
 console.log('PASS localized destinations, query markers, private, foreign and mixed form exclusions');
+for(const [path,allowed] of [
+  ['/docs/6.0/getting-started/install/',true],
+  ['/action/install/',false],['/docs/delete/install/',false],
+  ['/docs/chapter/install/?action=run',false]
+]){
+  const nodes=render('<a href="'+path+'">Docs</a>');
+  assert.equal(!!targetLabel(nodes[0],nodes),allowed,path);
+}
+const external=render('<form id=search-form action="https://provider.example/find"><input type=text name=q><button>Search</button></form>');
+assert.match(targetLabel(external[0],external,'Focus'),/^~Focus:/);
+assert.equal(targetLabel(external[1],external),undefined);
+external[0].form.method='post';
+assert.equal(targetLabel(external[0],external,'Type'),undefined);
+win.HTMLElement.prototype.getBoundingClientRect=()=>({width:40,height:40});
+for(const [href,allowed] of [['javascript:void(0)',true],['javascript:deleteAccount()',false],['/delete',false]]){
+  const nodes=render('<nav><a style="cursor:pointer" href="'+href+'"><i class="icon-menu">&#xf012;</i></a></nav>');
+  const label=targetLabel(nodes[0],nodes);
+  assert.equal(!!label,allowed,href);
+  if(label){
+    assert.equal(matchSemantic(label,nodes).target,nodes[0]);
+    nodes[0].firstChild.className='icon-close';
+    assert.equal(matchSemantic(label,nodes).target,null);
+  }
+}
+render('<header><locale-menu></locale-menu></header><footer><locale-menu></locale-menu></footer>');
+const menus=[...win.document.querySelectorAll('locale-menu')].map(host=>{
+  const root=host.attachShadow({mode:'open'});
+  root.innerHTML='<button aria-haspopup=true>Language</button>';
+  return root.firstChild;
+});
+const headerId=targetLabel(menus[0],menus);
+assert.ok(headerId);
+assert.equal(matchSemantic(headerId,menus.reverse()).target,menus[1]);
+console.log('PASS shadow menu scopes, icon changes, delegated search and documentation navigation');

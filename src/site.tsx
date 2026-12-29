@@ -18,6 +18,7 @@ type Match=ReturnType<typeof resolveControl>;
 const empty:Match={satisfied:false,suggestion:undefined,label:undefined,count:0,target:null,renamed:false};
 
 function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
+  const popupGesture=useRef<Element|null>(null);
   const restoreFormFocus=useRef(false);
   const controls=()=>pageControls(host);
   const [mode,modeTo]=useState<Mode>('loading');
@@ -286,10 +287,32 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       if(!playing&&descriptor(last)&&verb(last)===op&&identifyButton(el,last)===last)return;
       semantic(el,op);
     }
+    // Some popup libraries open on pointerdown and hide the trigger from
+    // accessibility APIs before dispatching (or suppressing) click.
+    function popupDown(e:PointerEvent){
+      popupGesture.current=null;
+      if(!e.isTrusted||pending||!e.isPrimary||e.button!==0||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+      const el=clickedControl(e,host);
+      if(!el?.matches('button[aria-haspopup][aria-expanded=false],[role=button][aria-haspopup][aria-expanded=false]'))return;
+      const nodes=controls();
+      const label=targetLabel(el,nodes);
+      if(!label||verb(label)!=='Open'||playing&&label!==expected)return;
+      popupGesture.current=el;
+      const until=performance.now()+750;
+      function verify(){
+        pending=0;
+        if(!el?.isConnected||!label||popupGesture.current!==el)return;
+        if(el.getAttribute('aria-expanded')==='true')capture(label);
+        else if(performance.now()<until)pending=window.setTimeout(verify,32);
+        else popupGesture.current=null;
+      }
+      pending=window.setTimeout(verify,0);
+    }
     function handle(e:MouseEvent){
       if(!e.isTrusted) return;
       const el=clickedControl(e,host);
       if(!el) return;
+      if(e.detail&&popupGesture.current===el){if(!pending)popupGesture.current=null;return}
       // A checkbox has already toggled at native click dispatch. A cancelled
       // activation is reverted before the deferred state check.
       if(el instanceof HTMLInputElement){
@@ -394,6 +417,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     }
     document.addEventListener('keydown',menuKey,true);
     window.addEventListener('focusin',focusSearch,true);
+    window.addEventListener('pointerdown',popupDown,true);
     window.addEventListener('pointerdown',pointerSearch,true);
     window.addEventListener('input',searchEvent,true);
     window.addEventListener('change',changed,true);
@@ -404,6 +428,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       clearTimeout(pending);observer.disconnect();cancelAnimationFrame(frame);
       document.removeEventListener('keydown',menuKey,true);
       window.removeEventListener('focusin',focusSearch,true);
+      window.removeEventListener('pointerdown',popupDown,true);
       window.removeEventListener('pointerdown',pointerSearch,true);
       window.removeEventListener('input',searchEvent,true);
       window.removeEventListener('change',changed,true);

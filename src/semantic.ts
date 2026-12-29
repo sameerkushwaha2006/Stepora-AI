@@ -45,7 +45,33 @@ function labelled(el:Element){
   }
   return labels.join(' ');
 }
+// An icon-only trigger can have no button role. Only accept a small,
+// visible navigation control with a single recognizable glyph. Never
+// interpret a script URL or classify a real destination as a button.
+export function iconCommand(el:Element){
+  if(!(el instanceof HTMLElement)||!el.matches('div,span,a,i')||
+     el.matches('[role]:not([role=button])')||el.closest('form,[role=form],label,[contenteditable]')||
+     el.parentElement?.closest('a,button,[role=button]'))return;
+  if(el instanceof HTMLAnchorElement&&(!/^(?:#|javascript:void\(0\);?)$/i.test(el.getAttribute('href')?.trim()??'')||
+    el.matches('[target],[download],[ping],[attributionsrc]')))return;
+  if(el.childElementCount>1||el.querySelector('a,button,input,select,textarea,[contenteditable]'))return;
+  const glyph=el.firstElementChild??el;
+  if(!glyph.matches('i,span,svg')||!/^([\s\uE000-\uF8FF×✕☰⋮…]|[xX])*$/.test(el.textContent??''))return;
+  const tokens=[el.id,el.className,el.title,el.getAttribute('aria-label'),glyph.getAttribute('class')].join(' ');
+  const dismiss=el instanceof HTMLAnchorElement&&el.matches('[class*="close" i]')&&glyph.matches('[class*="close" i],[class*="cancel" i]');
+  if(!dismiss&&!el.closest('nav,header,[role=navigation],[role=dialog],[role=menu]'))return;
+  if(risky(dismiss?tokens.replace(/icon-cancel/ig,''):tokens))return;
+  if(getComputedStyle(el).cursor!=='pointer'&&getComputedStyle(glyph).cursor!=='pointer'&&
+    !(/search/i.test(el.className)&&glyph.matches('[class*="search" i]')))return;
+  const rect=el.getBoundingClientRect();
+  if(rect.width>112||rect.height>112||!rect.width||!rect.height)return;
+  const cls=glyph.getAttribute('class')??'';
+  if(dismiss||/(?:^|[ _-])(?:times|xmark|close|dismiss)(?:$|[ _-])/i.test(cls)||/[×✕]/.test(el.textContent??''))return 'Close panel';
+  if(/(?:^|[ _-])(?:menu|hamburger|bars|ellipsis)(?:$|[ _-])/i.test(cls))return 'Menu';
+  if(/(?:^|[ _-])(?:search|magnify|magnifying-glass)(?:$|[ _-])/i.test(cls))return 'Search';
+}
 export function nameOf(el:Element){
+  const icon=iconCommand(el);if(icon)return icon;
   const ref=labelled(el);
   if(ref===null)return '';
   const aria=norm(el.getAttribute('aria-label'));
@@ -67,10 +93,19 @@ function searchField(input:HTMLInputElement){
   if(!form||form.method.toLowerCase()!=='get'||!input.matches('[name=q i],[name=query i],[name=search i]'))return false;
   try{
     const url=new URL(form.action,document.baseURI);
-    return url.origin===location.origin&&(
+    return delegatedSearch(input,form)||url.origin===location.origin&&(
       input.matches('[role=combobox][aria-autocomplete]')||
       /(?:^|\/)(?:search|results)(?:\/|$)/i.test(url.pathname));
   }catch{return false}
+}
+// Some public sites delegate a simple GET search to a separate provider.
+// This is a field-only marker. No submit button or destination is eligible.
+function delegatedSearch(input:HTMLInputElement,form:HTMLFormElement){
+  const url=new URL(form.action,document.baseURI);
+  return url.protocol==='https:'&&!url.username&&!url.password&&!url.search&&!url.hash&&
+    form.method==='get'&&input.matches('input[name=q i],input[name=query i]')&&
+    /search/i.test(form.id+' '+form.className+' '+form.getAttribute('role'))&&
+    form.querySelectorAll('input:not([type=hidden],[type=submit],[type=button]),textarea,select').length===1;
 }
 function safeGroup(el:HTMLElement){
   const form=el.closest('form')||el.closest('[role=form]');
@@ -78,7 +113,7 @@ function safeGroup(el:HTMLElement){
   if(!form)return true;
   if(!(el instanceof HTMLInputElement||el instanceof HTMLSelectElement))return false;
   if(form instanceof HTMLFormElement){
-    try{if(new URL(form.action,document.baseURI).origin!==location.origin)return false}catch{return false}
+    try{if(new URL(form.action,document.baseURI).origin!==location.origin&&!(el instanceof HTMLInputElement&&delegatedSearch(el,form)))return false}catch{return false}
   }
   if(form.getAttribute('method')?.toLowerCase()==='post'||risky(form.getAttribute('action')||'')||form.hasAttribute('target'))return false;
   if(form.querySelector('textarea,[contenteditable],[autocomplete*=password i],[autocomplete=one-time-code i]'))return false;
@@ -110,7 +145,11 @@ function linkKind(a:HTMLAnchorElement):Verb|undefined{
     !a.getAttribute('href')?.trim()||a.getAttribute('href')==='#')return;
   try{
     const url=new URL(a.href);
-    if(!/^https?:$/.test(url.protocol)||url.username||url.password||risky(decodeURIComponent(url.pathname))||risky(decodeURIComponent(url.hash)))return;
+    // A static documentation chapter about installing is read-only.
+    const path=decodeURIComponent(url.pathname);
+    const chapter=!url.search&&!url.hash&&/^\/(?:[a-z-]+\/)?(?:docs|documentation|manual|guide)\/(?:[\w.-]+\/)+install\/?$/i.test(path);
+    if(!/^https?:$/.test(url.protocol)||url.username||url.password||
+       risky(chapter?path.replace(/install\/?$/i,''):path)||risky(decodeURIComponent(url.hash)))return;
     for(const [k,v] of url.searchParams){
       if(url.searchParams.getAll(k).length!==1)return;
       if(/^(?:hl|locale|language)$/i.test(k)&&/^[a-z]{2,3}(?:[-_][a-z0-9]{2,8}){0,3}$/i.test(v))continue;
@@ -136,7 +175,9 @@ export function expanded(el:Element){
 }
 function describe(el:Element,desired?:Verb){
   if(desired==='Language'&&(!el.hasAttribute('hreflang')||!(el instanceof HTMLAnchorElement)))return;
-  if(desired&&(['Follow','Language'].includes(desired)!==(el instanceof HTMLAnchorElement)))return;
+  if(desired&&['Follow','Language'].includes(desired)&&!(el instanceof HTMLAnchorElement))return;
+  if(desired&&el instanceof HTMLAnchorElement&&!['Follow','Language'].includes(desired)&&
+     (desired!=='Press'||!iconCommand(el)))return;
   if(desired&&['Type','Focus'].includes(desired)&&!(el instanceof HTMLInputElement))return;
   if(!(el instanceof HTMLElement)||!el.isConnected||excluded(el)||!el.getClientRects().length||getComputedStyle(el).visibility!=='visible'||
     el.matches('[formaction],[formmethod],[type=submit],[type=reset],[data-method],[data-turbo-method]')||
@@ -156,7 +197,8 @@ function describe(el:Element,desired?:Verb){
     }
     if(el.matches('input,select')&&sensitive.test([el.id,el.getAttribute('name'),el.getAttribute('autocomplete')].join(' ')))return;
     name=nameOf(el);if(!name)return;
-    if(el instanceof HTMLAnchorElement)action=linkKind(el);
+    if(iconCommand(el))action='Press';
+    else if(el instanceof HTMLAnchorElement)action=linkKind(el);
     else if(el instanceof HTMLInputElement){
       if(sensitive.test(el.name+' '+el.id)||el.form?.method.toLowerCase()==='post')return;
       if(el.type==='radio')action='Choose';
@@ -183,16 +225,20 @@ function describe(el:Element,desired?:Verb){
   const kind=action==='Focus'||action==='Type'?'search':el instanceof HTMLInputElement?el.type:role;
   // Accessible names often alternate between 'Open …' and 'Close …'.
   const identity=(action==='Open'||action==='Close')?name.replace(/^(open|close|show|hide|expand|collapse)\s+/i,''):name;
-  const route=el instanceof HTMLAnchorElement?'|'+el.origin+el.pathname+el.search+el.hash:'';
+  const route=el instanceof HTMLAnchorElement&&action!=='Press'?'|'+el.origin+el.pathname+el.search+el.hash:'';
   const language=action==='Language'?'|'+el.getAttribute('hreflang'):'';
   const key=fingerprint(location.origin+'|'+kind+'|'+identity.toLowerCase()+route+language);
   const base=(action==='Follow'?'Link · ':'')+'~'+action+':'+key;
   return {base,action};
 }
+function parentAcrossRoots(el:Element){
+  const root=el.getRootNode();
+  return el.parentElement??(root instanceof ShadowRoot?root.host:null);
+}
 function scope(el:Element){
   const parts:string[]=[];
-  for(let n=el.parentElement;n&&parts.length<4;n=n.parentElement){
-    if(n.matches('header,footer,main,nav,aside,details,fieldset,dialog,[role=region],[role=group],[role=menu],[role=navigation],[role=dialog],[role=radiogroup],[role=listbox]')){
+  for(let n=parentAcrossRoots(el);n&&parts.length<4;n=parentAcrossRoots(n)){
+    if(n.localName.includes('-')||n.matches('header,footer,main,nav,aside,details,fieldset,dialog,[role=region],[role=group],[role=menu],[role=navigation],[role=dialog],[role=radiogroup],[role=listbox]')){
       const title=n.getAttribute('aria-label')||n.querySelector(':scope > summary,:scope > legend')?.textContent||'';
       parts.push((n.getAttribute('role')||n.localName)+'-'+norm(title).toLowerCase());
     }

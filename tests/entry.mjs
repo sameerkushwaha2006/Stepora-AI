@@ -29,7 +29,7 @@ for name in sys.argv[1:]:
 `,...names]);
 const dashboard=await ctx.newPage();await dashboard.goto(new URL('dashboard.html',worker.url()).href);
 import {cases,exercise} from './publicControls.mjs';
-const sites=['https://thehackernews.com/'];
+const sites=['https://developer.mozilla.org/en-US/','https://github.com/','https://en.wikipedia.org/wiki/JavaScript','https://playwright.dev/',...Object.keys(cases)];
 let passed=0;
 try{
 for(const url of sites){
@@ -37,6 +37,7 @@ for(const url of sites){
  const panel=p.getByLabel('Stepora button guide',{exact:true});
  const click=name=>panel.getByRole('button',{name,exact:true}).click();
  try{
+ if(url.includes("web.dev"))await p.setViewportSize({width:1900,height:1000});
  const response=await p.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
  console.log('SITE',url,response.status());await p.waitForTimeout(1700);
  async function activate(){
@@ -54,35 +55,7 @@ for(const url of sites){
  }
  await activate();await click('Record buttons');
  console.log('ENTRY',url,await panel.locator('h2').innerText(),await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))));
- if(cases[url]===null||url.includes('nodejs.org')){
-   const report=async css=>{
-     const loc=p.locator(css);
-     console.log('VIEW',css,JSON.stringify(await loc.evaluateAll(ns=>ns.slice(0,20).map(e=>[e.tagName,e.getAttribute('class')?.slice(0,66),e.innerText?.trim().slice(0,28),e.getAttribute('aria-expanded'),e.closest('[aria-hidden=true]')?.tagName,e.getRootNode().host?.outerHTML.split('>')[0].slice(0,130),e.getBoundingClientRect().x,e.getBoundingClientRect().y,e.getAttribute('href')?.slice(0,45),getComputedStyle(e).cursor,e.getAttribute('role'),e.getAttribute('aria-label')]))));
-   };
-   if(url.includes('thehackernews')){
-     await p.locator('.menu-more .icon-menu').click();await p.waitForTimeout(500);await report('nav i:visible,[class*=close i]:visible,.menu-more a:visible');console.log('PROBE menu',await panel.innerText());
-     await p.locator('.btn-open:visible, .btn-close:visible, [class*=close i] i:visible').first().click({timeout:1500}).catch(()=>{});
-     await p.locator('nav .icon-search:visible').first().click({timeout:1500}).catch(()=>{});
-     await report('#s,nav i:visible');console.log('PROBE icon',await panel.innerText());
-   }else if(url.includes('web.dev')){
-     await p.setViewportSize({width:1900,height:1000});await p.waitForTimeout(800);await report('devsite-language-selector button,devsite-header button:visible');
-     await p.locator('devsite-header button:visible').first().click();
-     await report('devsite-header button:visible');console.log('PROBE resources',await panel.innerText());
-     await p.keyboard.press('Escape');
-     await p.locator('devsite-search input:visible').first().click();await p.waitForTimeout(550);
-     await report('devsite-search button:visible,devsite-search [role=option]:visible,devsite-search [role=button]:visible,devsite-search input:visible');
-   }else{
-     const b=p.locator('button[aria-label="Choose Language"]').first();
-     await report('button[aria-label="Choose Language"]');await b.click();await p.waitForTimeout(900);
-     await report('button[aria-label="Choose Language"],[role=menuitem]:visible,[role=option]:visible,[role=dialog]:visible');
-     console.log('PROBE node',await panel.innerText());
-   }
-   passed++;continue;
- }
- if(cases[url]){
-   await exercise({p,url,panel,click,dashboard});
-   passed++;continue;
- }
+ if(cases[url]){await exercise({p,url,panel,click,dashboard});passed++;continue;}
  const site=sites.indexOf(url);
  const target=p.locator(["header button:visible","header button[aria-expanded]:visible","#p-lang-btn-checkbox","button.DocSearch:visible"][site]).first();
  const link=p.locator(['header a[href="/en-US/docs/Web/HTML"]:visible','header a[href="https://github.com/features/actions"]:visible','header input[type=search]:visible','#docsearch-input'][site]).first();
@@ -184,7 +157,7 @@ for(const url of sites){
    console.log('ENTRY PASS language menu and Hindi exit, 2 steps, no destination injection');
  }
  passed++;
- }catch(e){console.log('ENTRY FAIL',url,e.message.slice(0,500),e.stack.split('\n').filter(s=>s.includes('entry.mjs')).slice(-2),await panel.innerText({timeout:1000}).catch(()=>''))}finally{await p.close()}
+ }catch(e){console.log('ENTRY FAIL',url,e.message.slice(0,500),e.stack.split('\n').filter(s=>s.includes('entry.mjs')||s.includes('publicControls.mjs')).slice(-2),await panel.innerText({timeout:1000}).catch(()=>''))}finally{await p.close()}
 }
 }finally{await ctx.close();await rm(dir,{recursive:true,force:true})}
 console.log('ENTRY checks',passed,'of',sites.length);
