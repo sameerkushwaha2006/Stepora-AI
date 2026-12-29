@@ -2,6 +2,20 @@ import assert from 'node:assert/strict';
 
 // Keep site-specific selectors in the public test harness, outside the extension.
 export const cases={
+  'https://news.ycombinator.com/':({navigate})=>[
+    navigate('a[href="newest"]:visible',true),navigate('a[href="ask"]:visible')
+  ],
+  'https://www.gov.uk/':({focus,type})=>[
+    focus('main input[type=search]:visible,main input[name=q]:visible'),type('main input[type=search]:visible,main input[name=q]:visible')
+  ],
+  'https://vite.dev/':({press,focus,type})=>[
+    press('header button.DocSearch:visible,header button.VPNavBarSearchButton:visible'),
+    focus('#docsearch-input:visible,#localsearch-input:visible'),type('#docsearch-input:visible,#localsearch-input:visible')
+  ],
+  'https://docs.djangoproject.com/en/stable/':({focus,type})=>[
+    focus('input[name=q]:visible'),type('input[name=q]:visible')
+  ],
+  'https://go.dev/':({navigate})=>[navigate('header a[href="/learn/"]:visible,header a[href="/learn"]:visible')],
   'https://www.w3schools.com/':({p,press,focus,navigate,click,panel})=>[
     focus('#tnb-google-search-input'),
     async()=>{
