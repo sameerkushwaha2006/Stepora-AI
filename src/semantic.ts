@@ -198,8 +198,11 @@ export function tileTitle(el:Element){
 // the page. Never infer a navigation step or follow a handler ourselves.
 function fragmentButton(el:Element){
   return el instanceof HTMLAnchorElement&&el.matches('[href="#"]')&&
-    (el.matches('[role=button]')||(!el.hasAttribute('role')&&/^zoom (in|out)$/i.test(norm(el.getAttribute('aria-label')))&&
-      !norm(el.textContent)&&el.childElementCount===1&&el.firstElementChild?.matches('i,svg,span')) )&&
+    (el.matches('[role=button]')||(
+      !el.matches('[role],[onclick],[data-action],[data-href],[data-url],[data-link]')&&
+      /(?:^|[ _-])(?:button|btn)(?:$|[ _-])/i.test(el.className)&&!risky(el.className)&&
+      !!norm(el.getAttribute('aria-label'))&&!norm(el.textContent)&&el.childElementCount===1&&
+      el.firstElementChild?.matches('i,svg,span')&&!el.querySelector('a,button,[role=button],[tabindex]')))&&
     !el.matches('[target],[ping],[download],[attributionsrc],[data-method],[data-turbo-method]')&&
     el.origin===location.origin&&el.pathname===location.pathname&&el.search===location.search&&
     !risky([el.id,el.title,el.getAttribute('data-action'),el.getAttribute('onclick')].join(' '));
@@ -286,10 +289,10 @@ function embeddedInfo(el:Element,desired?:Verb){
 // A list can be portalled outside the field. Bind only to its unique
 // non-search owner, never to an option's text, value, index or ID.
 function pickerInfo(list:Element){
-  if(!list.matches('[role=listbox][id]')||!list.id||list.getRootNode()!==document||
+  if(!list.matches('[role=listbox][id]')||!/^[-a-z0-9_:]{1,100}$/i.test(list.id)||list.getRootNode()!==document||
      !list.getClientRects().length||getComputedStyle(list).visibility!=='visible'||excluded(list)||
      list.closest('form,[role=form],search,[role=search],a,button')||
-     [...document.querySelectorAll('[id]')].filter(n=>n.id===list.id).length!==1)return;
+     document.querySelectorAll('[id="'+list.id+'"]').length!==1)return;
   const owners=[...document.querySelectorAll('[aria-controls]')].filter(n=>n.getAttribute('aria-controls')===list.id);
   const owner=owners[0];
   if(owners.length!==1||!owner.matches('input[role=combobox][aria-autocomplete=list][aria-expanded=true]')||
@@ -306,7 +309,7 @@ export function optionList(el:Element){
 function comboKey(el:Element){
   if(el.matches('input[role=combobox][aria-autocomplete=list]')&&
      /^[a-z_][a-z0-9_:-]{0,63}$/i.test(el.id)&&!risky(el.id)&&el.getRootNode()===document&&
-     [...document.querySelectorAll('input[role=combobox]')].filter(n=>n.id===el.id).length===1)return el.id;
+     document.querySelectorAll('[id="'+el.id+'"]').length===1)return el.id;
 }
 
 function describe(el:Element,desired?:Verb){
@@ -408,7 +411,7 @@ export function targetLabel(el:Element,nodes:Element[],desired?:Verb){
   const info=describe(el,desired);
   if(!info)return;
   const matches=nodes.filter(n=>describe(n,info.action)?.base===info.base);
-  if(matches.length===1&&matches[0]===el)return info.base as Descriptor;
+  if(matches.length===1&&matches[0]===el&&!comboKey(el))return info.base as Descriptor;
   const key=scope(el),same=matches.filter(n=>scope(n)===key);
   if(same.length===1&&same[0]===el)return (info.base+':'+key) as Descriptor;
 }

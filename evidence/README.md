@@ -206,3 +206,7 @@ The [desktop icon baseline](https://github.com/sameerkushwaha2006/Stepora-AI/act
 ### 1.27.1 nested menu navigation
 
 The [baseline](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52504226751) captured header and filter focus but skipped both menu launchers. The [card probe](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52504649000) showed the prior count surviving a topic navigation without a new step. [PR 33](https://github.com/sameerkushwaha2006/Stepora-AI/pull/33) checks both menu launchers, close controls, search, filtering, topic selection and navigation through the real Chromium action. See the public step's MEASURE and ENTRY PASS lines for actual counts and replay results.
+
+### 1.28.0 — Difficult public controls
+
+[Before](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52517430393) shows the original 0/20 readings for MUI autocomplete, the embedded jQuery UI accordion and OpenStreetMap zoom. [PR 36](https://github.com/sameerkushwaha2006/Stepora-AI/pull/36) includes two actions on each, refresh, review, save and replay. Inspect MEASURE, ENTRY PASS and ENTRY checks in the public compatibility step. Its failures are advisory in the workflow. The fixture also checks for option text leakage into storage and exported JSON.

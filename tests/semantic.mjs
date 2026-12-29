@@ -17,6 +17,10 @@ export async function semanticFlow(page,browser,worker){
     <label><input type=checkbox value=PRIVATE_CHECK>Patterns</label>
     <label><input type=radio value=PRIVATE_RADIO>Stripes</label>
     <select aria-label="Palette"><option>Default</option><option value=PRIVATE_OPTION>PRIVATE_CHOICE</option></select>
+    <input id="firstPicker" role="combobox" aria-autocomplete="list" aria-controls="colors" aria-expanded="false"
+      onclick="this.setAttribute('aria-expanded','true');document.querySelector('#colors').hidden=false">
+    <input id="secondPicker" role="combobox" aria-autocomplete="list">
+    <ul role="listbox" id="colors" hidden><li role="option">CANARY_CHOICE</li></ul>
     <input id="code" autocomplete="one-time-code">
     <a href="#" id="launch"><svg width="32" height="32" aria-label="Search"><circle cx="14" cy="14" r="12"/></svg></a>
     <template><section role="dialog">
@@ -51,6 +55,8 @@ export async function semanticFlow(page,browser,worker){
     ()=>page.locator('#popup').click(),()=>field.click(),()=>field.pressSequentially('PRIVATE_SEARCH',{delay:15}),
     ...['button span','summary','nav a','aside button','input[type=checkbox]','input[type=radio]'].map(s=>()=>page.locator(s).first().click()),
     ()=>page.locator('body > select').press('ArrowDown'),
+    ()=>page.locator('#firstPicker').click(),
+    ()=>page.locator('#colors li').click(),
     ()=>page.locator('#launch circle').click(),
     ()=>page.locator('#global').click(),
     ()=>page.keyboard.type('PRIVATE_QUERY'),
@@ -71,14 +77,15 @@ export async function semanticFlow(page,browser,worker){
   const proof=await browser.newPage();
   await proof.goto(new URL('dashboard.html',worker.url()).href);
   const storage=await proof.evaluate(async()=>JSON.stringify([await chrome.storage.local.get(null),await chrome.storage.session.get(null)]));
-  assert.doesNotMatch(storage,/PRIVATE_(?:SEARCH|CHECK|RADIO|OPTION|CHOICE|DENIED|MESSAGE|NOTES|CREDENTIAL|QUERY|INBOX)/);
+  assert.doesNotMatch(storage,/CANARY_CHOICE|PRIVATE_(?:SEARCH|CHECK|RADIO|OPTION|CHOICE|DENIED|MESSAGE|NOTES|CREDENTIAL|QUERY|INBOX)/);
   proof.once('dialog',d=>d.accept());
   const download=proof.waitForEvent('download',{timeout:6000});
   await proof.locator('article').filter({hasText:'Type your own search'}).getByText('Export toolbar JSON').click();
   const exported=JSON.parse(await readFile(await (await download).path(),'utf8'));
   assert.equal(exported.buttons.length,actions.length);
+  assert.deepEqual(exported.buttons.slice(10,12).map(x=>x.split(':')[0]),['~Field','~Pick']);
   assert.deepEqual(exported.buttons.slice(-7).map(x=>x.split(':')[0]),['~Focus','~Type','~Focus','~Type','~Field','~Field','~Field']);
-  assert.doesNotMatch(JSON.stringify(exported),/PRIVATE_|Charts|Topics|Resources/);
+  assert.doesNotMatch(JSON.stringify(exported),/CANARY_CHOICE|PRIVATE_|Charts|Topics|Resources/);
   await proof.close();await page.goto(url);await click('Start guide');
   for(const [i,action] of actions.entries()){
     await visible('Step '+(i+1)+' of '+actions.length);await action();

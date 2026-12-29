@@ -169,3 +169,9 @@ Field matching runs before ordinary button classification. It uses a fixed purpo
 A button-role anchor with a same-document bare fragment is classified separately from navigation. It can use existing state verification when it exposes expanded state. A local filter gets a distinct matching key from the header search field. Neither stores its contents.
 
 The composed event path and replay scanner share tile eligibility. Pointer-styled card or tile containers in a list or grid require one visible bounded heading and no nested interactive fields. Exposed destination attributes must pass same-origin link checks. An opaque JavaScript destination cannot be predicted. Stepora stores a heading fingerprint, never handler code. As with final links, a final card activation can leave a short-lived completion receipt for the current origin and tab. This acknowledges the click only.
+
+### Bounded embedded and picker controls
+
+The parent listens for trusted clicks on disclosures in direct, visible, same-origin frame documents and rechecks ownership before matching. Sandbox, srcdoc, query-bearing child documents and nested frames are excluded. The action uses a path and name fingerprint with the existing Open/Close state check. No extra host access or child script injection is used.
+
+Editable list comboboxes use a fingerprint of component scope and ID for focus. A Pick marker identifies the single expanded non-search owner through aria-controls. Replay targets the live list and accepts a learner click on an eligible option. The key does not depend on the value, option text or index. Changing IDs can interrupt replay. Icon-only fragment anchors with an accessible label and button class must still pass destination and risk checks.
