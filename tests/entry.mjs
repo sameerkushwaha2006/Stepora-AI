@@ -38,10 +38,12 @@ for(const url of sites){
  try{
  const response=await p.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
  console.log('SITE',url,response.status());await p.waitForTimeout(1700);
+ async function activate(){
  await p.bringToFront();keys('Control_L+Shift_L+y');await p.waitForTimeout(800);
  console.log('popup',await worker.evaluate(async()=> (await chrome.runtime.getContexts({})).map(c=>c.contextType)));
  await dashboard.evaluate(()=>{const doc=chrome.extension.getViews({type:'popup'})[0].document;doc.querySelector('#follow').click();doc.querySelector('#open').click()});
- await click('Record buttons');
+ }
+ await activate();await click('Record buttons');
  console.log('ENTRY',url,await panel.locator('h2').innerText(),await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))));
  const site=sites.indexOf(url);
  const target=p.locator(["header button:visible","header button[aria-expanded]:visible","#p-lang-btn-checkbox","button.DocSearch:visible"][site]).first();
@@ -54,7 +56,6 @@ for(const url of sites){
  if(site>=2)await click('Allow search typing step');
  await target.click();
  await p.waitForTimeout(650);
- if(site===2)console.log('LANG',await target.isChecked(),await p.locator('a[lang=hi],a[hreflang=hi]').evaluateAll(nodes=>nodes.map(n=>[n.outerHTML.slice(0,300),n.getClientRects().length,getComputedStyle(n).visibility]).slice(0,4)));
  await count(1);
  if(site<2){
    await link.click();await p.waitForTimeout(1300);
@@ -79,6 +80,25 @@ for(const url of sites){
  if(site>=2){await visible('Step 3 of 3');await link.pressSequentially('moon',{delay:70})}
  await visible('Guide complete');
  console.log('ENTRY PASS',url,'refresh, save, replay',total);
+ if(site===2){
+   await click('Back to guide');
+   await p.goto(url,{waitUntil:'domcontentloaded'});await p.waitForTimeout(1200);
+   const hindi=p.locator('a[hreflang="hi"]:visible').first();
+   const exit=async()=>{
+     await hindi.waitFor();
+     assert.equal(new URL(await hindi.getAttribute('href'),url).origin,'https://hi.wikipedia.org');
+     await hindi.click();await p.waitForURL('https://hi.wikipedia.org/**',{waitUntil:'domcontentloaded',timeout:15000});
+     assert.equal(await panel.count(),0);
+   };
+   await click('Record buttons');await target.click();await count(1);await exit();
+   await p.goto(url,{waitUntil:'domcontentloaded'});await p.waitForTimeout(1400);
+   await activate();await click('Continue recording');await count(2);
+   await click('Review steps');await click('Save guide');await visible('Guide saved on this device.');
+   await click('Start guide');await visible('Step 1 of 2');await target.click();await visible('Step 2 of 2');
+   await exit();
+   assert.ok(await dashboard.evaluate(async()=>!Object.values(await chrome.storage.session.get(null)).some(x=>x?.origin==='https://en.wikipedia.org'&&x?.value?.mode==='play')));
+   console.log('ENTRY PASS language menu and Hindi exit, 2 steps, no destination injection');
+ }
  passed++;
  }catch(e){console.log('ENTRY FAIL',url,e.message.slice(0,500),e.stack.split('\n').filter(s=>s.includes('entry.mjs')).slice(-2),await panel.innerText({timeout:1000}).catch(()=>''))}finally{await p.close()}
 }

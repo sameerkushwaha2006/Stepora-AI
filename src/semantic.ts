@@ -94,7 +94,9 @@ function linkKind(a:HTMLAnchorElement):Verb|undefined{
     if(url.origin===location.origin&&!unsafeRoute(a))return 'Follow';
     // A language switch is an exit marker only. No destination or cross-site access.
     if(url.protocol==='https:'&&!url.search&&/^[a-z]{2,3}(-[a-z0-9]+)*$/i.test(a.hreflang)&&
-      (a.lang.toLowerCase()===a.hreflang.toLowerCase()||a.relList.contains('alternate')))return 'Language';
+      [...document.querySelectorAll<HTMLAnchorElement|HTMLLinkElement>('a[lang][hreflang],link[rel~=alternate][hreflang]')].some(other=>
+        other!==a&&other.hreflang===a.hreflang&&other.href===a.href&&
+        (other instanceof HTMLLinkElement||other.lang===a.hreflang)))return 'Language';
   }catch{return}
 }
 export const extraSelector='select,input[type=search],input[role=searchbox],search input,[role=search] input,[role=checkbox],[role=radio],[role=menuitemcheckbox],[role=menuitemradio],[role=option],[role=combobox],[aria-haspopup][tabindex],[aria-expanded][tabindex]';
@@ -127,7 +129,10 @@ function describe(el:Element,desired?:Verb){
     else if(el instanceof HTMLInputElement){
       if(sensitive.test(el.name+' '+el.id)||el.form?.method.toLowerCase()==='post')return;
       if(el.type==='radio')action='Choose';
-      if(el.type==='checkbox')action=el.matches('[role=button],[aria-haspopup]')?'Open':'Check';
+      if(el.type==='checkbox'){
+        const launcher=el.matches('[role=button][aria-haspopup]:not([aria-expanded]):not([aria-controls])');
+        action=launcher?'Press':el.matches('[role=button],[aria-haspopup]')?'Open':'Check';
+      }
     }else if(el instanceof HTMLSelectElement){if(!el.multiple)action='Select'}
     else if(el.closest('form,[role=form]'))return;
     else if(el.matches('[role=checkbox],[role=switch],[role=menuitemcheckbox],[aria-pressed]'))action='Check';

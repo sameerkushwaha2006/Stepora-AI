@@ -294,6 +294,10 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       // activation is reverted before the deferred state check.
       if(el instanceof HTMLInputElement){
         if(isSearch(el)){searchEvent(e);return}
+        // Some popup launchers cancel the checkbox default, so no change fires.
+        if(el.matches('input[type=checkbox][role=button][aria-haspopup]:not([aria-expanded]):not([aria-controls])')&&!wikiMenu(el)){
+          semantic(el,'Press');return;
+        }
         if(e.button===0&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey)queueMenu(el,el.checked);
         return;
       }
@@ -355,6 +359,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       if(!(el instanceof HTMLInputElement))return;
       if(wikiMenu(el)){queueMenu(el,el.checked);return;}
       if(el.type==='checkbox'){
+        if(el.matches('[role=button][aria-haspopup]:not([aria-expanded]):not([aria-controls])'))return;
         semantic(el,el.matches('[role=button],[aria-haspopup]')?(el.checked?'Open':'Close'):(el.checked?'Check':'Uncheck'));return;
       }
       if(!el.checked||el.type!=='radio')return;

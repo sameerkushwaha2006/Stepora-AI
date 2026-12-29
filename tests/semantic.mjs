@@ -26,7 +26,7 @@ export async function semanticFlow(page,browser,worker){
   const actions=[
     ()=>field.click(),()=>field.pressSequentially('PRIVATE_SEARCH',{delay:15}),
     ...['button span','summary','nav a','aside button','input[type=checkbox]','input[type=radio]'].map(s=>()=>page.locator(s).first().click()),
-    ()=>page.locator('body > select').selectOption('PRIVATE_OPTION')
+    ()=>page.locator('body > select').press('ArrowDown')
   ];
   for(const [i,action] of actions.entries()){
     await action();await visible('Recording · '+(i+1)+'/20');
