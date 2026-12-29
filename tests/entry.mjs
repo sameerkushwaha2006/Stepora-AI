@@ -80,6 +80,26 @@ for(const url of sites){
  if(site>=2){await visible('Step 3 of 3');await link.pressSequentially('moon',{delay:70})}
  await visible('Guide complete');
  console.log('ENTRY PASS',url,'refresh, save, replay',total);
+ if(site===0||site===1){
+   await click('Back to guide');
+   if(site===1)await p.setViewportSize({width:800,height:900});
+   await p.goto(url,{waitUntil:'domcontentloaded'});await p.waitForTimeout(1500);
+   const controls=site===0?['CSS','JavaScript','Web APIs'].map(name=>p.locator('header button:visible').filter({hasText:new RegExp('^\\s*'+name+'\\s*$')}).first()):
+     [p.locator('header button:visible').filter({hasNotText:/sign in|sign up/i}).first()];
+   if(site===1)console.log('Mobile header buttons',await p.locator('header button:visible').evaluateAll(ns=>ns.slice(0,6).map(n=>[n.getAttribute('aria-label'),n.innerText.slice(0,32)])));
+   await click('Record buttons');
+   for(const [i,button] of controls.entries()){
+     if(site===1)assert.match(await button.evaluate(b=>b.getAttribute('aria-label')||b.innerText),/menu|navigation/i);
+     await button.click();await count(i+1);
+   }
+   await p.reload({waitUntil:'domcontentloaded'});await click('Continue recording');await count(controls.length);
+   await click('Review steps');await click('Save guide');await visible('Guide saved on this device.');
+   await click('Start guide');
+   for(const [i,button] of controls.entries()){
+     await visible('Step '+(i+1)+' of '+controls.length);await button.click();
+   }
+   await visible('Guide complete');console.log('ENTRY PASS',site===0?'CSS JavaScript Web APIs':'mobile navigation');
+ }
  if(site===2){
    await click('Back to guide');
    await p.goto(url,{waitUntil:'domcontentloaded'});await p.waitForTimeout(1200);

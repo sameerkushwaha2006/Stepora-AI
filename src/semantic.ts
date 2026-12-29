@@ -19,7 +19,7 @@ function fingerprint(s:string){
   return [a,b].map(n=>(n>>>0).toString(16).padStart(8,'0')).join('');
 }
 const norm=(s:string|null|undefined)=>s?.normalize('NFKC').replace(/\s+/g,' ').trim()||'';
-const sensitive=/(?:password|passcode|pin code|credential|secret|one.time|otp|token|private|credit.card|billing|payment|bank|recovery.code|security.code|address|phone|e.mail|passport|ssn|cvv|autofill|api.key|two.factor)/i;
+const sensitive=/(?:password|passcode|pin code|credential|secret|one.time|otp|token|private|credit.card|billing|payment|bank|recovery.code|security.code|address|phone|e.?mail|passport|ssn|cvv|autofill|api.key|two.factor)/i;
 const risk=/\b(?:consent|agree|terms|remember me|trust|share|subscribe|authorise|checkout|purchase|unsubscribe|trash|reject|deny|withdraw|close account|wipe|terminate|delete|remove|erase|destroy|transfer|send|publish|post|submit|upload|download|install|unsubscribe|subscribe|buy|cart|checkout|order|pay|purchase|donate|confirm|approve|authorize|consent|accept|grant|revoke|sign[ -]?(?:in|out|up)|log[ -]?(?:in|out)|register|authentication|oauth|edit|save|commit|merge|deploy|execute|dispatch|run|rerun|cancel|reset|disable|enable|invite|block|report|archive|billing|credentials?|passwords?|tokens?|account|settings\/security|sessions?|logout|disconnect|connect|start workflow|create|fork|star|follow|unfollow|subscribe|disable|credentials)\b|हटाएँ|मिटाएँ|भुगतान|पुष्टि|लॉग इन|মুছুন|পেমেন্ট/i;
 function risky(s:string){return risk.test(s.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]/g,' '))||sensitive.test(s)}
 const blocked='[aria-autocomplete] [role=option],[data-action*=delete i],[data-action*=submit i],[contenteditable],[inert],[hidden],[aria-hidden=true],[aria-disabled=true],:disabled,textarea,[role=textbox],[role=application] [data-private],[data-sensitive],[data-private]';
@@ -61,6 +61,10 @@ function safeGroup(el:HTMLElement){
   const form=el.closest('form')||el.closest('[role=form]');
   if(el.hasAttribute('form')||el.closest('[autocomplete*=password]'))return false;
   if(!form)return true;
+  if(!(el instanceof HTMLInputElement||el instanceof HTMLSelectElement))return false;
+  if(form instanceof HTMLFormElement){
+    try{if(new URL(form.action,document.baseURI).origin!==location.origin)return false}catch{return false}
+  }
   if(form.getAttribute('method')?.toLowerCase()==='post'||risky(form.getAttribute('action')||'')||form.hasAttribute('target'))return false;
   return !form.querySelector('textarea,[contenteditable],input:not([type=hidden],[type=search],[type=checkbox],[type=radio],[type=submit],[type=button],[role=searchbox],[role=search] input[type=text],search input[type=text])');
 }
@@ -110,6 +114,7 @@ export function expanded(el:Element){
   return undefined;
 }
 function describe(el:Element,desired?:Verb){
+  if(desired==='Language'&&(!el.hasAttribute('hreflang')||!(el instanceof HTMLAnchorElement)))return;
   if(desired&&(['Follow','Language'].includes(desired)!==(el instanceof HTMLAnchorElement)))return;
   if(desired&&['Type','Focus'].includes(desired)&&!(el instanceof HTMLInputElement))return;
   if(!(el instanceof HTMLElement)||!el.isConnected||excluded(el)||!el.getClientRects().length||getComputedStyle(el).visibility!=='visible'||
@@ -141,6 +146,7 @@ function describe(el:Element,desired?:Verb){
     else if(el.matches('button,[role=button],[role=tab],[role=menuitem],[role=combobox],[aria-haspopup][tabindex]'))action='Press';
   }
   if(!action)return;
+  if(action==='Press'&&el.matches('[aria-expanded]')&&expanded(el)===undefined)return;
   const on=expanded(el);
   if(action==='Open'||action==='Check'){
     if(on===undefined)return;
@@ -149,7 +155,9 @@ function describe(el:Element,desired?:Verb){
   }
   if(desired&&desired!==action)return;
   const kind=el instanceof HTMLInputElement?el.type:role;
-  const key=fingerprint(location.origin+'|'+kind+'|'+name.toLowerCase()+(el instanceof HTMLAnchorElement?'|'+el.pathname+el.search:'')+(action==='Language'?'|'+el.getAttribute('hreflang'):''));
+  // Accessible names often alternate between 'Open …' and 'Close …'.
+  const identity=(action==='Open'||action==='Close')?name.replace(/^(open|close|show|hide|expand|collapse)\s+/i,''):name;
+  const key=fingerprint(location.origin+'|'+kind+'|'+identity.toLowerCase()+(el instanceof HTMLAnchorElement?'|'+el.pathname+el.search:'')+(action==='Language'?'|'+el.getAttribute('hreflang'):''));
   const base=(action==='Follow'?'Link · ':'')+'~'+action+':'+key;
   return {base,action};
 }

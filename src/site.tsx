@@ -439,7 +439,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         <p>Choose a path or record a new one. After navigation, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
       {mode==='record' && <><h2>Recording · {draft.length}/20</h2>
         <p>{draft.length===20?'Limit reached. Review your steps.':'Use a safe control, same-site link or search box. Changing sites ends access. No input values are saved.'}</p>
-        <button aria-pressed={typing} onClick={()=>allowTyping(!typing)}>{typing?'Stop search typing steps':'Allow search typing step'}</button></>}
+        <button aria-pressed={typing} onClick={e=>{if(e.isTrusted)allowTyping(!typing)}}>{typing?'Stop search typing steps':'Allow search typing step'}</button></>}
       {mode==='review' && <><h2>Review steps</h2><p>Clicks are real. Start the trial, then return to the first page in this tab. Reopen Stepora after navigation on the same site.</p></>}
       {previewing && <small>Draft trial · reopen Stepora in this tab after navigation</small>}
       {playing && <><h2>{ready?'Step '+(index+1)+' of '+guide.length:'Guide paused'}</h2>
@@ -478,7 +478,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         }
       }} onClick={()=>transition('fields')}>Guide form fields</button>
       <button onClick={()=>transition('plan')}>Build from a goal</button>
-      <button className={guide.length?'':'primary'} onClick={()=>transition('record')}>Record buttons</button>
+      <button className={guide.length?'':'primary'} onClick={e=>{if(e.isTrusted)transition('record')}}>Record buttons</button>
       {guide.length>0 && <button onClick={()=>{
         setEditingCopy(true);record([...guide]);markGenerated(true);transition('edit');
       }}>Edit a copy</button>}
