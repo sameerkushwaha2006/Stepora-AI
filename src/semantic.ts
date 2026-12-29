@@ -84,7 +84,7 @@ function popupButton(el:Element){
 // extend that exception to ordinary cancel buttons or confirmation dialogs.
 function pickerDismiss(el:Element){
   if(!(el instanceof HTMLButtonElement)||el.form||el.closest('form,[role=form]')||
-     !/^cancel$/i.test(norm(el.getAttribute('aria-label')))||norm(el.textContent)||
+     !/^cancel$/i.test(norm(labelled(el)||el.getAttribute('aria-label')))||norm(el.textContent)||
      !el.querySelector('svg')||el.matches('[onclick],[data-action],[formaction],[popovertarget]'))return false;
   const dialog=el.closest('dialog,[role=dialog]');
   if(!dialog||dialog.querySelector('form,[role=form],textarea,[contenteditable],input:not([type=search],[type=text]),[role=alertdialog]'))return false;
@@ -218,8 +218,24 @@ function searchIdentity(el:Element){
 }
 // Classify explicit field metadata into a closed vocabulary. Never inspect
 // input values, autofill suggestions or the contents of an editable node.
+// Custom field wrappers often use a visual label next to the input subtree.
+// Stop at the first sibling and never read adjacent values or other fields.
+function nearbyCaption(input:HTMLInputElement){
+  if(!input.form||input.labels?.length||input.hasAttribute('aria-label')||input.hasAttribute('aria-labelledby'))return '';
+  let node:Element|null=input;
+  for(let depth=0;node&&node!==input.form&&depth<8;depth++,node=node.parentElement){
+    const sibling:Element|null=node.previousElementSibling;
+    if(!sibling)continue;
+    if(sibling.matches('input,select,textarea,[contenteditable],script,style,[role=textbox]')||
+       sibling.querySelector('input,select,textarea,[contenteditable],[role=textbox],button,a')||
+       sibling.childElementCount>5||!sibling.getClientRects().length)break;
+    const caption=norm(sibling.textContent);
+    if(caption)return caption.length<=48?caption:'';
+  }
+  return '';
+}
 function purposeOf(input:HTMLInputElement){
-  const labels=[fieldLabels(input),input.getAttribute('aria-label'),input.placeholder,
+  const labels=[nearbyCaption(input),fieldLabels(input),input.getAttribute('aria-label'),input.placeholder,
     input.name,input.id,input.autocomplete];
   const found=new Set<string>();
   for(const label of labels){
@@ -258,7 +274,7 @@ function reviewedPurpose(el:Element){
   for(const box of boxes){
     if(!(box instanceof HTMLInputElement)||box.type==='hidden')continue;
     if(box.type==='password'||credential.test([box.id,box.name,box.placeholder,box.title,box.autocomplete,box.getAttribute('aria-label'),
-        box.getAttribute('aria-labelledby'),fieldLabels(box)].join(' ')))return;
+        box.getAttribute('aria-labelledby'),fieldLabels(box),nearbyCaption(box)].join(' ')))return;
     if(box.matches(':disabled,[readonly]')||excluded(box,true)||!box.getClientRects().length)continue;
     const purpose=purposeOf(box);
     if(purpose)group.add(purpose);

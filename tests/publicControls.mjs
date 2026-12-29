@@ -14,6 +14,17 @@ export async function prepareFilters(p){
   console.log('FILTER ready',await button.evaluate(el=>[el.getAttribute('aria-expanded'),!!el.closest('[inert],[aria-hidden=true]'),el.form?.method]));
 }
 export const cases={
+  'https://github.com/microsoft/vscode':({p,press})=>[
+    press('button[aria-label*="branch" i]:visible'),
+    async()=>{
+      const dialog=p.getByRole('dialog',{name:/branch/i});
+      await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+      await dialog.waitFor({state:'hidden'});
+    }
+  ],
+  'https://vinsol.zohorecruit.in/jobs/Careers':({focus})=>[
+    focus('input[placeholder^="Job title"]:visible'),focus('input[placeholder^="City"]:visible')
+  ],
   'https://www.linkedin.com/jobs/search/?keywords=software':({p})=>
     ['Date posted','Company'].flatMap(name=>[true,false].map(open=>async()=>{
       const trigger=p.locator('button[aria-label^="'+name+' filter" i]:visible').first();

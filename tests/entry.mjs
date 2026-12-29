@@ -29,7 +29,7 @@ for name in sys.argv[1:]:
 `,...names]);
 const dashboard=await ctx.newPage();await dashboard.goto(new URL('dashboard.html',worker.url()).href);
 import {cases,exercise,prepareFilters} from './publicControls.mjs';
-const sites=['https://developer.mozilla.org/en-US/','https://github.com/','https://en.wikipedia.org/wiki/JavaScript','https://playwright.dev/',...Object.keys(cases),'https://github.com/microsoft/vscode','https://vinsol.zohorecruit.in/jobs/Careers'];
+const sites=['https://developer.mozilla.org/en-US/','https://github.com/','https://en.wikipedia.org/wiki/JavaScript','https://playwright.dev/',...Object.keys(cases)];
 let passed=0;
 try{
 for(const url of sites){
@@ -56,25 +56,45 @@ for(const url of sites){
  if(url.includes('linkedin.com/'))await prepareFilters(p);
  await activate();await click('Record buttons');
  console.log('ENTRY',url,await panel.locator('h2').innerText(),await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))));
- if(url.includes('vinsol.')||url.endsWith('microsoft/vscode')){
-   const inspect=async()=>console.log("PUBLIC DOM",JSON.stringify(await p.locator('input:visible,button:visible,[role=button]:visible').evaluateAll(ns=>ns.filter(n=>!n.getRootNode().host&&(n.tagName==='INPUT'||n.closest('dialog,[role=dialog]')||/interested|apply/i.test(n.innerText))).slice(0,22).map(n=>[n.tagName,n.type,n.name,n.id,n.getAttribute('aria-label'),n.getAttribute('aria-labelledby'),n.placeholder,n.autocomplete,n.form?.method,n.innerText?.slice(0,36),n.querySelector('svg')?.getAttribute('class'),n.parentElement.previousElementSibling?.tagName,n.parentElement.previousElementSibling?.className]))));
-   if(url.includes('vinsol.')){
-     for(const box of await p.locator('input[type=text]:visible,input:not([type]):visible').all())await box.click();
-     console.log('PUBLIC COUNT',await panel.locator('li').allInnerTexts());
-     const link=p.getByText('Fresher',{exact:true}).first();
-     if(await link.isVisible()){
-       await link.click();await p.waitForTimeout(3000);await inspect();
-       const apply=p.locator('button:visible').filter({hasText:/interested|apply now/i}).first();
-       if(await apply.isVisible()){await apply.click();await p.waitForTimeout(3000);await inspect()}
+ if(cases[url]){
+   await exercise({p,url,panel,click,dashboard});
+ if(url.includes('vinsol.')){
+   await p.getByText('Fresher',{exact:true}).first().click();
+   await p.waitForTimeout(2000);
+   const open=async()=>{
+     await p.locator('button:visible').filter({hasText:/interested/i}).first().click();
+     await p.locator('form input[type=text]:visible').first().waitFor();
+     await p.waitForTimeout(1000);
+   };
+   await open();
+   const inputs=p.locator('form input[type=text]:visible');
+   console.log('PUBLIC DOM',JSON.stringify(await inputs.evaluateAll(ns=>ns.slice(0,4).map(n=>{
+     const chain=[];
+     for(let t=n;t&&t!==n.form&&chain.length<9;t=t.parentElement){
+       const prev=t.previousElementSibling;
+       chain.push([t.localName,prev?.localName,prev?.childElementCount,prev?.querySelector('input')!==null,
+         prev&&/^(first name|last name|email|mobile)/i.test(prev.innerText?.trim())]);
      }
-   }else{
-     await p.locator('button[aria-label*="branch" i]:visible').first().click();await p.waitForTimeout(550);await inspect();
-     console.log('PUBLIC DOM', (await p.getByRole('dialog').first().ariaSnapshot()).slice(0,300));
-     await p.getByRole('button',{name:/^cancel$|^close$/i}).first().click();
+     return [n.labels.length,n.form.method,n.form.hasAttribute('target'),n.form.querySelectorAll('input[type=password]').length,chain];
+   }))));
+   if(!await panel.isVisible())await activate();
+   await click('Record buttons');
+   for(let i=0;i<4;i++){
+     await inputs.nth(i).click();await p.waitForTimeout(350);
+     console.log('PUBLIC COUNT',i,await panel.locator('li').allInnerTexts());
    }
-   console.log('PUBLIC COUNT',await panel.locator('li').allInnerTexts());passed++;continue;
+   assert.equal(await panel.locator('li').count(),4);
+   await click('Review steps');await click('Save guide');await panel.getByText('Guide saved on this device.').waitFor();
+   await click('Start guide');
+   for(let i=0;i<4;i++){
+     await panel.getByText('Step '+(i+1)+' of 4',{exact:true}).waitFor();
+     await inputs.nth(i).click();
+   }
+   await panel.getByText('Guide complete',{exact:true}).waitFor();
+   console.log('PASS PURPOSE public application focus and replay');
  }
- if(cases[url]){await exercise({p,url,panel,click,dashboard});passed++;continue;}
+   passed++;continue;
+ }
  const site=sites.indexOf(url);
  const target=p.locator(["header button:visible","header button[aria-expanded]:visible","#p-lang-btn-checkbox","button.DocSearch:visible"][site]).first();
  const link=p.locator(['header a[href="/en-US/docs/Web/HTML"]:visible','header a[href="https://github.com/features/actions"]:visible','header input[type=search]:visible','#docsearch-input'][site]).first();
