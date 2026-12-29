@@ -703,6 +703,7 @@ try {
   assert.equal(await page.locator('#stepora-button-panel').count(),0);
   console.log('PASS explicit popup opt-in, automatic same-origin navigation and reload, session privacy and close');
   console.log('PASS cross-site queue with actual worker, destination-only prompts and Hindi replay');
+  await (await import('./filters.mjs')).filters(page);
   await semanticFlow(page,browser,worker);
   assert.deepEqual(errors,[]);
   console.log('PASS persistence, missing, ambiguous, alias confirmation, wrong step, completion and deletion');

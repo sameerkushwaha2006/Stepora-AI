@@ -28,7 +28,7 @@ for name in sys.argv[1:]:
  time.sleep(.16)
 `,...names]);
 const dashboard=await ctx.newPage();await dashboard.goto(new URL('dashboard.html',worker.url()).href);
-import {cases,exercise} from './publicControls.mjs';
+import {cases,exercise,prepareFilters} from './publicControls.mjs';
 const sites=['https://developer.mozilla.org/en-US/','https://github.com/','https://en.wikipedia.org/wiki/JavaScript','https://playwright.dev/',...Object.keys(cases)];
 let passed=0;
 try{
@@ -53,6 +53,7 @@ for(const url of sites){
      }catch(e){if(attempt===2)throw e;keys('Escape')}
    }
  }
+ if(url.includes('linkedin.com/'))await prepareFilters(p);
  await activate();await click('Record buttons');
  console.log('ENTRY',url,await panel.locator('h2').innerText(),await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))));
  if(cases[url]){await exercise({p,url,panel,click,dashboard});passed++;continue;}

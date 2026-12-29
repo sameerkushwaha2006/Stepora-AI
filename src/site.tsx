@@ -318,8 +318,11 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       const until=performance.now()+750;
       function verify(){
         pending=0;
-        if(!el?.isConnected||!label||popupGesture.current!==el)return;
-        if(el.getAttribute('aria-expanded')==='true')capture(label);
+        if(!el||!label||popupGesture.current!==el)return;
+        // The site can replace the trigger before click bubbles. Only accept
+        // a unique, revalidated replacement for the original descriptor.
+        const current=el.isConnected?el:resolveControl(label,controls()).target;
+        if(current?.getAttribute('aria-expanded')==='true')capture(label);
         else if(performance.now()<until)pending=window.setTimeout(verify,32);
         else popupGesture.current=null;
       }

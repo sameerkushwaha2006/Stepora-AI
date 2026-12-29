@@ -294,3 +294,7 @@ A recorded header search and a menu filter may both display **Focus search**. Wi
 When a text combobox exposes a unique ID and an expanded list, Stepora can guide focus and then prompt **Choose your own option**. Select an option yourself. The choice is not stored. If the ID changes, replay may pause. Search suggestions and form-owned choices are excluded from this feature.
 
 A visible same-origin iframe can expose expandable tabs and disclosure buttons. The guide checks that the expanded state changed. This does not grant access to other sites. Named icon buttons implemented as bare fragment links can also be matched, including map zoom controls. The existing opt-in 15-minute follow setting is unchanged.
+
+## Filter dropdowns in 1.28.1
+
+A filter can show that a selection is applied while its menu is closed. Stepora follows the expanded state for dropdowns. If a popup button only exposes its applied state, the guide can record a press. It does not select or apply a filter for you. A filter opener inside a search form must be an explicit non-submit button in an eligible same-origin GET form. Replaced triggers must still match uniquely.

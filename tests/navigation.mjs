@@ -452,3 +452,34 @@ for(const attr of ['download','ping','data-method','target']){
 plus.href='https://other.example/';
 assert.equal(matchSemantic(zoomId,[plus]).target,null);
 console.log('PASS zoom direction, modified anchors and foreign links');
+
+const filterMarkup='<button type="button" aria-pressed="false" aria-haspopup="listbox" aria-label="Industry filter"><span>Industry</span><svg></svg></button>';
+const [pill]=render(filterMarkup);
+const pillId=targetLabel(pill,[pill]);
+assert.match(pillId,/^~Press:/);
+assert.equal(matchSemantic(pillId,[]).target,null);
+const [otherPill,movedPill]=render('<button>Recent</button>'+filterMarkup);
+assert.equal(matchSemantic(pillId,[otherPill,movedPill]).target,movedPill);
+otherPill.replaceWith(pill);
+assert.equal(matchSemantic(pillId,[pill,movedPill]).target,null);
+movedPill.setAttribute('aria-label','Occupation filter');
+assert.equal(matchSemantic(pillId,[movedPill]).target,null);
+movedPill.setAttribute('aria-expanded','false');
+assert.match(targetLabel(movedPill,[movedPill]),/^~Open:/);
+movedPill.setAttribute('aria-label','Industry filter. '+ 'Options '.repeat(12)+'Delete account');
+assert.equal(targetLabel(movedPill,[movedPill]),undefined);
+for(const markup of ['<form>'+filterMarkup+'</form>',filterMarkup.replace('type="button"','type="submit"')]){
+  const [blockedPill]=render(markup);
+  assert.equal(targetLabel(blockedPill,[blockedPill]),undefined);
+}
+const [ordinaryToggle]=render('<button aria-pressed="false">Contrast</button>');
+assert.match(targetLabel(ordinaryToggle,[ordinaryToggle]),/^~Check:/);
+console.log('PASS FILTER popup state, moved, missing, duplicate, unsafe and ordinary toggle');
+const formPill='<button type="button" aria-label="Company filter" aria-expanded="false">Company</button>';
+const [safeFilter]=render('<form method="get" action="/results">'+formPill+'</form>');
+assert.match(targetLabel(safeFilter,[safeFilter]),/^~Open:/);
+for(const html of ['<form method="post">','<form action="https://other.example">','<form><input type=password>','<form><input autocomplete="one-time-code">']){
+  render(html+formPill+'</form>');
+  const denied=win.document.querySelector('button');
+  assert.equal(targetLabel(denied,[denied]),undefined);
+}
