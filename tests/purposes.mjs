@@ -18,7 +18,7 @@ export async function purposes(browser,worker){
     </dialog>
     <form method="get"><input placeholder="Job title or skill"><input placeholder="City, State/Province or Country"></form>
     <button id="show" onclick="document.querySelector('#details').hidden=false">Job details</button>
-    <form id="details" hidden method="post">
+    <style>label{display:block}</style><form id="details" hidden method="post">
       <label>First Name *<input autocomplete="given-name"></label>
       <label>Last Name *<input autocomplete="family-name"></label>
       <label>Email *<input type="email" autocomplete="email"></label>
