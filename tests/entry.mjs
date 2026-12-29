@@ -29,7 +29,7 @@ for name in sys.argv[1:]:
 `,...names]);
 const dashboard=await ctx.newPage();await dashboard.goto(new URL('dashboard.html',worker.url()).href);
 import {cases,exercise,prepareFilters} from './publicControls.mjs';
-const sites=['https://developer.mozilla.org/en-US/','https://github.com/','https://en.wikipedia.org/wiki/JavaScript','https://playwright.dev/',...Object.keys(cases)];
+const sites=['https://developer.mozilla.org/en-US/','https://github.com/','https://en.wikipedia.org/wiki/JavaScript','https://playwright.dev/',...Object.keys(cases),'https://github.com/microsoft/vscode','https://vinsol.zohorecruit.in/jobs/Careers'];
 let passed=0;
 try{
 for(const url of sites){
@@ -56,6 +56,23 @@ for(const url of sites){
  if(url.includes('linkedin.com/'))await prepareFilters(p);
  await activate();await click('Record buttons');
  console.log('ENTRY',url,await panel.locator('h2').innerText(),await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))));
+ if(url.includes('vinsol.')||url.endsWith('microsoft/vscode')){
+   const inspect=async()=>console.log("PUBLIC DOM",JSON.stringify(await p.locator('input:visible,button:visible').evaluateAll(ns=>ns.filter(n=>n.tagName==='INPUT'||/close|cancel|branch|agent|apply|interested/i.test(n.getAttribute('aria-label')||n.innerText)).slice(0,18).map(n=>[n.type,n.name,n.id,n.getAttribute('aria-label'),n.placeholder,n.autocomplete,n.form?.method,n.closest('[role=dialog],dialog')?.getAttribute('aria-label'),n.closest('[role=dialog],dialog')?.getAttribute('aria-labelledby'),n.parentElement.previousElementSibling?.tagName]))));
+   await inspect();
+   if(url.includes('vinsol.')){
+     for(const box of await p.locator('input[type=text]:visible,input:not([type]):visible').all())await box.click();
+     const link=p.getByText('Fresher',{exact:true}).first();
+     if(await link.isVisible()){
+       await link.click();await p.waitForTimeout(2200);await inspect();
+       const apply=p.getByText(/^(I.m interested|Apply now)$/i).first();
+       if(await apply.isVisible()){await apply.click();await p.waitForTimeout(2000);await inspect()}
+     }
+   }else{
+     await p.locator('button[aria-label*="branch" i]:visible').first().click();await p.waitForTimeout(550);await inspect();
+     await p.locator('button[aria-label="Cancel"]:visible,button[aria-label="Close"]:visible').first().click();
+   }
+   console.log('PUBLIC COUNT',await panel.locator('li').allInnerTexts());passed++;continue;
+ }
  if(cases[url]){await exercise({p,url,panel,click,dashboard});passed++;continue;}
  const site=sites.indexOf(url);
  const target=p.locator(["header button:visible","header button[aria-expanded]:visible","#p-lang-btn-checkbox","button.DocSearch:visible"][site]).first();
