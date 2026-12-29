@@ -55,7 +55,9 @@ for(const url of sites){
  }
  async function dismissLanguages(){
    const language=p.locator('a[hreflang="hi"]:visible').first();
-   await language.waitFor();await p.keyboard.press('Escape');await language.waitFor({state:'hidden'});
+   await language.waitFor();await p.keyboard.press('Escape');
+   if(await language.isVisible())await p.locator('h1').first().click();
+   await language.waitFor({state:'hidden'});
  }
  if(site>=2)await click('Allow search typing step');
  await target.click();
@@ -88,11 +90,11 @@ for(const url of sites){
    await click('Back to guide');
    if(site===1)await p.setViewportSize({width:800,height:900});
    await p.goto(url,{waitUntil:'domcontentloaded'});await p.waitForTimeout(1500);
-   const controls=site===0?['CSS','JavaScript','Web APIs'].map(name=>p.locator('header button:visible').filter({hasText:new RegExp('^\\s*'+name+'\\s*$')}).first()):
-     [p.locator('header button:visible').filter({hasNotText:/sign in|sign up/i}).first()];
-   if(site===1)console.log('Mobile header buttons',await p.locator('header button:visible').evaluateAll(ns=>ns.slice(0,6).map(n=>[n.getAttribute('aria-label'),n.innerText.slice(0,32)])));
+   const controls=site===0?[1,2,3].map(i=>p.locator('header button.menu__tab-button:visible').nth(i)):
+     [p.locator('header button[aria-label="Toggle navigation"]:visible').first()];
    await click('Record buttons');
    for(const [i,button] of controls.entries()){
+     if(site===0)assert.equal((await button.innerText()).trim(),['CSS','JavaScript','Web APIs'][i]);
      if(site===1)assert.match(await button.evaluate(b=>b.getAttribute('aria-label')||b.innerText),/menu|navigation/i);
      await button.click();await count(i+1);
    }
@@ -103,6 +105,12 @@ for(const url of sites){
      await visible('Step '+(i+1)+' of '+controls.length);await button.click();
    }
    await visible('Guide complete');console.log('ENTRY PASS',site===0?'CSS JavaScript Web APIs':'mobile navigation');
+ }
+ if(site===1){
+   await click('Back to guide');
+   await p.goto('https://github.com/microsoft/vscode',{waitUntil:'domcontentloaded',timeout:25000});
+   await p.waitForTimeout(1400);
+   console.log('Repository menus',await p.locator('button:visible,summary:visible').evaluateAll(ns=>ns.map(b=>[b.getAttribute('aria-label'),b.innerText.trim().slice(0,28),b.getAttribute('aria-expanded')]).filter(x=>/more|actions|options|menu|navigation/i.test(x.join(' '))).slice(0,10)));
  }
  if(site===2){
    await click('Back to guide');
