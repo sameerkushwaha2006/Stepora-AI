@@ -37,17 +37,6 @@ for(const url of sites){
  const panel=p.getByLabel('Stepora button guide',{exact:true});
  const click=name=>panel.getByRole('button',{name,exact:true}).click();
  try{
- // In this isolated test profile mask the third-party cookie overlay only.
- // No consent or site preference is submitted, and the extension is unchanged.
- if(url==='https://www.cricbuzz.com/'){
-   await p.addInitScript(()=>{
-     document.addEventListener('DOMContentLoaded',()=>{
-       const style=document.createElement('style');
-       style.textContent='iframe[title="Cookie Banner"]{display:none!important}';
-       document.head.append(style);
-     },{once:true});
-   });
- }
  if(url.includes("web.dev"))await p.setViewportSize({width:1900,height:1000});
  const response=await p.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
  console.log('SITE',url,response.status());await p.waitForTimeout(1700);
@@ -65,7 +54,16 @@ for(const url of sites){
    }
  }
  if(url.includes('linkedin.com/'))await prepareFilters(p);
- await activate();await click('Record buttons');
+ await activate();
+ if(url==='https://www.cricbuzz.com/'){
+   // Mask only the overlapping regional banner during the test. Never
+   // interact with its contents or change a consent preference.
+   const banner=p.locator('iframe[title="Cookie Banner"]').first();
+   await p.addLocatorHandler(banner,async frame=>{
+     await frame.evaluate(el=>el.style.setProperty('display','none','important'));
+   },{noWaitAfter:true});
+ }
+ await click('Record buttons');
  console.log('ENTRY',url,await panel.locator('h2').innerText(),await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))));
  if(cases[url]){
    await exercise({p,url,panel,click,dashboard});
