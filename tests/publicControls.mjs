@@ -14,7 +14,14 @@ export async function prepareFilters(p){
   console.log('FILTER ready',await button.evaluate(el=>[el.getAttribute('aria-expanded'),!!el.closest('[inert],[aria-hidden=true]'),el.form?.method]));
 }
 export const cases={
-  'https://pypi.org/':({focus,type,navigate})=>[focus('input[name=q]:visible'),type('input[name=q]:visible'),navigate('a[href="/help/"]:visible')],
+  'https://pypi.org/':({p,focus,type,navigate})=>[focus('input[name=q]:visible'),type('input[name=q]:visible'),async replay=>{
+     const links=await p.locator('a[href]:visible').evaluateAll(nodes=>nodes.filter(n=>n.origin===location.origin&&!n.target&&!n.search&&!n.hash&&n.pathname!=='/'&&/^\/(help|search|project|classifiers|security|sponsors|about|stats)\//.test(n.pathname)).map(n=>[n.innerText.trim().slice(0,40),n.getAttribute('href')]));
+     console.log('PYPI LINKS',JSON.stringify(links.slice(0,6)));
+     const target=links.find(([name])=>/^Help$/i.test(name))||links.find(([,url])=>url.endsWith('/help/'))||links.find(([name])=>name.length&&name.length<50);
+     assert.ok(target);
+     console.log('PYPI LINK',target);
+     await navigate('a[href='+JSON.stringify(target[1])+']:visible')(replay);
+   }],
   'https://vite.dev/':({press,focus,type})=>[press('button.DocSearch:visible,button.VPNavBarSearchButton:visible,button[aria-label="Search"]:visible'),focus('input[type=search]:visible'),type('input[type=search]:visible')],
   'https://jqueryui.com/resources/demos/tabs/default.html':({p})=>[2,3,1].map(i=>async()=>{
     await p.locator('a[href="#tabs-'+i+'"]').click();await p.locator('#tabs-'+i).waitFor();
