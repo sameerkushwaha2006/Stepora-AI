@@ -112,7 +112,6 @@ for(const url of sites){
  await count(1);
  if(site<2){
    await link.click();await p.waitForTimeout(1300);
-   if(await panel.getByText('Continue recording?').isVisible())await click('Continue recording');
    await count(2);
  }else{
    if(site===2)await dismissLanguages();
@@ -120,7 +119,7 @@ for(const url of sites){
    await typeSearch('planet');await count(3);
    await p.keyboard.press('Escape');
  }
- await p.reload({waitUntil:'domcontentloaded'});await click('Continue recording');await count(site<2?2:3);
+ await p.reload({waitUntil:'domcontentloaded'});await count(site<2?2:3);
  await click('Review steps');await click('Save guide');await visible('Guide saved on this device.');
  assert.ok(await dashboard.evaluate(async()=>!JSON.stringify([await chrome.storage.local.get(null),await chrome.storage.session.get(null)]).includes('planet')));
  await p.goto(url,{waitUntil:'domcontentloaded'});await p.waitForTimeout(1500);
@@ -145,7 +144,7 @@ for(const url of sites){
      if(site===1)assert.match(await button.evaluate(b=>b.getAttribute('aria-label')||b.innerText),/menu|navigation/i);
      await button.click();await count(i+1);
    }
-   await p.reload({waitUntil:'domcontentloaded'});await click('Continue recording');await count(controls.length);
+   await p.reload({waitUntil:'domcontentloaded'});await count(controls.length);
    await click('Review steps');await click('Save guide');await visible('Guide saved on this device.');
    await click('Start guide');
    for(const [i,button] of controls.entries()){
@@ -161,7 +160,7 @@ for(const url of sites){
    await more.waitFor();
    console.log('Repository menu',await more.evaluate(e=>e.outerHTML.slice(0,420)));
    await click('Record buttons');await more.click();await count(1);
-   await p.reload({waitUntil:'domcontentloaded'});await click('Continue recording');await count(1);
+   await p.reload({waitUntil:'domcontentloaded'});await count(1);
    await click('Review steps');await click('Save guide');await visible('Guide saved on this device.');
    await click('Start guide');await visible('Step 1 of 1');await more.click();await visible('Guide complete');
    console.log('ENTRY PASS repository More items');

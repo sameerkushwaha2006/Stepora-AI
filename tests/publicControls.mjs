@@ -85,7 +85,7 @@ export const cases={
       await title.click();
       await p.waitForURL('**/html/html_exercises.asp',{waitUntil:'domcontentloaded'});
       await panel.waitFor({timeout:14000});
-      await click(replay?'Resume guide':'Continue recording');
+      assert.equal(await panel.getByText(/Continue recording\?|Resume your guide\?/).count(),0);
     },
     navigate('#subtopnav a[href*="/css/default.asp"]:visible',true),
     navigate('#subtopnav a[href*="/js/default.asp"]:visible')
@@ -144,11 +144,10 @@ export async function exercise({p,url,panel,click,dashboard}){
     await link.click();
     await p.waitForURL(u=>u.href!==here,{timeout:18000,waitUntil:'domcontentloaded'});
     assert.equal(new URL(p.url()).origin,new URL(start).origin);
-    if(replay&&intermediate)await click('Resume guide');
+    if(replay&&intermediate)await panel.waitFor({timeout:14000});
     if(!replay){
       await panel.waitFor({timeout:14000});
-      await panel.locator('h2').filter({hasText:/Continue recording|Recording ·/}).waitFor();
-      if(await panel.getByText('Continue recording?',{exact:true}).isVisible())await click('Continue recording');
+      await panel.locator('h2').filter({hasText:/Recording ·/}).waitFor();
     }
   };
   const steps=cases[url]({p,press,focus,type,navigate,selector,click,panel});
@@ -160,7 +159,7 @@ export async function exercise({p,url,panel,click,dashboard}){
   }
   await p.reload({waitUntil:'domcontentloaded',timeout:20000});
   if(url.includes('linkedin.com/'))await prepareFilters(p);
-  await click('Continue recording');await count(steps.length);
+  await count(steps.length);
   await click('Review steps');await click('Save guide');await visible('Guide saved on this device.');
   assert.ok(await dashboard.evaluate(async()=>!JSON.stringify([await chrome.storage.local.get(null),await chrome.storage.session.get(null)]).includes('galaxy')));
   // Filters start closed on the page just reloaded for the persistence

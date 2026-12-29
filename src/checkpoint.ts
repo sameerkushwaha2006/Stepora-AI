@@ -28,8 +28,8 @@ export function checked(value:unknown, origin:string):Progress|null {
   return result;
 }
 
-export async function session(action:'read'|'clear'|'write'|'close', value?:Progress){
+export async function session(action:'read'|'clear'|'write'|'close'|'pause', value?:Progress){
   const reply = await chrome.runtime.sendMessage({channel:'stepora-progress',action,value});
   if (!reply?.ok) throw new Error('Session unavailable');
-  return checked(reply.value,location.origin);
+  return {progress:checked(reply.value,location.origin),continuing:reply.continuing===true};
 }

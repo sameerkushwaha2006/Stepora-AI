@@ -89,21 +89,43 @@ chrome.runtime.onMessage.addListener((request,sender,respond)=>{
         respond({ok:true});
         return;
       }
-      if(request.action==='write'){
+      if(request.action==='write'||request.action==='pause'){
         const value=checked(request.value,origin);
         if(!value) throw Error();
-        await chrome.storage.session.set({[key]:{origin,value,expires:Date.now()+lifetime}});
+        // Bind activity to the existing opt-in window. A new opt-in must
+        // never silently activate an older draft, paused guide or queue item.
+        const state={origin,value,expires:Date.now()+lifetime};
+        if(request.action==='write'&&['record','play','try'].includes(value.mode)){
+          const followKey=followSlot(tabId);
+          const follow=(await chrome.storage.session.get(followKey))[followKey] as Follow|undefined;
+          if(follow?.origin===origin&&follow.expires>Date.now()){
+            await chrome.storage.session.set({[key]:{...state,followUntil:follow.expires}});
+            respond({ok:true});
+            return;
+          }
+        }
+        await chrome.storage.session.set({[key]:state});
         respond({ok:true});
         return;
       }
       const state=(await chrome.storage.session.get(key))[key] as
-        {origin:string;expires:number;value:unknown}|undefined;
+        {origin:string;expires:number;value:unknown;followUntil?:number}|undefined;
       if(state && (state.origin!==origin || !(state.expires>Date.now()) || request.action==='clear')){
         await chrome.storage.session.remove(key);
         respond({ok:true});
         return;
       }
-      respond({ok:true,value:checked(state?.value,origin)});
+      const value=checked(state?.value,origin);
+      if(request.action==='read'&&value&&state?.followUntil&&state.followUntil>Date.now()&&
+         ['record','play','try'].includes(value.mode)){
+        const followKey=followSlot(tabId);
+        const follow=(await chrome.storage.session.get(followKey))[followKey] as Follow|undefined;
+        if(follow?.origin===origin&&follow.expires===state.followUntil&&follow.expires>Date.now()){
+          respond({ok:true,value,continuing:true});
+          return;
+        }
+      }
+      respond({ok:true,value});
     } catch {
       respond({ok:false});
     }

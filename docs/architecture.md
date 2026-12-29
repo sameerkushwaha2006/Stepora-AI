@@ -130,7 +130,7 @@ The toolbar guide stores reviewed open, close, enable and disable labels in the 
 
 ### Draft rehearsal across navigation
 
-The existing tab checkpoint also accepts try and review modes. A review cursor must be zero. During a trial the same capture handler as saved playback writes the next cursor before navigation. On completion the checkpoint returns to review, including when the last step navigates. The optional copy marker is a boolean for preserving editor controls. An unsaved trial can resume without a library match. Saved playback still requires a matching guide. A user must reopen the toolbar panel and explicitly resume. Unapplied edits and undo history remain in memory.
+The existing tab checkpoint also accepts try and review modes. A review cursor must be zero. During a trial the same capture handler as saved playback writes the next cursor before navigation. On completion the checkpoint returns to review, including when the last step navigates. The optional copy marker is a boolean for preserving editor controls. An unsaved trial can resume without a library match. Saved playback still requires a matching guide. Without keep-open, reopen the toolbar panel and explicitly resume. Unapplied edits and undo history remain in memory.
 
 ### Queue for separate saved guides
 
@@ -146,7 +146,7 @@ A final approved link click creates a sanitized done checkpoint with cursor equa
 
 ### Opt-in panel reattachment
 
-The popup arms a 15-minute session entry containing the current tab key and origin only. The service worker handles completed tab loads, rejects changed or inaccessible origins, and verifies the document origin before targeting its document ID. The normal content-script mount guard prevents duplicate panels. Existing activeTab access is required; no persistent host permissions are added. Reattachment does not start recording or replay, and the next step still needs confirmation. Explicit panel close removes both the progress and reattachment entry. Tab closure removes all tab state.
+The popup arms a 15-minute session entry containing the current tab key and origin only. The service worker handles completed tab loads, rejects changed or inaccessible origins, and verifies the document origin before targeting its document ID. The normal content-script mount guard prevents duplicate panels. Existing activeTab access is required; no persistent host permissions are added. Only active record, play or trial writes can bind to the current follow expiry. A read can continue automatically only with the same unexpired tab, origin and follow window. The panel rechecks saved paths and restores the cursor without renewing either timer. Manual Pause writes an unbound checkpoint. Review, prepared queue entries and older progress require confirmation. A resumed panel never performs actions or restores permission to record search typing markers. Explicit panel close removes both the progress and reattachment entry. Tab closure removes all tab state.
 
 ### Semantic actions in 1.26
 
