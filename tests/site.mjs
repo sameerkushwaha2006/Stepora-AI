@@ -652,7 +652,7 @@ try {
   // These two fixture paths deliberately have no automatic content script.
   // The popup opt-in is the only route to panel attachment.
   await page.route('https://isolated.example/follow*',route=>route.fulfill({
-    contentType:'text/html',body:'<a href="/follow-finish?PRIVATE_FOLLOW">Help</a>'}));
+    contentType:'text/html',body:'<a href="/follow-finish?PRIVATE_FOLLOW">Help</a><button id="browse">Browse library</button>'}));
   await page.goto('https://isolated.example/follow-start');
   assert.equal(await page.locator('#stepora-button-panel').count(),0);
   const waitFollowing=async()=>{
@@ -683,18 +683,40 @@ try {
   await click('Record buttons');
   await visible('Recording · 0/20');
   await page.reload();
+  await visible('Recording · 0/20');
+  await click('Pause recording');
+  await visible('Continue recording?');
+  await page.reload();
   await visible('Continue recording?');
   await click('Continue recording');
   await visible('Recording · 0/20');
-  await page.getByRole('link',{name:'Help',exact:true}).click();
-  await visible('Continue recording?');
-  await click('Continue recording');
+  const followLink=page.getByRole('link',{name:'Help',exact:true});
+  await followLink.click();
   await visible('Recording · 1/20');
+  await page.reload();
+  await visible('Recording · 1/20');
+  await page.click('#browse');
+  await visible('Recording · 2/20');
   await click('Review steps');
   await click('Save guide');
   await visible('Guide saved on this device.');
-  await page.reload();
+  await page.goto('https://isolated.example/follow-start');
   await visible('Your button guide');
+  await click('Start guide');
+  await visible('Step 1 of 2');
+  await followLink.click();
+  await visible('Step 2 of 2');
+  await page.reload();
+  await visible('Step 2 of 2');
+  await click('Pause guide');
+  await visible('Resume your guide?');
+  await page.reload();
+  await visible('Resume your guide?');
+  await click('Resume guide');
+  await visible('Step 2 of 2');
+  await page.click('#browse');
+  await visible('Guide complete');
+  console.log('PASS CONTINUE recording and guide navigation, reload, explicit pauses and manual completion');
   const followData=await worker.evaluate(async()=>JSON.stringify(await chrome.storage.session.get(null)));
   assert.doesNotMatch(followData,/PRIVATE_FOLLOW|follow-finish|follow-start/);
   await click('Close Stepora');

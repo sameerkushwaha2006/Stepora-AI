@@ -226,3 +226,7 @@ The [1.29.0 baseline](https://github.com/sameerkushwaha2006/Stepora-AI/actions/r
 ### 1.31.0 — Search pickers and application fields
 
 [PR 43](https://github.com/sameerkushwaha2006/Stepora-AI/pull/43) adds a ten-step recording, export and replay check. The [public run](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52604792725) verified the GitHub branch picker, paired job searches and four empty application fields. LinkedIn returned HTTP 429 in this run. Filtered author navigation was exercised with a synthetic fixture.
+
+### 1.31.1 — Keep-open continuation
+
+See PASS CONTINUE in tests/follow.mjs and tests/site.mjs. The opt-in browser test follows a link, reloads, saves and replays the guide without pressing Continue after navigation. Explicit pauses are checked separately on reload. Public toolbar tests now wait for the next count or step without automatically pressing resume on same-origin navigation.

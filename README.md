@@ -73,7 +73,7 @@ The extension uses activeTab and scripting for user-requested injection. No perm
 2. Reopen Stepora on page two in the same tab. Choose Continue recording, then Grid → Review steps → Save guide. This adds a second path for the same origin.
 3. Return to page one and reopen Stepora. Choose Start guide, then Settings. On page two reopen Stepora and choose Resume guide. Check that Grid is highlighted as step two.
 
-A checkpoint is eligible for 15 minutes after an accepted step or resume, scoped to one tab and origin. The next page always needs your confirmation. Stepora does not store paths, so check the page yourself. Starting over, stopping, discarding or closing the panel clears progress. Completing a non-link step clears progress, while a final navigation link retains a short-lived completion receipt. A full browser restart loses temporary progress. Saved guides remain.
+A checkpoint is eligible for 15 minutes after an accepted step or resume, scoped to one tab and origin. Without the keep-open opt-in, the next page needs your confirmation. Stepora does not store paths, so check the page yourself. Starting over, stopping, discarding or closing the panel clears progress. Completing a non-link step clears progress, while a final navigation link retains a short-lived completion receipt. A full browser restart loses temporary progress. Saved guides remain.
 
 ## One end-to-end check
 
@@ -245,13 +245,13 @@ Record a single Settings link on /reading, save the guide and replay it from the
 
 ## Keep the panel on the current site in 1.23
 
-Open the toolbar popup and check **Keep Stepora open in this tab for 15 minutes**, then choose Open on this page. On a normal full reload or same-origin navigation, Stepora reattaches to the same tab if Chrome still grants temporary access. Saved progress is offered for explicit resume, and completed final links show their receipt. Closing the panel, changing origin, losing access, expiry or closing the tab ends reattachment. No new host permission or URL history is requested. The guide never performs the learner’s action. If Chrome prevents reattachment, open the panel manually.
+Open the toolbar popup and check **Keep Stepora open in this tab for 15 minutes**, then choose Open on this page. On a normal full reload or same-origin navigation, Stepora reattaches to the same tab if Chrome still grants temporary access. Active recordings, guides and trials continue automatically during this window. Pause recording or Pause guide keeps progress for manual resume. Review drafts and prepared queue entries still need confirmation. Completed final links show their receipt. Closing the panel, changing origin, losing access, expiry or closing the tab ends reattachment. No new host permission or URL history is requested. The guide never performs the learner’s action. If Chrome prevents reattachment, open the panel manually.
 
 ## Reviewed Wikipedia appearance preferences in 1.24
 
 On English Wikipedia, Stepora recognizes the native Text, Width and Color appearance radio groups (plus a local regression fixture). Record a different option to create a step; clicking an already selected radio does not count as a change. The saved descriptor contains only the reviewed group and option, never the radio value, DOM identifier or page path. On replay, an already selected preference offers Continue rather than changing it. Missing, ambiguous, unknown and unrelated form controls remain excluded. The reviewed same-site navigation labels now also include Contents, Main page, Talk and Help page on English Wikipedia; cross-origin and edit-query links remain excluded for these additions.
 
-An explicitly started recording now preserves its zero-step state across permitted same-tab reloads. Resume is still explicit. Use the 15-minute reattachment opt-in from 1.23; if access ends, reopen manually. The original page panel is destroyed on full navigation and a new one is attached, so a brief disappearance is expected.
+An explicitly started recording now preserves its zero-step state across permitted same-tab reloads. Resume is explicit outside a live keep-open session. Use the 15-minute reattachment opt-in from 1.23; if access ends, reopen manually. The original page panel is destroyed on full navigation and a new one is attached, so a brief disappearance is expected.
 
 ## Wikipedia menus and safe navigation in 1.25
 
@@ -259,7 +259,7 @@ On English Wikipedia, the two reviewed Vector dropdowns (Main menu and Tools) no
 
 Main menu supports Help, Contents, Main page, Contact us, Current events, Random article, About Wikipedia, Learn to edit, Community portal, Recent changes and Special pages at their reviewed destinations. Main page in the menu is distinct from the top page tab. Tools supports Read, View source, View history, What links here, Related changes, Permanent link and Page information, with separate names for Tools versus the top tabs. The protected View source link uses MediaWiki's action=edit URL; this is accepted only for the explicit protected-source portlet and its exact two query keys. Normal Edit, account/login, upload, download, donation, link-shortening, external projects, unreviewed queries and arbitrary page links remain outside scope. No URL, title parameter, revision ID, DOM ID or checkbox value is saved. Duplicates in the same context pause; no guessing. Random article may lead to a different page each time.
 
-The 15-minute same-tab reattachment option and explicit resume behavior are unchanged. Older saved guides remain valid; record a new guide if a previously uncounted menu opening must be included.
+See the keep-open option above for the current navigation behavior. Older saved guides remain valid; record a new guide if a previously uncounted menu opening must be included.
 
 ## Cross-site recording in 1.26
 

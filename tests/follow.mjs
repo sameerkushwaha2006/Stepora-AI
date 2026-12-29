@@ -37,3 +37,26 @@ await follow();deny=true;await update();deny=false;await update();assert.equal(i
 await follow();removed(7);await update();assert.equal(injections.length,1);
 await follow();await update(7,null);await update();assert.equal(injections.length,1);
 console.log('PASS opt-in follow scope, checked document, expiry, close, revoked access and private URL exclusion');
+
+const save=(mode,action='write')=>send({channel:'stepora-progress',action,value:{
+  mode,buttons:['Settings'],lang:'en',cursor:0
+}},{id:'test',tab:{id:7},origin,frameId:0});
+await save('record');await follow();
+assert.ok(!(await progress()).continuing);
+for(const mode of ['record','play','try']){
+  await save(mode);
+  assert.equal((await progress()).continuing,true);
+  assert.ok(!(await progress('read',8)).continuing);
+  await save(mode,'pause');
+  assert.ok(!(await progress()).continuing);
+}
+await save('review');assert.ok(!(await progress()).continuing);
+now+=3000;await save('record');
+const until=memory['stepora-follow:7'].expires;
+assert.equal((await progress()).continuing,true);
+now=until;
+assert.equal((await progress()).value.mode,'record');
+assert.ok(!(await progress()).continuing);
+await follow();assert.ok(!(await progress()).continuing);
+await save('play');await follow('disable');assert.ok(!(await progress()).continuing);
+console.log('PASS CONTINUE opt-in window binding, expiry, tab isolation, review and manual pause');

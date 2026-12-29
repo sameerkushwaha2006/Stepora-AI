@@ -110,8 +110,8 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     advance(cursor);approve(null);update(empty);tell('');
     saveCursor(cursor);
   }
-  function checkpoint(value?:Progress){
-    void session(value?'write':'clear',value).catch(()=>tell('Session unavailable. Continue on this page only.'));
+  function checkpoint(value?:Progress,paused=false){
+    void session(value?(paused?'pause':'write'):'clear',value).catch(()=>tell('Session unavailable. Continue on this page only.'));
   }
   useEffect(()=>{
     if(mode==='review')checkpoint(draft.length?draftProgress('review'):undefined);
@@ -132,14 +132,18 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     try {
       const saved=await paths(site);
       list(saved);
-      const state=await session('read');
+      const {progress:state,continuing}=await session('read');
       const previous=saved.find(p=>p.buttons.join()===state?.buttons.join());
       if(state && ((state.mode!=='play' && state.mode!=='done') || previous)){
         if((state.mode==='play'||state.mode==='done') && previous)select(previous.id);
         if(state.mode==='done'){
-          // Reopening the panel is an explicit gesture. Never inject on navigation.
+          // A completion receipt never restarts playback.
           setLang(state.lang);advance(state.cursor);recover(null);modeTo('done');
           tell('All guide actions recorded. Check that the destination meets your goal.');
+          return;
+        }
+        if(!expectedResume&&continuing&&['record','play','try'].includes(state.mode)){
+          continueGuide(state,false);
           return;
         }
         if(expectedResume && state.mode===expectedResume.mode && state.cursor===expectedResume.cursor &&
@@ -174,13 +178,14 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     return ()=>chrome.runtime.onMessage.removeListener(receive);
   },[mode]);
   function pause(){
-    const state:Progress=previewing?draftProgress('try',index):{mode:'play',buttons:guide,cursor:index,lang};
-    checkpoint(state);
+    const state:Progress=mode==='record'?{mode:'record',buttons:draft,cursor:0,lang}:
+      previewing?draftProgress('try',index):{mode:'play',buttons:guide,cursor:index,lang};
+    checkpoint(state,true);
     recover(state);
     update(empty);approve(null);tell('Progress paused for up to 15 minutes in this tab.');
     modeTo('resume');
   }
-  function continueGuide(state:Progress){
+  function continueGuide(state:Progress,refresh=true){
     if(state.mode!=='play'){
       record(state.buttons);
       markGenerated(state.copy===true);
@@ -189,7 +194,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     setLang(state.lang);
     modeTo(state.mode);
     recover(null);
-    checkpoint(state);
+    if(refresh)checkpoint(state);
   }
   function replaceDraft(buttons:Label[]){
     record(buttons);
@@ -562,12 +567,12 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         <button onClick={()=>transition('idle')}>Discard progress</button>
       </>}
       {mode==='idle' && <><h2>{guide.length?'Your button guide':'Teach a workflow'}</h2>
-        <p>Choose a path or record a new one. After navigation, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
+        <p>Choose a path or record a new one. If the panel closes, reopen Stepora in this tab. Clicks still perform their usual actions.</p></>}
       {mode==='record' && <><h2>Recording · {draft.length}/20</h2>
         <p>{draft.length===20?'Limit reached. Review your steps.':'Click a control or focus a text field. Only search boxes support an optional typing step. No typed text is saved.'}</p>
         <button aria-pressed={typing} onClick={e=>{if(e.isTrusted)allowTyping(!typing)}}>{typing?'Stop search typing steps':'Allow search typing step'}</button></>}
-      {mode==='review' && <><h2>Review steps</h2><p>Clicks are real. Start the trial, then return to the first page in this tab. Reopen Stepora after navigation on the same site.</p></>}
-      {previewing && <small>Draft trial · reopen Stepora in this tab after navigation</small>}
+      {mode==='review' && <><h2>Review steps</h2><p>Clicks are real. Start the trial, then return to the first page in this tab. Reopen Stepora if the panel closes.</p></>}
+      {previewing && <small>Draft trial · stay in this tab</small>}
       {playing && <><h2>{ready?'Step '+(index+1)+' of '+guide.length:'Guide paused'}</h2>
         <p lang={ready?lang:'en'}>{ready?instruction:match.renamed && actual?
           'Is “'+actual+'” the new label for “'+display(expected)+'”?':
@@ -618,6 +623,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       {mode==='review' && <button disabled={!draft.length} onClick={()=>{setEditingCopy(false);transition('edit')}}>Edit steps</button>}
       {!generated && <button disabled={!draft.length} onClick={()=>replaceDraft(draft.slice(0,-1))}>Undo last</button>}
       {mode==='review' && !generated && <button onClick={()=>{replaceDraft(draft);modeTo('record')}}>Resume recording</button>}
+      {mode==='record' && <button onClick={pause}>Pause recording</button>}
       <button onClick={()=>transition('idle')}>Discard</button>
     </>}
     {playing && <>
