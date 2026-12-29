@@ -1,17 +1,18 @@
 // Additional user-performed actions. Descriptors never contain selectors, values,
 // text, URLs or executable instructions. A fingerprint is for matching, not secrecy.
-const verbs = ['Press','Open','Close','Check','Uncheck','Choose','Select','Focus','Type','Follow','Language'] as const;
+const verbs = ['Press','Open','Close','Check','Uncheck','Choose','Select','Focus','Field','Type','Follow','Language'] as const;
 type Verb=typeof verbs[number];
 export type Descriptor = `~${Verb}:${string}` | `Link · ~Follow:${string}`;
 export function descriptor(value:unknown): value is Descriptor {
-  return typeof value==='string' && /^(?:Link · ~Follow|~(?:Press|Open|Close|Check|Uncheck|Choose|Select|Focus|Type|Language)):[0-9a-f]{16}(?::[0-9a-f]{16})?$/.test(value);
+  return typeof value==='string' && /^(?:Link · ~Follow|~(?:Press|Open|Close|Check|Uncheck|Choose|Select|Focus|Field|Type|Language)):[0-9a-f]{16}(?::[0-9a-f]{16})?$/.test(value);
 }
 export function verb(value:string){return value.slice(value.indexOf('~')+1).split(':')[0] as Verb}
-const captions:Record<Verb,string>={Press:'Press button',Open:'Open menu',Close:'Close menu',Check:'Check option',Uncheck:'Uncheck option',Choose:'Choose option',Select:'Change selection',Focus:'Focus search',Type:'Type your own search',Follow:'Follow link',Language:'Language link · site change'};
+const captions:Record<Verb,string>={Press:'Press button',Open:'Open menu',Close:'Close menu',Check:'Check option',Uncheck:'Uncheck option',Choose:'Choose option',Select:'Change selection',Focus:'Focus search',Field:'Focus text field',Type:'Type your own search',Follow:'Follow link',Language:'Language link · site change'};
 export function display(value:string, target?:Element|null){
   if(!descriptor(value))return value;
+  if(['Field','Focus','Type','Select'].includes(verb(value)))return captions[verb(value)];
   const text=target&&nameOf(target);
-  return captions[verb(value)]+(text&& !['Focus','Type','Select'].includes(verb(value))?' · '+text:'');
+  return captions[verb(value)]+(text?' · '+text:'');
 }
 function fingerprint(s:string){
   let a=2166136261,b=5381;
@@ -22,10 +23,11 @@ const norm=(s:string|null|undefined)=>s?.normalize('NFKC').replace(/\s+/g,' ').t
 const sensitive=/(?:password|passcode|pin code|credential|secret|one.time|otp|token|private|credit.card|billing|payment|bank|recovery.code|security.code|address|phone|e.?mail|passport|ssn|cvv|autofill|api.key|two.factor)/i;
 const risk=/\b(?:consent|agree|terms|remember me|trust|share|subscribe|authorise|checkout|purchase|unsubscribe|trash|reject|deny|withdraw|close account|wipe|terminate|delete|remove|erase|destroy|transfer|send|publish|post|submit|upload|download|install|unsubscribe|subscribe|buy|cart|checkout|order|pay|purchase|donate|confirm|approve|authorize|consent|accept|grant|revoke|sign[ -]?(?:in|out|up)|log[ -]?(?:in|out)|register|authentication|oauth|edit|save|commit|merge|deploy|execute|dispatch|run|rerun|cancel|reset|disable|enable|invite|block|report|archive|billing|credentials?|passwords?|tokens?|account|settings\/security|sessions?|logout|disconnect|connect|start workflow|create|fork|star|follow|unfollow|subscribe|disable|credentials)\b|हटाएँ|मिटाएँ|भुगतान|पुष्टि|लॉग इन|মুছুন|পেমেন্ট/i;
 function risky(s:string){return risk.test(s.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]/g,' '))||sensitive.test(s)}
-const blocked='[aria-autocomplete] [role=option],[data-action*=delete i],[data-action*=submit i],[contenteditable],[inert],[hidden],[aria-hidden=true],[aria-disabled=true],:disabled,textarea,[role=textbox],[role=application] [data-private],[data-sensitive],[data-private]';
-function excluded(el:Element){
+const restricted='[aria-autocomplete] [role=option],[data-action*=delete i],[data-action*=submit i],[inert],[hidden],[aria-hidden=true],[aria-disabled=true],:disabled,[role=application] [data-private],[data-sensitive],[data-private]';
+const blocked=restricted+',textarea,[contenteditable],[role=textbox]';
+function excluded(el:Element,editor=false){
   for(let n:Element|null=el;n;){
-    if((n!==el&&n.matches('form,[role=form]')&&!el.closest('form,[role=form]'))||n.matches(blocked)||(n.assignedSlot&&n.assignedSlot.closest(blocked+',form,[role=form]'))||n.id==='stepora-button-panel')return true;
+    if((n!==el&&n.matches('form,[role=form]')&&!el.closest('form,[role=form]'))||n.matches(editor&&n===el?restricted:blocked)||(n.assignedSlot&&n.assignedSlot.closest(blocked+',form,[role=form]'))||n.id==='stepora-button-panel')return true;
     const root:Node|null=n.parentNode;
     n=root instanceof ShadowRoot?root.host:n.parentElement;
   }
@@ -79,7 +81,9 @@ export function nameOf(el:Element){
   const label=field&&el.labels?.length===1?el.labels[0]:null;
   const own=field?(label?norm([...label.childNodes].filter(n=>!(n instanceof Element&&n.matches('select,input,textarea'))).map(n=>n.textContent).join(' ')):''):norm((el as HTMLElement).innerText??el.textContent);
   if(ref&&[own,aria].some(s=>s&&s.toLowerCase()!==ref.toLowerCase()))return '';
-  const result=ref||aria||own||norm(el.getAttribute('title'))||norm(el.querySelector('svg title')?.textContent)||norm(el.querySelector('img[alt]')?.getAttribute('alt'));
+  const iconLabel=el.querySelectorAll('svg[aria-label]:not([aria-hidden=true])');
+  const result=ref||aria||own||norm(el.getAttribute('title'))||norm(el.querySelector('svg title')?.textContent)||norm(el.querySelector('img[alt]')?.getAttribute('alt'))||
+    (iconLabel.length===1?norm(iconLabel[0].getAttribute('aria-label')):'');
   if(!result||result.length>88||/@|https?:|\d{5}|[\u202a-\u202e\u2066-\u2069]/i.test(result)||risky(result)||risky(own))return '';
   return result;
 }
@@ -122,11 +126,47 @@ function safeGroup(el:HTMLElement){
     searchField(input));
 
 }
-export function isSearch(el:Element):boolean{
-  return el instanceof HTMLInputElement&&searchField(el)&&
-    !el.readOnly&&!el.hasAttribute('list')&&!excluded(el)&&safeGroup(el)&&
-    !sensitive.test([el.id,el.name,el.getAttribute('aria-label'),el.placeholder,el.autocomplete].join(' '))&&
-    (!el.autocomplete||['off','on'].includes(el.autocomplete));
+// Never derive a field identity from editable descendants, selected text,
+// the placeholder itself, or a form value. Only persist a coarse purpose.
+export const editorSelector='input:not([type]),input[type=text i],input[type=search i],textarea,[contenteditable]:not([contenteditable=false]),[role=textbox],[role=searchbox],[role=combobox]';
+export function editor(el:Element){
+  return el instanceof HTMLElement&&el.matches(editorSelector)&&
+    !el.matches('button,select,a,[role=button]')&&
+    !el.querySelector('input,textarea,select')&&
+    (el.matches('textarea,input,[contenteditable]:not([contenteditable=false])')||
+      el.tabIndex>=0&&!el.matches('[role=combobox][aria-haspopup]:not([aria-autocomplete])'));
+}
+export function fieldAction(el:Element):'Field'|'Focus'|undefined{
+  if(!(el instanceof HTMLElement)||!editor(el)||excluded(el,true)||
+     el.matches('[readonly],[aria-readonly=true],[list],[form],[inputmode=numeric],[inputmode=decimal],[contenteditable=false]')||
+     el.closest('a,button'))return;
+  if(el instanceof HTMLInputElement&&!['text','search'].includes(el.type))return;
+  const hints=['aria-label','aria-placeholder','placeholder','name','id','aria-labelledby','autocomplete'].map(k=>el.getAttribute(k)||'').join(' ');
+  if(sensitive.test(hints)||/username|login|pass.?word|\bpin\b|verification|auth.?code|secure|card.?number|cvc/i.test(hints)||
+     !/^(?:on|off)?$/i.test(el.getAttribute('autocomplete')||''))return;
+  const form=el.closest('form,[role=form]');
+  if(form&&(!(el instanceof HTMLInputElement)||!safeGroup(el)||!searchField(el)))return;
+  const hint=['aria-label','aria-placeholder','placeholder'].some(k=>
+    /^(?:search|find|suche|खोजें|खोज|অনুসন্ধান)(?:\b|\s|[.…]|$)/i.test(norm(el.getAttribute(k))));
+  const search=el.matches('[role=searchbox]')||!!el.closest('search,[role=search]')||
+    el instanceof HTMLInputElement&&searchField(el)||hint;
+  return search?'Focus':'Field';
+}
+export function isSearch(el:Element){return fieldAction(el)==='Focus'}
+function fieldDescriptor(el:Element,desired?:Verb){
+  const purpose=fieldAction(el);
+  if(!purpose||desired&&desired!==purpose&&!(desired==='Type'&&purpose==='Focus'))return;
+  const action=desired??purpose;
+  const kind=purpose==='Focus'?'search':el.localName+'-'+(el.getAttribute('role')||'plain');
+  const key=fingerprint(location.origin+'|'+kind+'|'+(purpose==='Focus'?'search':'field'));
+  return {base:'~'+action+':'+key,action};
+}
+// In-page launchers may be fragment links or keyboard-accessible link roles.
+function searchTrigger(el:Element){
+  if(!el.matches('a[href="#"],[role=link]:not([href])[tabindex]')||
+     el.matches('[target],[download],[ping],[attributionsrc],[onclick]')||
+     el.closest('form,[role=form]'))return false;
+  return /^(?:open )?search$/i.test(nameOf(el));
 }
 // Apply the same destructive route checks to legacy navigation labels.
 export function unsafeRoute(a:HTMLAnchorElement){
@@ -163,7 +203,7 @@ function linkKind(a:HTMLAnchorElement):Verb|undefined{
         (other instanceof HTMLLinkElement||other.lang===a.hreflang)))return 'Language';
   }catch{return}
 }
-export const extraSelector='select,form input[name=q i],form input[name=query i],form input[name=search i],input[type=search],input[role=searchbox],search input,[role=search] input,[role=checkbox],[role=radio],[role=menuitemcheckbox],[role=menuitemradio],[role=option],[role=combobox],[aria-haspopup][tabindex],[aria-expanded][tabindex]';
+export const extraSelector=editorSelector+',[role=link][tabindex],select,form input[name=q i],form input[name=query i],form input[name=search i],input[type=search],input[role=searchbox],search input,[role=search] input,[role=checkbox],[role=radio],[role=menuitemcheckbox],[role=menuitemradio],[role=option],[role=combobox],[aria-haspopup][tabindex],[aria-expanded][tabindex]';
 export function expanded(el:Element){
   if(el.localName==='summary'&&el.parentElement instanceof HTMLDetailsElement)return el.parentElement.open;
   if(el instanceof HTMLInputElement&&el.type==='checkbox')return el.checked;
@@ -174,21 +214,25 @@ export function expanded(el:Element){
   return undefined;
 }
 function describe(el:Element,desired?:Verb){
+  if(editor(el)){
+    if(desired&&!['Field','Focus','Type'].includes(desired))return;
+    if(!el.isConnected||!el.getClientRects().length||getComputedStyle(el).visibility!=='visible')return;
+    return fieldDescriptor(el,desired);
+  }
+  if(desired&&['Field','Focus','Type'].includes(desired))return;
   if(desired==='Language'&&(!el.hasAttribute('hreflang')||!(el instanceof HTMLAnchorElement)))return;
   if(desired&&['Follow','Language'].includes(desired)&&!(el instanceof HTMLAnchorElement))return;
   if(desired&&el instanceof HTMLAnchorElement&&!['Follow','Language'].includes(desired)&&
-     (desired!=='Press'||!iconCommand(el)))return;
-  if(desired&&['Type','Focus'].includes(desired)&&!(el instanceof HTMLInputElement))return;
+     (desired!=='Press'||(!iconCommand(el)&&!searchTrigger(el))))return;
+
   if(!(el instanceof HTMLElement)||!el.isConnected||excluded(el)||!el.getClientRects().length||getComputedStyle(el).visibility!=='visible'||
     el.matches('[formaction],[formmethod],[type=submit],[type=reset],[data-method],[data-turbo-method]')||
-    el.querySelector('input,textarea,select,[contenteditable]')||el.parentElement?.closest('a,button')||!safeGroup(el))return;
+    el.querySelector('input,textarea,select,[contenteditable],[role=textbox],[role=searchbox]')||el.parentElement?.closest('a,button')||!safeGroup(el))return;
   const role=el.getAttribute('role')||el.localName;
   let action:Verb|undefined;
   let name='';
-  if(isSearch(el)){
-    action=desired==='Type'?'Type':'Focus';
-    name='search';
-  }else{
+  if(searchTrigger(el)){action='Press';name='Search'}
+  else{
     if(el.matches('[role=option]')){
       const list=el.closest('[role=listbox]');
       if(!list||el.closest('[role=search],search,form,[role=combobox]'))return;
@@ -222,7 +266,7 @@ function describe(el:Element,desired?:Verb){
     if(desired===reverse||(!desired&&on))action=reverse;
   }
   if(desired&&desired!==action)return;
-  const kind=action==='Focus'||action==='Type'?'search':el instanceof HTMLInputElement?el.type:role;
+  const kind=el instanceof HTMLInputElement?el.type:role;
   // Accessible names often alternate between 'Open …' and 'Close …'.
   // A picker can swap its initial caption for the selected value during
   // hydration. Bind to its named host and popup, still validating the live

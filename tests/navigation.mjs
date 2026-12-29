@@ -182,7 +182,7 @@ for(const html of [
   '<a href="https://foreign.example/">Docs</a>', '<a href="/quit?token=abc">Docs</a>',
   '<a href="/delete">Read</a>', '<button aria-label="Delete"><svg/></button>',
   '<button>Run workflow</button>', '<input type=search autocomplete="one-time-code">',
-  '<input type=text aria-label=Search>', '<button data-private>Feed</button>'
+  '<input type=text aria-label=Search autocomplete=username>', '<button data-private>Feed</button>'
 ]){
   const nodes=render(html);
   for(const node of nodes)assert.equal(targetLabel(node,nodes),undefined,html);
@@ -309,3 +309,40 @@ assert.equal(matchSemantic(picker,menus).target,null);
 menus[1].textContent='Deutsch';
 menus[1].setAttribute('aria-controls','font-menu');
 assert.equal(matchSemantic(picker,menus).target,null);
+for(const markup of ['<input type=text aria-label=Search>','<input placeholder=Search>',
+  '<div role=searchbox tabindex=0></div>','<div contenteditable=true role=textbox aria-label="Search messages"></div>',
+  '<input role=combobox aria-label="Search topics">']){
+  render(markup);
+  const node=win.document.body.firstChild;
+  for(const op of ['Type','Focus']){
+    const id=targetLabel(node,[node],op);
+    assert.ok(descriptor(id),markup);
+    assert.equal(matchSemantic(id,[node]).target,node);
+  }
+}
+for(const markup of ['<textarea>PRIVATE_BODY</textarea>','<input type=text>',
+  '<div role=textbox contenteditable=true><p>PRIVATE_BODY</p></div>']){
+  render(markup);
+  const node=win.document.body.firstChild;
+  const id=targetLabel(node,[node],'Field');
+  assert.ok(descriptor(id));
+  assert.equal(targetLabel(node,[node],'Type'),undefined);
+  node.textContent='Different';
+  assert.equal(targetLabel(node,[node],'Field'),id);
+}
+for(const markup of ['<input type=password role=searchbox>', '<textarea data-private></textarea>',
+  '<input id=otp>', '<input autocomplete=username>', '<input type=email role=textbox>',
+  '<div contenteditable=true data-sensitive></div>', '<input readonly>', '<input disabled>',
+  '<input type=text aria-label="Credit card">']){
+  render(markup);
+  const node=win.document.body.firstChild;
+  for(const op of ['Type','Focus','Field'])assert.equal(targetLabel(node,[node],op),undefined,markup);
+}
+console.log('PASS text field focus markers, contextual search and sensitive exclusions');
+const iconOnly=render('<button><svg aria-label="Open search"></svg></button>');
+assert.match(targetLabel(iconOnly[0],iconOnly),/^~Press:/);
+iconOnly[0].querySelector('svg').setAttribute('aria-label','Send');
+assert.equal(targetLabel(iconOnly[0],iconOnly),undefined);
+const overlay=render('<div role=button><form role=search><input type=search autocomplete=off></form></div>');
+assert.match(targetLabel(overlay[0],overlay,'Focus'),/^~Focus:/);
+assert.match(targetLabel(overlay[0],overlay,'Type'),/^~Type:/);

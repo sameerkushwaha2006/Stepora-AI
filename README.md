@@ -276,3 +276,9 @@ Open Stepora on a trusted HTTPS page. Optionally enable **Keep Stepora open in t
 A compact menu, search or close glyph can be a step even when the site uses a wrapper instead of a native button. Use a named control when the glyph is ambiguous. The recorder can distinguish matching controls in separate component or landmark contexts. Identical controls in the same context still pause.
 
 Recognized GET search fields include query comboboxes and a single search box backed by an external provider. Only focus and the optional typing marker qualify. Do not enter private information. Submitting a search, selecting a personalized suggestion or following an unreviewed external result is outside this guide. The optional 15-minute follow setting still applies to the same tab and origin. Choose **Continue recording** after reload.
+
+## Text field focus in 1.27
+
+Click or Tab into a supported text field during recording. Leaving the field and returning creates another focus step. Clicking inside the same focused editor or typing a message does not add steps. On replay, **Focus text field** asks the learner to focus the highlighted field. Stepora never sends a message.
+
+For searches, enable **Allow search typing step** and enter a non-sensitive example. **Type your own search** represents an insertion, not the search term. The learner provides their own query. Ordinary editors remain focus-only. Recheck the highlighted field before entering anything. Unsupported, sensitive or indistinguishable targets can be skipped. Use **Guide form fields** for dedicated form walkthroughs.

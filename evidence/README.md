@@ -198,3 +198,7 @@ The [1.25 baseline](https://github.com/sameerkushwaha2006/Stepora-AI/actions/run
 ### 1.26.1 header and search coverage
 
 The [desktop icon baseline](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52457066393) shows a menu opening with zero recorded steps. The [localized header baseline](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52455676566) exercises web.dev. [PR 31](https://github.com/sameerkushwaha2006/Stepora-AI/pull/31) extends the headed Chromium action test with seven public flows. Read MEASURE for observed counts and ENTRY PASS for completed replays in the final run. A green job alone is insufficient because the public step is optional. The profiles are anonymous. Test queries are synthetic and the harness never submits the search form.
+
+### 1.27 dynamic field capture
+
+[PR 32](https://github.com/sameerkushwaha2006/Stepora-AI/pull/32) extends the installed Chromium fixture with an in-page search launcher, two dynamically mounted query fields, a nested editable composer, Tab and Shift+Tab, repeated clicks, credential exclusions and storage/export checks. It represents a messaging screen without using a live personal account. Public tests exercise separate anonymous flows. Check individual ENTRY results in the latest run for external site availability.
