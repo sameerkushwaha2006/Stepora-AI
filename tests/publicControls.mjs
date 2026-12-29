@@ -2,9 +2,85 @@ import assert from 'node:assert/strict';
 
 // Keep site-specific selectors in the public test harness, outside the extension.
 export const cases={
-'https://www.openstreetmap.org/':({p})=>[async()=>{const z=p.locator('[aria-label="Zoom In" i]:visible').first();console.log('MAPINFO',await z.evaluate(el=>el.parentElement.outerHTML.slice(0,850)));await z.click()}],
-'https://mui.com/material-ui/react-autocomplete/':({p})=>[async()=>{const b=p.locator('main input[role=combobox]:visible').first();await b.click();console.log('MUIINFO',await b.evaluate(el=>{let a=[el.outerHTML];for(let i=0;i<7;i++){el=el.parentElement;a.push([el.tagName,el.id,el.className])}return JSON.stringify(a)}));console.log('MUIINFO',await p.locator('[role=option]:visible').first().evaluate(el=>el.parentElement.outerHTML.slice(0,490)))}],
-'https://jqueryui.com/accordion/':({p})=>[async()=>{console.log('FRAMEINFO',await p.locator('iframe.demo-frame').evaluate(el=>el.outerHTML));const h=p.frameLocator('iframe.demo-frame').getByText('Section 2',{exact:true});console.log('FRAMEINFO',await h.evaluate(el=>el.outerHTML));await h.click()}]
+  'https://mui.com/material-ui/react-autocomplete/':({p})=>[
+    async()=>{
+      const boxes=p.locator('main input[role=combobox]:visible');
+      assert.ok(await boxes.count()>1);
+      await boxes.first().click();
+      await p.locator('[role=option]:visible').first().waitFor();
+    },
+    async replay=>{
+      await p.locator('[role=option]:visible').nth(replay?1:0).click();
+      await p.locator('[role=option]:visible').first().waitFor({state:'hidden'});
+    }
+  ],
+  'https://www.openstreetmap.org/':({press})=>[
+    press('[aria-label="Zoom In" i]:visible'),
+    press('[aria-label="Zoom Out" i]:visible')
+  ],
+  'https://jqueryui.com/accordion/':({p})=>[2,3].map(index=>async()=>{
+    const tab=p.frameLocator('iframe.demo-frame').getByText('Section '+index,{exact:true});
+    await tab.click();
+    assert.equal(await tab.getAttribute('aria-expanded'),'true');
+    await p.waitForTimeout(450);
+  }),
+  'https://www.w3schools.com/':({p,press,focus,navigate,click,panel})=>[
+    focus('#tnb-google-search-input'),
+    async()=>{
+      await p.keyboard.press('Escape');
+      await press('#navbtn_certified')();
+      await p.locator('.certnav-close-btn:visible').waitFor();
+    },
+    press('.certnav-close-btn:visible'),
+    press('#navbtn_exercises'),
+    press('.exnav-close-btn:visible'),
+    focus('#tnb-google-search-input'),
+    async replay=>{
+      await p.keyboard.press('Escape');
+      if(!replay)await click('Allow search typing step');
+      await press('#navbtn_exercises')();
+    },
+    focus('#filter-exercises-input'),
+    async()=>{
+      assert.ok(await p.locator('#filter-exercises-input').evaluate(el=>el.matches(':focus')));
+      await p.keyboard.type('html',{delay:90});
+      await p.waitForTimeout(300);
+    },
+    async replay=>{
+      const title=p.locator('.exnav-card-title:visible').filter({hasText:/^HTML$/});
+      await title.click();
+      await p.waitForURL('**/html/html_exercises.asp',{waitUntil:'domcontentloaded'});
+      await panel.waitFor({timeout:14000});
+      await click(replay?'Resume guide':'Continue recording');
+    },
+    navigate('#subtopnav a[href*="/css/default.asp"]:visible',true),
+    navigate('#subtopnav a[href*="/js/default.asp"]:visible')
+  ],
+
+  'https://thehackernews.com/':({press,focus,type})=>[
+    press('.menu-more .icon-menu'),press('a.btn-close .close-m-i:visible'),
+    press('nav .icon-search:visible'),focus('#s'),type('#s')
+  ],
+  'https://web.dev/?hl=de':({press,focus,type,navigate,p})=>[
+    focus('devsite-search input:visible'),type('devsite-search input:visible'),
+    async()=>{
+      const button='devsite-header button.devsite-tabs-dropdown-only:visible';
+      await press(button)();
+      await p.locator(button+'[aria-expanded=true]').first().waitFor();
+      await p.keyboard.press('Escape');
+    },
+    async()=>{
+      await press('devsite-header devsite-language-selector button:visible')();
+      await p.locator('a[role=menuitem][lang=en]:visible').first().waitFor({timeout:4000});
+      await p.keyboard.press('Escape');
+    },
+    navigate('devsite-header a[href*="/blog"]:visible')
+  ],
+  'https://www.python.org/':({focus,type,navigate})=>[focus('#id-search-field'),type('#id-search-field'),navigate('nav a[href="/about/"]:visible')],
+  'https://www.rust-lang.org/':({navigate})=>[navigate('a[href="/learn/get-started"]:visible')],
+  'https://vuejs.org/':({press,focus,type})=>[press('button.DocSearch'),focus('#docsearch-input'),type('#docsearch-input')],
+  'https://nodejs.org/en':({press})=>[press('button[aria-label="Choose Language"]')],
+  'https://getbootstrap.com/':({press,navigate})=>[press('#bd-theme'),press('#bd-theme'),navigate('a[href*="/getting-started/install"]:visible')]
 };
 
 export async function exercise({p,url,panel,click,dashboard}){
@@ -45,7 +121,7 @@ export async function exercise({p,url,panel,click,dashboard}){
   if(!url.includes('w3schools'))await click('Allow search typing step');
   for(const [i,act] of steps.entries()){
     await act(false);
-    await p.waitForTimeout(500);console.log('AFTER',url,i+1,await panel.locator('h2').innerText());await count(i+1);
+    await count(i+1);
   }
   await p.reload({waitUntil:'domcontentloaded',timeout:20000});
   await click('Continue recording');await count(steps.length);
@@ -55,7 +131,7 @@ export async function exercise({p,url,panel,click,dashboard}){
   await click('Start guide');
   for(const [i,act] of steps.entries()){
     await visible('Step '+(i+1)+' of '+steps.length);
-    await act(true);console.log('REPLAY',url,i+1);
+    await act(true);
   }
   await visible('Guide complete');
   console.log('ENTRY PASS',url,'verified reload, save and replay',steps.length);

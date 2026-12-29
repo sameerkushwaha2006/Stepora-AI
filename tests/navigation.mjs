@@ -391,3 +391,18 @@ tile.removeAttribute('data-url');
 tile.innerHTML+='<textarea>PRIVATE</textarea>';
 assert.equal(targetLabel(tile,[tile]),undefined);
 console.log('PASS bounded card matching, ambiguous and missing targets, private fields and unsafe destinations');
+
+render('<iframe src="/demo"></iframe>');
+const embedded=win.document.querySelector('iframe'),innerDoc=embedded.contentDocument;
+innerDoc.open();
+innerDoc.write('<h3 role="tab" aria-expanded="false" aria-controls="detail">Section 2</h3><div id="detail"></div>');
+innerDoc.close();
+const heading=innerDoc.querySelector('h3');
+heading.getClientRects=()=>[{}];
+const sectionId=targetLabel(heading,[heading]);
+assert.match(sectionId,/^~Open:/);
+heading.setAttribute('aria-expanded','true');
+assert.equal(matchSemantic(sectionId,[heading]).satisfied,true);
+assert.match(targetLabel(heading,[heading]),/^~Close:/);
+embedded.setAttribute('sandbox','');
+assert.equal(matchSemantic(sectionId,[heading]).target,null);
