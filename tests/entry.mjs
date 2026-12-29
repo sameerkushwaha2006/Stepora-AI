@@ -59,19 +59,16 @@ for(const url of sites){
    const frame=p.locator('iframe[title="Cookie Banner"]');
    if(await frame.isVisible()){
      await frame.contentFrame().getByText('Manage Preferences',{exact:true}).first().click();
-     await p.waitForTimeout(1200);
+     await p.waitForTimeout(2300);
      for(const f of p.frames()){
-       if(!/cookie|consent|privacy/i.test(f.url())&&f!==p.mainFrame())continue;
        const buttons=f.locator('button:visible,[role=button]:visible');
-       const reject=buttons.filter({hasText:/^\s*(?:reject all|decline all|deny all|necessary only|only necessary|reject all cookies)\s*$/i}).first();
+       const actions=await buttons.allInnerTexts().catch(()=>[]);
+       if(!actions.some(x=>/preferences|cookies|reject|consent|decline|save choices|confirm choices|allow all/i.test(x)))continue;
+       console.log('BANNER',JSON.stringify(actions.slice(0,12)));
+       const reject=buttons.filter({hasText:/^\s*(?:reject all|decline all|deny all|necessary only|only necessary|reject all cookies|reject all optional cookies)\s*$/i}).first();
        if(await reject.isVisible()){await reject.click();break}
      }
-     if(await frame.isVisible()){
-       for(const f of p.frames()){
-         const actions=await f.locator('button:visible,[role=button]:visible').allInnerTexts().catch(()=>[]);
-         if(actions.some(x=>/preferences|cookies|reject|consent|decline|save choices/i.test(x)))console.log('BANNER',JSON.stringify(actions.slice(0,12)));
-       }
-     }
+     await p.waitForTimeout(1500);
    }
  }
  await activate();
