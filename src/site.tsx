@@ -84,7 +84,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       if(previewing){checkpoint(draftProgress('review'));transition('review');tell('Draft walkthrough complete. Review before saving.')}
       else {
         // A final navigation can destroy the panel before the completion screen paints.
-        if(expected?.startsWith('Link · '))checkpoint({mode:'done',buttons:guide,cursor:guide.length,lang});
+        if(expected?.startsWith('Link · ')||expected?.startsWith('~Card:'))checkpoint({mode:'done',buttons:guide,cursor:guide.length,lang});
         else checkpoint();
         transition('done');
       }
@@ -263,7 +263,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         return;
       }
       const op=verb(label);
-      if(action||['Press','Follow','Language','Choose'].includes(op)){
+      if(action||['Card','Press','Follow','Language','Choose'].includes(op)){
         capture(label);return;
       }
       if(!['Open','Close','Check','Uncheck'].includes(op)||resolveControl(label,nodes).satisfied)return;

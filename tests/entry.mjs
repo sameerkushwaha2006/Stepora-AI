@@ -29,7 +29,7 @@ for name in sys.argv[1:]:
 `,...names]);
 const dashboard=await ctx.newPage();await dashboard.goto(new URL('dashboard.html',worker.url()).href);
 import {cases,exercise} from './publicControls.mjs';
-const sites=['https://www.w3schools.com/'];
+const sites=['https://developer.mozilla.org/en-US/','https://github.com/','https://en.wikipedia.org/wiki/JavaScript','https://playwright.dev/',...Object.keys(cases)];
 let passed=0;
 try{
 for(const url of sites){
@@ -55,38 +55,6 @@ for(const url of sites){
  }
  await activate();await click('Record buttons');
  console.log('ENTRY',url,await panel.locator('h2').innerText(),await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))));
- if(url.includes('w3schools')){
-   const inspect=async css=>console.log('W DOM',css,await p.locator(css).evaluateAll(ns=>JSON.stringify(ns.slice(0,9).map(n=>[n.localName,n.id,n.className?.toString().slice(0,65),n.innerText?.trim().slice(0,35),n.closest('form')?.id,...['type','role','href','aria-expanded','aria-label','title','aria-controls','onclick','placeholder','target','autocomplete','name'].map(k=>n.getAttribute(k)?.slice(0,95))]))));
-   const hit=async css=>{
-     await inspect(css);
-     await p.locator(css).first().click({timeout:2600}).catch(e=>console.log('W missing',css,e.message.slice(0,240)));
-     await p.waitForTimeout(650);
-     console.log('W NOW',css,await panel.innerText({timeout:4000}).then(x=>x.replaceAll('\n',' ')).catch(()=>'-'));
-   };
-   await click('Allow search typing step');await inspect('input:visible');
-   await hit('#tnb-google-search-input:visible,input[placeholder*="Search" i]:visible');
-   await p.keyboard.press('Escape');
-   for(const title of ['Certificates','Exercises']){
-     await hit('a:visible:text-is("'+title+'"),button:visible:text-is("'+title+'"),#navbtn_'+title.toLowerCase()+':visible');
-     await inspect('input:visible,[class*=close i]:visible,[title*=close i]:visible');
-     if(title==='Certificates')await hit('[title*=close i]:visible,[class*=close i]:visible');
-   }
-   await hit('input[placeholder*=Filter i]:visible');
-   await inspect('a:visible:text-is("HTML"),[onclick]:visible:text-is("HTML"),a[href*="exercise"]:visible');
-   await p.keyboard.type('html',{delay:100});await p.waitForTimeout(500);
-   const topic=p.getByText('HTML',{exact:true}).filter({visible:true});
-   console.log('TOPICS',await topic.evaluateAll(ns=>JSON.stringify(ns.slice(0,8).map(n=>{
-     const path=[];
-     for(let el=n;el&&path.length<6;el=el.parentElement)path.push([el.tagName,el.id,el.className?.toString().slice(0,80),el.getAttribute('href'),el.getAttribute('role'),el.getAttribute('tabindex'),el.getAttribute('title'),el.getAttribute('onclick')?.slice(0,180),getComputedStyle(el).cursor]);
-     return path;
-   }))));
-   const pick=topic.first();
-   if(await pick.count()){
-     await pick.click({timeout:4500});await p.waitForTimeout(2800);
-     console.log('W DEST',p.url(),await panel.innerText().then(x=>x.replaceAll('\n',' ')));
-   }
-   passed++;continue;
- }
  if(cases[url]){await exercise({p,url,panel,click,dashboard});passed++;continue;}
  const site=sites.indexOf(url);
  const target=p.locator(["header button:visible","header button[aria-expanded]:visible","#p-lang-btn-checkbox","button.DocSearch:visible"][site]).first();

@@ -346,3 +346,24 @@ assert.equal(targetLabel(iconOnly[0],iconOnly),undefined);
 const overlay=render('<div role=button><form role=search><input type=search autocomplete=off></form></div>');
 assert.match(targetLabel(overlay[0],overlay,'Focus'),/^~Focus:/);
 assert.match(targetLabel(overlay[0],overlay,'Type'),/^~Type:/);
+const fragment=render('<a href="#" role="button"><span>Courses</span></a><a href="/courses">Courses</a>');
+const press=targetLabel(fragment[0],fragment);
+assert.match(press,/^~Press:/);
+assert.equal(matchSemantic(press,fragment).target,fragment[0]);
+fragment[0].setAttribute('aria-expanded','false');
+const disclosure=targetLabel(fragment[0],fragment);
+assert.match(disclosure,/^~Open:/);
+fragment[0].setAttribute('aria-expanded','true');
+assert.equal(matchSemantic(disclosure,fragment).satisfied,true);
+for(const attrs of ['target=_blank','download','data-action=delete','title="Transfer"','data-method=POST']){
+  const nodes=render('<a role=button href="#" '+attrs+'>Courses</a>');
+  assert.equal(targetLabel(nodes[0],nodes),undefined);
+}
+const bars=render('<input placeholder="Search..."><input placeholder="Filter...">');
+for(const op of ['Focus','Type']){
+  const searchId=targetLabel(bars[0],bars,op),filterId=targetLabel(bars[1],bars,op);
+  assert.ok(searchId&&filterId&&filterId!==searchId);
+  assert.equal(matchSemantic(filterId,bars).target,bars[1]);
+  assert.equal(matchSemantic(filterId,[bars[0]]).target,null);
+}
+console.log('PASS fragment menu buttons, state transitions and independent filter/search identities');
