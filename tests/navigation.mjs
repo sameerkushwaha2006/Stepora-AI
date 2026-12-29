@@ -296,3 +296,16 @@ const headerId=targetLabel(menus[0],menus);
 assert.ok(headerId);
 assert.equal(matchSemantic(headerId,menus.reverse()).target,menus[1]);
 console.log('PASS shadow menu scopes, icon changes, delegated search and documentation navigation');
+for(const button of menus){
+  button.getRootNode().host.setAttribute('aria-label','Select a display language');
+  button.setAttribute('aria-controls','locale-menu');
+}
+const picker=targetLabel(menus[1],menus);
+assert.ok(picker);
+menus.forEach(button=>button.textContent='Deutsch');
+assert.equal(matchSemantic(picker,menus).target,menus[1]);
+menus[1].textContent='Delete';
+assert.equal(matchSemantic(picker,menus).target,null);
+menus[1].textContent='Deutsch';
+menus[1].setAttribute('aria-controls','font-menu');
+assert.equal(matchSemantic(picker,menus).target,null);

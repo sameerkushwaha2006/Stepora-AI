@@ -61,17 +61,10 @@ export async function exercise({p,url,panel,click,dashboard}){
       if(await panel.getByText('Continue recording?',{exact:true}).isVisible())await click('Continue recording');
     }
   };
-  const inspect=async()=>{if(url.includes('web.dev'))console.log('LANG',await p.locator('devsite-language-selector button:visible').evaluateAll(nodes=>nodes.map(el=>{
-    const path=[];
-    for(let n=el;n;n=n.parentElement||n.getRootNode().host)path.push([n.localName,n.getAttribute('aria-hidden'),n.getAttribute('aria-label')]);
-    return [el.innerText,el.getAttribute('aria-expanded'),path];
-  })).then(JSON.stringify))};
   const steps=cases[url]({p,press,focus,type,navigate,selector});
   await click('Allow search typing step');
   for(const [i,act] of steps.entries()){
-    if(i===3)await inspect();
-    await act(false);await p.waitForTimeout(450);
-    console.log('ACT',url,i+1,await panel.locator('h2').innerText({timeout:3000}));
+    await act(false);
     await count(i+1);
   }
   await p.reload({waitUntil:'domcontentloaded',timeout:20000});
@@ -81,7 +74,6 @@ export async function exercise({p,url,panel,click,dashboard}){
   await p.goto(start,{waitUntil:'domcontentloaded',timeout:25000});await p.waitForTimeout(1700);
   await click('Start guide');
   for(const [i,act] of steps.entries()){
-    if(i===3)await inspect();
     await visible('Step '+(i+1)+' of '+steps.length);
     await act(true);
   }

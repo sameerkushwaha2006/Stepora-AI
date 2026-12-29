@@ -224,7 +224,17 @@ function describe(el:Element,desired?:Verb){
   if(desired&&desired!==action)return;
   const kind=action==='Focus'||action==='Type'?'search':el instanceof HTMLInputElement?el.type:role;
   // Accessible names often alternate between 'Open …' and 'Close …'.
-  const identity=(action==='Open'||action==='Close')?name.replace(/^(open|close|show|hide|expand|collapse)\s+/i,''):name;
+  // A picker can swap its initial caption for the selected value during
+  // hydration. Bind to its named host and popup, still validating the live
+  // caption above and requiring a unique match within the component scope.
+  const tree=el.getRootNode();
+  const popup=el.getAttribute('aria-controls')||'';
+  const context=tree instanceof ShadowRoot?norm(tree.host.getAttribute('aria-label')):'';
+  const picker=action==='Press'&&tree instanceof ShadowRoot&&context&&context.length<=88&&
+    !risky(context)&&!risky(popup)&&/^[a-z][a-z_-]{1,63}$/i.test(popup)&&
+    el.matches('button[aria-haspopup=true],button[aria-haspopup=menu],button[aria-haspopup=listbox]')
+    ?['popup',tree.host.localName,context,popup].join('|'):'';
+  const identity=picker||((action==='Open'||action==='Close')?name.replace(/^(open|close|show|hide|expand|collapse)\s+/i,''):name);
   const route=el instanceof HTMLAnchorElement&&action!=='Press'?'|'+el.origin+el.pathname+el.search+el.hash:'';
   const language=action==='Language'?'|'+el.getAttribute('hreflang'):'';
   const key=fingerprint(location.origin+'|'+kind+'|'+identity.toLowerCase()+route+language);
