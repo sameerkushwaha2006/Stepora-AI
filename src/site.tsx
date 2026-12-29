@@ -293,7 +293,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       popupGesture.current=null;
       if(!e.isTrusted||pending||!e.isPrimary||e.button!==0||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
       const el=clickedControl(e,host);
-      if(!el?.matches('button[aria-haspopup][aria-expanded=false],[role=button][aria-haspopup][aria-expanded=false]'))return;
+      if(el instanceof HTMLInputElement||!el?.matches('button[aria-haspopup][aria-expanded=false],[role=button][aria-haspopup][aria-expanded=false]'))return;
       const nodes=controls();
       const label=targetLabel(el,nodes);
       if(!label||verb(label)!=='Open'||playing&&label!==expected)return;

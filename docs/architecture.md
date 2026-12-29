@@ -153,3 +153,9 @@ The popup arms a 15-minute session entry containing the current tab key and orig
 The legacy matching path still reads existing guides. The additional path uses a closed set of actions and strictly formatted origin-bound fingerprints. No selector from a page or imported JSON is evaluated. A scanner resolves live controls through open roots. It applies the same eligibility checks at capture and replay. When necessary, landmark context narrows duplicates. Missing and ambiguous matches pause. Fingerprints are deterministic matching hints with possible collisions, never authorization.
 
 The window capture listener checks trusted events and their composed paths before a page router can replace a target. Native choices use change events. Stateful buttons verify the new state. Search records only focus and an optional insertion marker, without reading input data. The learner supplies their own choices. The page, permissions, popup follow opt-in, session expiry and tab checks retain their existing authority. No page control is activated by the recorder.
+
+### Navigation controls in 1.26.1
+
+For popup buttons that open on pointerdown, resolve the unique closed trigger before the page hides its background. Check the same connected element for an expanded state within 750 ms and suppress the related click. An unchanged control contributes no step. Compact glyph-only triggers use a constrained visual role and never evaluate a script destination. Scope lookup crosses open shadow hosts. The navigation matcher accepts bounded locale parameters and a static documentation chapter ending in install. Dangerous routes and unknown parameters stay excluded.
+
+Text search detection checks form context, query semantics, credentials, method and destination. A delegated GET search can contribute field markers only. The extension does not call the provider or read the search term.

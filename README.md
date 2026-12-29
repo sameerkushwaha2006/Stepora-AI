@@ -270,3 +270,9 @@ Open Stepora on a trusted HTTPS page. Optionally enable **Keep Stepora open in t
 - Native dropdowns record a selection change. Learners choose their own value. Ordinary text, credentials, submission, workflow execution, destructive actions, unknown query parameters and ambiguous controls are outside this path. A site can change behavior behind a button. Inspect each destination before clicking.
 - The extension stores an action and a matching fingerprint for new controls. The current label appears during replay. Saved lists show action captions. Fingerprints can reveal likely controls by guessing, so treat exported guides as private.
 - To run the optional public checks on Linux, install Playwright Chromium, Xvfb, xauth and libXtst, build, then run `node tests/public.mjs`. The headed test adds a keyboard shortcut for the extension action to a temporary copy, opens the popup and uses its existing controls. It grants no new host permissions. A skipped or failed public check is not a pass.
+
+## Public navigation in 1.26.1
+
+A compact menu, search or close glyph can be a step even when the site uses a wrapper instead of a native button. Use a named control when the glyph is ambiguous. The recorder can distinguish matching controls in separate component or landmark contexts. Identical controls in the same context still pause.
+
+Recognized GET search fields include query comboboxes and a single search box backed by an external provider. Only focus and the optional typing marker qualify. Do not enter private information. Submitting a search, selecting a personalized suggestion or following an unreviewed external result is outside this guide. The optional 15-minute follow setting still applies to the same tab and origin. Choose **Continue recording** after reload.
