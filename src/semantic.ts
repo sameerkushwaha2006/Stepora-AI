@@ -219,18 +219,24 @@ function searchIdentity(el:Element){
 // Classify explicit field metadata into a closed vocabulary. Never inspect
 // input values, autofill suggestions or the contents of an editable node.
 // Custom field wrappers often use a visual label next to the input subtree.
-// Stop at the first sibling and never read adjacent values or other fields.
+// Only a label immediately preceding the field wrapper is eligible.
+// Ignore layout templates and an auxiliary picker beside a telephone box.
 function nearbyCaption(input:HTMLInputElement){
   if(!input.form||input.labels?.length||input.hasAttribute('aria-label')||input.hasAttribute('aria-labelledby'))return '';
   let node:Element|null=input;
   for(let depth=0;node&&node!==input.form&&depth<8;depth++,node=node.parentElement){
     const sibling:Element|null=node.previousElementSibling;
-    if(!sibling)continue;
-    if(sibling.matches('input,select,textarea,[contenteditable],script,style,[role=textbox]')||
-       sibling.querySelector('input,select,textarea,[contenteditable],[role=textbox],button,a')||
-       sibling.childElementCount>5||!sibling.getClientRects().length)break;
-    const caption=norm(sibling.textContent);
-    if(caption)return caption.length<=48?caption:'';
+    if(!sibling||sibling.matches('template'))continue;
+    if(sibling instanceof HTMLLabelElement){
+      if(sibling.control||sibling.hasAttribute('for')||sibling.matches('[contenteditable],[hidden]')||
+         sibling.querySelector('input,select,textarea,[contenteditable],[role=textbox],button,a')||
+         !sibling.getClientRects().length)return '';
+      const peers=node.querySelectorAll('input:not([type=hidden])');
+      if([...peers].some(n=>n!==input&&n.getClientRects().length))return '';
+      const text=norm(sibling.innerText);
+      return text.length<=48?text:'';
+    }
+    if(!sibling.matches('[role=combobox],[aria-haspopup]')&&!sibling.localName.includes('-'))break;
   }
   return '';
 }

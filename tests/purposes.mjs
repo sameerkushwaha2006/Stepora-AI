@@ -13,7 +13,7 @@ export async function purposes(browser,worker){
     <button id="open" aria-haspopup="dialog" aria-expanded="false"
       onclick="this.setAttribute('aria-expanded','true');document.querySelector('dialog').show()">Branches</button>
     <dialog aria-label="Switch branches/tags">
-      <button type="button" aria-label="Cancel"><svg width="18" height="18"><path d="M1 1L17 17" stroke="black"/></svg></button>
+      <span id="dismiss" hidden>Cancel</span><button type="button" aria-labelledby="dismiss"><svg width="18" height="18"><path d="M1 1L17 17" stroke="black"/></svg></button>
       <input type="search" placeholder="Find a branch">
     </dialog>
     <form method="get"><input placeholder="Job title or skill"><input placeholder="City, State/Province or Country"></form>
@@ -22,7 +22,7 @@ export async function purposes(browser,worker){
       <label>First Name *<input autocomplete="given-name"></label>
       <label>Last Name *<input autocomplete="family-name"></label>
       <label>Email *<input type="email" autocomplete="email"></label>
-      <label>Mobile *<input type="tel" autocomplete="tel"></label>
+      <label>Mobile *</label><div><custom-field><template></template><div><dial-picker></dial-picker><div><input type="text" id="contact"></div></div></custom-field></div>
     </form>
     <form><input aria-label="First Name"><input aria-label="Last Name"><input type=email aria-label="Email" id="blocked"><input type=password></form>
     <button id="leave">Leave Page</button>
@@ -34,7 +34,7 @@ export async function purposes(browser,worker){
     for(const selector of ['#blocked','#cancel','#leave'])await p.click(selector);
     await visible('Recording · 0/20');
     const steps=['nav a','#open','dialog svg','[placeholder^=Job]','[placeholder^=City]','#show',
-      '[autocomplete=given-name]','[autocomplete=family-name]','[autocomplete=email]','[autocomplete=tel]'];
+      '[autocomplete=given-name]','[autocomplete=family-name]','[autocomplete=email]','#contact'];
     for(const [i,selector] of steps.entries()){
       await p.click(selector);await visible('Recording · '+(i+1)+'/20');
       if(i>=6)await p.keyboard.type('CANARY_FORM_'+i);

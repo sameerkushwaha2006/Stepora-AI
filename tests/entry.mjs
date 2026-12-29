@@ -68,15 +68,8 @@ for(const url of sites){
    };
    await open();
    const inputs=p.locator('form input[type=text]:visible');
-   console.log('PUBLIC DOM',JSON.stringify(await inputs.evaluateAll(ns=>ns.slice(0,4).map(n=>{
-     const chain=[];
-     for(let t=n;t&&t!==n.form&&chain.length<9;t=t.parentElement){
-       const prev=t.previousElementSibling;
-       chain.push([t.localName,prev?.localName,prev?.childElementCount,prev?.querySelector('input')!==null,
-         prev&&/^(first name|last name|email|mobile)/i.test(prev.innerText?.trim())]);
-     }
-     return [n.labels.length,n.form.method,n.form.hasAttribute('target'),n.form.querySelectorAll('input[type=password]').length,chain];
-   }))));
+   console.log('PUBLIC FORM',await inputs.first().evaluate(n=>[n.form.elements.length,n.form.action.startsWith(location.origin),
+      [...n.form.elements].filter(box=>box.tagName==='INPUT'&&box.type!=='hidden'&&/password|passcode|login|username|auth|verif|otp|token|one.?time|payment|billing|bank|credit|card|cvv|secure/i.test([box.id,box.name,box.placeholder,box.title,box.autocomplete].join(' '))).length]));
    if(!await panel.isVisible())await activate();
    await click('Record buttons');
    for(let i=0;i<4;i++){
