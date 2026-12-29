@@ -9,6 +9,7 @@ export async function prepareFilters(p){
     await dismiss.waitFor({state:'hidden'});
   }
   const button=p.locator('button[aria-label^="Date posted filter" i]:visible').first();
+  await p.getByRole('button',{name:/^Date posted filter/i}).first().waitFor();
   await button.click({trial:true});
   console.log('FILTER ready',await button.evaluate(el=>[el.getAttribute('aria-expanded'),!!el.closest('[inert],[aria-hidden=true]'),el.form?.method]));
 }
@@ -17,6 +18,10 @@ export const cases={
     ['Date posted','Company'].flatMap(name=>[true,false].map(open=>async()=>{
       const trigger=p.locator('button[aria-label^="'+name+' filter" i]:visible').first();
       await trigger.waitFor();
+      // Let the previous dropdown animation settle before the next
+      // activation. Verify the precondition without a second click.
+      await p.waitForTimeout(650);
+      assert.equal(await trigger.getAttribute('aria-expanded'),String(!open));
       await trigger.click();
       await p.locator('button[aria-label^="'+name+' filter" i][aria-expanded='+open+']:visible').first().waitFor();
     })),
