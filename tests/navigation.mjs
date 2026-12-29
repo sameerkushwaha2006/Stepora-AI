@@ -367,3 +367,27 @@ for(const op of ['Focus','Type']){
   assert.equal(matchSemantic(filterId,[bars[0]]).target,null);
 }
 console.log('PASS fragment menu buttons, state transitions and independent filter/search identities');
+render('<div class="catalog-grid"><div class="topic-card" style="cursor:pointer"><h4>Geometry</h4></div></div>');
+const tile=win.document.querySelector('.topic-card');
+const tileId=targetLabel(tile,[tile]);
+assert.match(tileId,/^~Card:/);
+assert.ok(!tileId.includes('Geometry'));
+const clone=tile.cloneNode(true);
+tile.after(clone);
+assert.equal(matchSemantic(tileId,[tile,clone]).target,null);
+clone.remove();
+assert.equal(matchSemantic(tileId,[]).target,null);
+assert.equal(matchSemantic(tileId,[tile]).target,tile);
+tile.firstChild.textContent='Other';
+assert.equal(matchSemantic(tileId,[tile]).target,null);
+tile.firstChild.textContent='Delete';
+assert.equal(targetLabel(tile,[tile]),undefined);
+tile.firstChild.textContent='Geometry';
+for(const attr of ['https://other.example/','/delete','javascript:alert(1)']){
+  tile.setAttribute('data-url',attr);
+  assert.equal(targetLabel(tile,[tile]),undefined);
+}
+tile.removeAttribute('data-url');
+tile.innerHTML+='<textarea>PRIVATE</textarea>';
+assert.equal(targetLabel(tile,[tile]),undefined);
+console.log('PASS bounded card matching, ambiguous and missing targets, private fields and unsafe destinations');

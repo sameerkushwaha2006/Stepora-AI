@@ -3,7 +3,7 @@ import {PathEditor} from './PathEditor';
 import {FormCoach} from './FormCoach';
 import { GoalBuilder } from './GoalBuilder';
 import {ProgressMeter,recovery} from './ProgressMeter';
-import { session, type Progress } from './checkpoint';
+import { session, mayNavigate, type Progress } from './checkpoint';
 import { useEffect, useState, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { controlState, stateStep, identifyButton, resolveControl, wikiMenu, type Label } from './controls';
@@ -84,7 +84,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       if(previewing){checkpoint(draftProgress('review'));transition('review');tell('Draft walkthrough complete. Review before saving.')}
       else {
         // A final navigation can destroy the panel before the completion screen paints.
-        if(expected?.startsWith('Link · ')||expected?.startsWith('~Card:'))checkpoint({mode:'done',buttons:guide,cursor:guide.length,lang});
+        if(mayNavigate(expected))checkpoint({mode:'done',buttons:guide,cursor:guide.length,lang});
         else checkpoint();
         transition('done');
       }
@@ -497,7 +497,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
           'Is “'+actual+'” the new label for “'+display(expected)+'”?':
           match.count>1?'Multiple matches for “'+display(expected)+'”. Waiting for one visible '+(expected.startsWith('Link · ')?'link.':expected.startsWith('Preference · ')?'preference option.':/^(Open|Close) · /.test(expected)?'section.':'button.'):
           'Waiting for “'+display(expected)+'”. Return to the correct view.'}</p>
-        {ready&&actual?.startsWith('Link · ')&&<small>Check the destination before opening. No destination URL was saved.</small>}
+        {ready&&mayNavigate(actual)&&<small>Check the destination before opening. No destination URL was saved.</small>}
         {hint && <div className="help" lang={lang}>{hint}</div>}
         {actual && <small>{match.suggestion?'Offline suggestion · '+match.suggestion:match.renamed?'Related label · check the meaning':'Exact label · one match'}</small>}</>}
       {mode==='done' && <h2>Guide complete</h2>}

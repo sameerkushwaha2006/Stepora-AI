@@ -68,6 +68,10 @@ for(const invalid of [{cursor:2},{mode:'review'},{buttons:['Grid','PRIVATE']}]){
 const receipt={mode:'done',buttons:['Link · Settings'],cursor:1,lang:'hi'};
 for(const bad of [{cursor:0},{cursor:2},{buttons:['Grid']},{buttons:['Link · PRIVATE']}])
   assert.equal((await call('write',{...receipt,...bad})).ok,false);
+const cardReceipt={...receipt,buttons:['~Card:0123456789abcdef']};
+await call('write',cardReceipt);
+assert.deepEqual((await call('read')).value,cardReceipt);
+assert.equal((await call('write',{...receipt,buttons:['~Card:PRIVATE']})).ok,false);
 await call('write',{...receipt,href:'PRIVATE_DESTINATION',copy:true});
 assert.deepEqual((await call('read')).value,receipt);
 assert.ok(!JSON.stringify([...memory.values()]).includes('PRIVATE_DESTINATION'));

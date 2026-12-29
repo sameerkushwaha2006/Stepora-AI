@@ -9,6 +9,10 @@ export type Progress = {
   lang:Language;
 };
 
+export function mayNavigate(label:Label|undefined){
+  return !!label&&(label.startsWith('Link · ')||label.startsWith('~Card:'));
+}
+
 export function checked(value:unknown, origin:string):Progress|null {
   if (!value || typeof value!=='object') return null;
   const {mode, buttons, cursor, lang}=value as Partial<Progress>;
@@ -18,7 +22,7 @@ export function checked(value:unknown, origin:string):Progress|null {
   if(mode==='record' && Array.isArray(buttons) && buttons.length===0 && cursor===0)return {mode,buttons:[],cursor,lang};
   const safe=unpack({version:1,buttons,origin}, origin);
   if(!safe.length || typeof cursor!=='number' || !Number.isInteger(cursor) || cursor<0 ||
-     (mode==='done' ? cursor!==safe.length || !safe.at(-1)?.startsWith('Link · ') : cursor>=safe.length) || ((mode==='record'||mode==='review') && cursor!==0)) return null;
+     (mode==='done' ? cursor!==safe.length || !mayNavigate(safe.at(-1)) : cursor>=safe.length) || ((mode==='record'||mode==='review') && cursor!==0)) return null;
   const result:Progress={mode,buttons:safe,cursor,lang};
   if((mode==='try'||mode==='review') && (value as Partial<Progress>).copy===true)result.copy=true;
   return result;
