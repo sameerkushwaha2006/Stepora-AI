@@ -1,12 +1,21 @@
 import assert from 'node:assert/strict';
 
 // Keep site-specific selectors in the public test harness, outside the extension.
+export async function prepareFilters(p){
+  const dismiss=p.locator('[role=dialog] button[aria-label="Dismiss" i]:visible').first();
+  await dismiss.waitFor({timeout:4500}).catch(()=>{});
+  if(await dismiss.isVisible()){
+    await dismiss.click();
+    await dismiss.waitFor({state:'hidden'});
+  }
+  const button=p.locator('button[aria-label^="Date posted filter" i]:visible').first();
+  await button.click({trial:true});
+  console.log('FILTER ready',await button.evaluate(el=>[el.getAttribute('aria-expanded'),!!el.closest('[inert],[aria-hidden=true]'),el.form?.method]));
+}
 export const cases={
   'https://www.linkedin.com/jobs/search/?keywords=software':({p})=>
     ['Date posted','Company'].flatMap(name=>[true,false].map(open=>async()=>{
       const trigger=p.locator('button[aria-label^="'+name+' filter" i]:visible').first();
-      const dismiss=p.locator('[role=dialog] button[aria-label="Dismiss" i]:visible').first();
-      if(await dismiss.isVisible())await dismiss.click();
       await trigger.waitFor();
       await trigger.click();
       await p.locator('button[aria-label^="'+name+' filter" i][aria-expanded='+open+']:visible').first().waitFor();
@@ -131,16 +140,16 @@ export async function exercise({p,url,panel,click,dashboard}){
   for(const [i,act] of steps.entries()){
     await act(false);
     await count(i+1);
+    if(url.includes('linkedin.com/'))assert.match(await panel.locator('li').last().innerText(),i%2?/Close menu/:/Open menu/);
   }
   await p.reload({waitUntil:'domcontentloaded',timeout:20000});
+  if(url.includes('linkedin.com/'))await prepareFilters(p);
   await click('Continue recording');await count(steps.length);
   await click('Review steps');await click('Save guide');await visible('Guide saved on this device.');
   assert.ok(await dashboard.evaluate(async()=>!JSON.stringify([await chrome.storage.local.get(null),await chrome.storage.session.get(null)]).includes('galaxy')));
   // Filters start closed on the page just reloaded for the persistence
   // check. Avoid issuing a third identical job search before playback.
   if(url.includes('linkedin.com/')){
-    const dismiss=p.locator('[role=dialog] button[aria-label="Dismiss" i]:visible').first();
-    if(await dismiss.isVisible())await dismiss.click();
     console.log('FILTER after reload',new URL(p.url()).pathname,await p.locator('button[aria-label^="Date posted filter" i]:visible').count());
   }else{
     await p.goto(start,{waitUntil:'domcontentloaded',timeout:25000});await p.waitForTimeout(1700);
