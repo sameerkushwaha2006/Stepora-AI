@@ -475,3 +475,11 @@ for(const markup of ['<form>'+filterMarkup+'</form>',filterMarkup.replace('type=
 const [ordinaryToggle]=render('<button aria-pressed="false">Contrast</button>');
 assert.match(targetLabel(ordinaryToggle,[ordinaryToggle]),/^~Check:/);
 console.log('PASS FILTER popup state, moved, missing, duplicate, unsafe and ordinary toggle');
+const formPill='<button type="button" aria-label="Company filter" aria-expanded="false">Company</button>';
+const [safeFilter]=render('<form method="get" action="/results">'+formPill+'</form>');
+assert.match(targetLabel(safeFilter,[safeFilter]),/^~Open:/);
+for(const html of ['<form method="post">','<form action="https://other.example">','<form><input type=password>','<form><input autocomplete="one-time-code">']){
+  render(html+formPill+'</form>');
+  const denied=win.document.querySelector('button');
+  assert.equal(targetLabel(denied,[denied]),undefined);
+}

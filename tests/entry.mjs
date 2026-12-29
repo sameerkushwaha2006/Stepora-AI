@@ -32,14 +32,6 @@ import {cases,exercise} from './publicControls.mjs';
 const sites=['https://developer.mozilla.org/en-US/','https://github.com/','https://en.wikipedia.org/wiki/JavaScript','https://playwright.dev/',...Object.keys(cases)];
 let passed=0;
 try{
- const probe=await ctx.newPage();
- const response=await probe.goto('https://www.linkedin.com/jobs/search/?keywords=software',{waitUntil:'domcontentloaded',timeout:18000});
- console.log('FILTER public',response.status(),new URL(probe.url()).pathname);
- const targets=probe.locator('button:visible,[role=button]:visible').filter({hasText:/^\s*(Date posted|Company|Experience level|Job type|Any time)\s*$/i});
- console.log('FILTER markup',JSON.stringify(await targets.evaluateAll(nodes=>nodes.slice(0,5).map(n=>[n.outerHTML.slice(0,370),!!n.closest('form')]))));
- await probe.close();
-}catch(e){console.log('FILTER public unavailable',e.message.slice(0,75))}
-try{
 for(const url of sites){
  const p=await ctx.newPage();p.setDefaultTimeout(8000);
  const panel=p.getByLabel('Stepora button guide',{exact:true});

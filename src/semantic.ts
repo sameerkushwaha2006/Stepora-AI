@@ -75,7 +75,7 @@ export function iconCommand(el:Element){
 // Filter pills often expose the applied state as aria-pressed. Opening the
 // popup need not change that state. Never infer this from pressed alone.
 function popupButton(el:Element){
-  if(!el.matches('button,[role=button]')||el.closest('form,[role=form],a'))return false;
+  if(!el.matches('button,[role=button]')||el.closest('a'))return false;
   return el.matches('[aria-haspopup=true],[aria-haspopup=menu],[aria-haspopup=listbox],[aria-haspopup=dialog],[aria-expanded=true],[aria-expanded=false]')||
     (el.hasAttribute('aria-pressed')&&/\bfilters?\b/i.test(el.getAttribute('aria-label')||'')&&
       !!el.querySelector('svg,[aria-hidden=true]'));
@@ -126,6 +126,25 @@ function delegatedSearch(input:HTMLInputElement,form:HTMLFormElement){
     /search/i.test(form.id+' '+form.className+' '+form.getAttribute('role'))&&
     form.querySelectorAll('input:not([type=hidden],[type=submit],[type=button]),textarea,select').length===1;
 }
+// Only disclosure triggers inside same-origin GET filters. Never read a
+// field value or treat a submit/reset control as an opener.
+function filterDisclosure(el:HTMLElement){
+  if(!(el instanceof HTMLButtonElement)||!el.matches('button[type=button][aria-label][aria-expanded]')||
+     !/^(true|false)$/.test(el.getAttribute('aria-expanded')||'')||
+     el.matches('[form],[formtarget],[formaction],[formmethod],[data-action],[onclick]')||
+     el.closest('a,[contenteditable],[role=form]')||!el.form||el.form!==el.closest('form'))return false;
+  const form=el.form;
+  const label=norm(el.getAttribute('aria-label'));
+  if(!/\bfilters?\b/i.test(label)||/\b(apply|save|reset|clear|submit)\b/i.test(label+' '+el.innerText)||
+     risky(label+' '+el.id+' '+el.name)||form.method!=='get'||form.hasAttribute('target')||
+     risky(form.getAttribute('action')||'')||form.querySelector('textarea,[contenteditable],[data-private],[data-sensitive]'))return false;
+  try{if(new URL(form.action).origin!==location.origin)return false}catch{return false}
+  return [...form.querySelectorAll('input')].every(input=>
+    ['hidden','checkbox','radio','search','text','button','submit'].includes(input.type)&&
+    !sensitive.test(input.name+' '+input.id+' '+input.autocomplete)&&
+    !/username|login|pass.?word|verification/i.test(input.name+' '+input.id+' '+input.autocomplete));
+}
+
 function safeGroup(el:HTMLElement){
   const form=el.closest('form')||el.closest('[role=form]');
   if(el.hasAttribute('form')||el.closest('[autocomplete*=password]'))return false;
@@ -342,9 +361,10 @@ function describe(el:Element,desired?:Verb){
      !(fragmentButton(el)&&['Open','Close','Press'].includes(desired))&&
      (desired!=='Press'||(!iconCommand(el)&&!searchTrigger(el))))return;
 
+  const filter=el instanceof HTMLButtonElement&&filterDisclosure(el);
   if(!(el instanceof HTMLElement)||!el.isConnected||excluded(el)||!el.getClientRects().length||getComputedStyle(el).visibility!=='visible'||
     el.matches('[formaction],[formmethod],[type=submit],[type=reset],[data-method],[data-turbo-method]')||
-    el.querySelector('input,textarea,select,[contenteditable],[role=textbox],[role=searchbox]')||el.parentElement?.closest('a,button')||!safeGroup(el))return;
+    el.querySelector('input,textarea,select,[contenteditable],[role=textbox],[role=searchbox]')||el.parentElement?.closest('a,button')||(!filter&&!safeGroup(el)))return;
   const role=el.getAttribute('role')||el.localName;
   let action:Verb|undefined;
   let name='';
@@ -370,6 +390,7 @@ function describe(el:Element,desired?:Verb){
         action=launcher?'Press':el.matches('[role=button],[aria-haspopup]')?'Open':'Check';
       }
     }else if(el instanceof HTMLSelectElement){if(!el.multiple)action='Select'}
+    else if(filter)action='Open';
     else if(el.closest('form,[role=form]'))return;
     else if(el.hasAttribute('aria-pressed')&&popupButton(el))action=el.hasAttribute('aria-expanded')?'Open':'Press';
     else if(el.matches('[role=checkbox],[role=switch],[role=menuitemcheckbox],[aria-pressed]'))action='Check';

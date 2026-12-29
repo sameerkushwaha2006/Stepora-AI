@@ -2,6 +2,17 @@ import assert from 'node:assert/strict';
 
 // Keep site-specific selectors in the public test harness, outside the extension.
 export const cases={
+  'https://www.linkedin.com/jobs/search/?keywords=software':({p})=>
+    ['Date posted','Company'].flatMap(name=>[true,false].map(open=>async()=>{
+      const trigger=p.locator('button[aria-label^="'+name+' filter" i]:visible').first();
+      const dismiss=p.locator('[role=dialog] button[aria-label="Dismiss" i]:visible').first();
+      if(await dismiss.isVisible())await dismiss.click();
+      await trigger.waitFor();
+      console.log('FILTER public',name,await trigger.evaluate(el=>JSON.stringify([el.form?.method,el.form?.target,el.form&&new URL(el.form.action).pathname,
+        [...(el.form?.querySelectorAll('input')||[])].map(x=>x.type).filter((t,i,a)=>a.indexOf(t)===i),el.getAttribute('aria-expanded')])));
+      await trigger.click();
+      await p.locator('button[aria-label^="'+name+' filter" i][aria-expanded='+open+']:visible').first().waitFor();
+    })),
   'https://mui.com/material-ui/react-autocomplete/':({p})=>[
     async()=>{
       const boxes=p.locator('main input[role=combobox]:visible');
