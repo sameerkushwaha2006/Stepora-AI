@@ -54,20 +54,27 @@ for(const url of sites){
    }
  }
  if(url.includes('linkedin.com/'))await prepareFilters(p);
- await activate();
  if(url==='https://www.cricbuzz.com/'){
-   // Decline optional cookies only in the disposable, signed-out profile.
-   const banner=p.frameLocator('iframe[title="Cookie Banner"]');
-   const reject=banner.getByText(/^(?:reject(?: all)?(?: cookies)?|do not (?:consent|accept)|decline(?: all)?|continue without accepting|necessary only|only necessary|essential only)$/i).first();
-   if(await reject.isVisible()){
-     await reject.click();
-   }else{
-     console.log("BANNER",await banner.locator('button,[role=button]').allInnerTexts());
-     const mask=()=>p.addStyleTag({content:'iframe[title="Cookie Banner"]{display:none!important} body,body *{pointer-events:auto!important}'}).catch(()=>{});
-     await mask();
-     p.on('domcontentloaded',mask);
+   // Use the site's own privacy controls in a disposable test profile.
+   const frame=p.locator('iframe[title="Cookie Banner"]');
+   if(await frame.isVisible()){
+     await frame.contentFrame().getByText('Manage Preferences',{exact:true}).first().click();
+     await p.waitForTimeout(1200);
+     for(const f of p.frames()){
+       if(!/cookie|consent|privacy/i.test(f.url())&&f!==p.mainFrame())continue;
+       const buttons=f.locator('button:visible,[role=button]:visible');
+       const reject=buttons.filter({hasText:/^\s*(?:reject all|decline all|deny all|necessary only|only necessary|reject all cookies)\s*$/i}).first();
+       if(await reject.isVisible()){await reject.click();break}
+     }
+     if(await frame.isVisible()){
+       for(const f of p.frames()){
+         const actions=await f.locator('button:visible,[role=button]:visible').allInnerTexts().catch(()=>[]);
+         if(actions.some(x=>/preferences|cookies|reject|consent|decline|save choices/i.test(x)))console.log('BANNER',JSON.stringify(actions.slice(0,12)));
+       }
+     }
    }
  }
+ await activate();
  await click('Record buttons');
  console.log('ENTRY',url,await panel.locator('h2').innerText(),await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))));
  if(cases[url]){
