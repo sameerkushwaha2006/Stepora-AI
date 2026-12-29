@@ -61,7 +61,10 @@ for(const url of sites){
    if(url==='https://vinsol.zohorecruit.in/jobs/Careers'){
      // Only open the public form. Leave every application value empty.
      await p.getByText('Fresher',{exact:true}).first().click();
-     await p.locator('button:visible').filter({hasText:/^I'm interested$/i}).first().click();
+     const details=p.locator('button:visible').filter({hasText:/interested/i}).first();
+     await details.waitFor({timeout:18000});
+     assert.match((await details.innerText()).trim(),/^I['’]m interested$/i);
+     await details.click();
      const inputs=p.locator('form input[type=text]:visible');
      await inputs.nth(3).waitFor();
      if(!await panel.isVisible())await activate();
