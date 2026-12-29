@@ -85,6 +85,7 @@ function popupButton(el:Element){
 function pickerDismiss(el:Element){
   if(!(el instanceof HTMLButtonElement)||el.form||el.closest('form,[role=form]')||
      !/^cancel$/i.test(norm(labelled(el)||el.getAttribute('aria-label')))||norm(el.textContent)||
+     risky(el.getAttribute('aria-label')?.replace(/^cancel$/i,'')||'')||
      !el.querySelector('svg')||el.matches('[onclick],[data-action],[formaction],[popovertarget]'))return false;
   const dialog=el.closest('dialog,[role=dialog]');
   if(!dialog||dialog.querySelector('form,[role=form],textarea,[contenteditable],input:not([type=search],[type=text]),[role=alertdialog]'))return false;
@@ -251,8 +252,8 @@ function purposeOf(input:HTMLInputElement){
     if(/^(fullname|name)$/.test(text))found.add('full');
     if(/^email(address)?$/.test(text))found.add('mail');
     if(/^(tel|mobile|phone)(number)?$/.test(text))found.add('tel');
-    if(/^(jobtitle(orskill[s]?)?|keywords?|jobsearch)$/.test(text))found.add('keywords');
-    if(/^(citystateprovinceorcountry|joblocation|searchlocation)$/.test(text))found.add('location');
+    if(/^(jobtitle(orskill[s]?)?|keywords?|jobsearch|jobtitleorkeywords)$/.test(text))found.add('keywords');
+    if(/^(city(?:state)?(?:province)?(?:or)?country|joblocation|searchlocation|location)$/.test(text))found.add('location');
   }
   return found.size===1?[...found][0]:undefined;
 }

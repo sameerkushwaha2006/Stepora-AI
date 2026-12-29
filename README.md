@@ -310,3 +310,9 @@ A quick follow-up button press can now be retained while a popup opens. Direct s
 Review waits briefly for a pending menu. Native choices made while it opens stay in order. If a link loads another page before confirmation, a trusted launcher click can appear as “Press menu button”. Continue recording in the same tab. The optional 15-minute panel setting is unchanged.
 
 For supported list comboboxes, select your own option with the mouse or highlight it and press Enter. No option value is saved. A button moved to a differently named section may pause the guide. Re-record that step if an older guide lacks the section context.
+
+## Focus and navigation in 1.31.0
+
+Record buttons can mark focus on distinct contact fields when a name and email group is identifiable. Paired job and location searches can be recorded separately. A focus step never requires filling the field. Only search supports an optional typing marker. Do not leave a page with unsaved changes just to finish a guide.
+
+A search picker's icon-only Cancel button and same-origin navigation with a simple author filter can now be matched. A generic Cancel action, a standalone login email, and a Leave Page confirmation remain excluded. Use Move if the panel covers a field.

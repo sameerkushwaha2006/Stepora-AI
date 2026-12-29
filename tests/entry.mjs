@@ -58,34 +58,28 @@ for(const url of sites){
  console.log('ENTRY',url,await panel.locator('h2').innerText(),await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))));
  if(cases[url]){
    await exercise({p,url,panel,click,dashboard});
- if(url.includes('vinsol.')){
-   await p.getByText('Fresher',{exact:true}).first().click();
-   await p.waitForTimeout(2000);
-   const open=async()=>{
-     await p.locator('button:visible').filter({hasText:/interested/i}).first().click();
-     await p.locator('form input[type=text]:visible').first().waitFor();
-     await p.waitForTimeout(1000);
-   };
-   await open();
-   const inputs=p.locator('form input[type=text]:visible');
-   console.log('PUBLIC FORM',await inputs.first().evaluate(n=>[n.form.elements.length,n.form.action.startsWith(location.origin),
-      [...n.form.elements].filter(box=>box.tagName==='INPUT'&&box.type!=='hidden'&&/password|passcode|login|username|auth|verif|otp|token|one.?time|payment|billing|bank|credit|card|cvv|secure/i.test([box.id,box.name,box.placeholder,box.title,box.autocomplete].join(' '))).length]));
-   if(!await panel.isVisible())await activate();
-   await click('Record buttons');
-   for(let i=0;i<4;i++){
-     await inputs.nth(i).click();await p.waitForTimeout(350);
-     console.log('PUBLIC COUNT',i,await panel.locator('li').allInnerTexts());
+   if(url==='https://vinsol.zohorecruit.in/jobs/Careers'){
+     // Only open the public form. Leave every application value empty.
+     await p.getByText('Fresher',{exact:true}).first().click();
+     await p.locator('button:visible').filter({hasText:/^I'm interested$/i}).first().click();
+     const inputs=p.locator('form input[type=text]:visible');
+     await inputs.nth(3).waitFor();
+     if(!await panel.isVisible())await activate();
+     await click('Record buttons');
+     for(let i=0;i<4;i++){
+       await inputs.nth(i).click();
+       await panel.getByText('Recording · '+(i+1)+'/20',{exact:true}).waitFor();
+       assert.equal(await panel.locator('li').last().innerText(),(i+1)+'. Focus text field');
+     }
+     await click('Review steps');await click('Save guide');await panel.getByText('Guide saved on this device.').waitFor();
+     await click('Start guide');
+     for(let i=0;i<4;i++){
+       await panel.getByText('Step '+(i+1)+' of 4',{exact:true}).waitFor();
+       await inputs.nth(i).click();
+     }
+     await panel.getByText('Guide complete',{exact:true}).waitFor();
+     console.log('PASS PURPOSE public application 4 focus markers, save and replay');
    }
-   assert.equal(await panel.locator('li').count(),4);
-   await click('Review steps');await click('Save guide');await panel.getByText('Guide saved on this device.').waitFor();
-   await click('Start guide');
-   for(let i=0;i<4;i++){
-     await panel.getByText('Step '+(i+1)+' of 4',{exact:true}).waitFor();
-     await inputs.nth(i).click();
-   }
-   await panel.getByText('Guide complete',{exact:true}).waitFor();
-   console.log('PASS PURPOSE public application focus and replay');
- }
    passed++;continue;
  }
  const site=sites.indexOf(url);

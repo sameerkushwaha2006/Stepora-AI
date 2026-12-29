@@ -191,3 +191,9 @@ While a popup is being verified, the active recording effect buffers independent
 Before a navigation action can unload the page, the recording session receives a bounded snapshot of the ordered batch. Launch represents a trusted click on an eligible closed popup trigger. It cannot assert expansion. On a surviving page the normal verification replaces the snapshot. Review waits for this verification and Discard cancels it.
 
 Press, Launch, Open and Close include an explicit enclosing section or dialog name fingerprint when available. Keyboard Pick requires the focused list owner, a unique visible active option, the same eligibility checks as pointer selection and a subsequent collapse or selected state. The learner performs the action.
+
+### Reviewed field purposes and picker dismissal in 1.31.0
+
+Contact focus requires a recognizable name and email group without credential indicators. Form destinations must stay on the current origin. Native, referenced and adjacent static labels resolve to coarse purpose identifiers. An adjacent label must precede the field wrapper and cannot contain an editor. The fingerprint uses purpose only, so duplicate purposes in indistinguishable scopes pause. Paired keyword and location inputs use separate search identities. Contact fields never qualify for a Type marker.
+
+A Cancel icon needs search picker context and no surrounding form. Author query parameters are limited to a single simple identifier in same-origin navigation, subject to route checks. Only the origin and matching descriptors persist. All activation remains manual.

@@ -222,3 +222,7 @@ The [1.28.1 audit](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs
 ### 1.30.0 — Recording transitions
 
 The [1.29.0 baseline](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52583112462) showed lost actions during navigation, review and checkbox changes, a missing keyboard choice and a false completion in another named region. See tests/transitions.mjs and PASS TRANS in the Chromium job for the regression checks.
+
+### 1.31.0 — Search pickers and application fields
+
+[PR 43](https://github.com/sameerkushwaha2006/Stepora-AI/pull/43) adds a ten-step recording, export and replay check. The [public run](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52604792725) verified the GitHub branch picker, paired job searches and four empty application fields. LinkedIn returned HTTP 429 in this run. Filtered author navigation was exercised with a synthetic fixture.
