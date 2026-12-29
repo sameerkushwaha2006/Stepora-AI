@@ -298,3 +298,9 @@ A visible same-origin iframe can expose expandable tabs and disclosure buttons. 
 ## Filter dropdowns in 1.28.1
 
 A filter can show that a selection is applied while its menu is closed. Stepora follows the expanded state for dropdowns. If a popup button only exposes its applied state, the guide can record a press. It does not select or apply a filter for you. A filter opener inside a search form must be an explicit non-submit button in an eligible same-origin GET form. Replaced triggers must still match uniquely.
+
+## Recorder changes in 1.29.0
+
+New search steps distinguish named search boxes. A renamed field or an older guide without enough identifying information can pause. Record that search step again if necessary. Identical fields that cannot be distinguished still pause. The typing marker asks the learner to supply their own query.
+
+A quick follow-up button press can now be retained while a popup opens. Direct same-origin disclosure frames are checked again when revealed. Password and verification labels associated with fields are checked before recording focus.

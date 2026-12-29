@@ -214,3 +214,7 @@ The [baseline](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/525
 ### 1.28.1 — Filter trigger regression
 
 [Baseline run](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52553847339) showed zero steps on seven replaced triggers in the Chromium fixture. It subsequently failed during the transition to the next test. [PR 37](https://github.com/sameerkushwaha2006/Stepora-AI/pull/37) checks each caption and arrow, reload, save and playback. The fixture models job filters and does not certify the authenticated LinkedIn page.
+
+### 1.29.0 — Recorder regression tests
+
+The [1.28.1 audit](https://github.com/sameerkushwaha2006/Stepora-AI/actions/runs/52574465010) showed missed rapid clicks, confusion between distinct search fields, incorrect completion on a replacement field, focus markers on indirectly labelled verification fields, and a missed frame reveal. [PR 40](https://github.com/sameerkushwaha2006/Stepora-AI/pull/40) adds mandatory assertions for these cases. Look for PASS EDGE in the build and Chromium test logs.
