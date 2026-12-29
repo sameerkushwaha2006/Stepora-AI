@@ -174,13 +174,44 @@ function filterField(el:Element){
   return ['aria-label','placeholder','aria-placeholder'].some(k=>
     /^filter(?:\b|[.…])/i.test(norm(el.getAttribute(k))));
 }
+// Inspect static label text only. Never use an editable descendant, an
+// input value or a listbox suggestion as the identity of a search field.
+function fieldLabels(el:Element){
+  const titles:string[]=[];
+  function read(node:Node){
+    if(node===el)return;
+    if(node.nodeType===Node.TEXT_NODE){titles.push(node.textContent||'');return}
+    if(node instanceof Element&&node.matches('input,select,textarea,[contenteditable],[role=textbox],[role=searchbox],[role=listbox],script,style'))return;
+    for(const child of node.childNodes)read(child);
+  }
+  if(el instanceof HTMLInputElement||el instanceof HTMLTextAreaElement){
+    for(const label of el.labels??[])read(label);
+  }
+  const root=el.getRootNode();
+  if(root instanceof Document||root instanceof ShadowRoot){
+    for(const id of (el.getAttribute('aria-labelledby')||'').split(/\s+/)){
+      const label=id&&root.getElementById(id);
+      if(label&&label!==el)read(label);
+    }
+  }
+  return norm(titles.join(' '));
+}
+function searchIdentity(el:Element){
+  const label=norm(el.getAttribute('aria-label'))||fieldLabels(el)||
+    norm(el.getAttribute('placeholder'))||norm(el.getAttribute('aria-placeholder'));
+  // Keep generated identifiers out of the ordinary labelled path.
+  const fallback=el.getAttribute('name')||(/^[a-z][a-z_-]{1,48}$/i.test(el.id)?el.id:'');
+  const key=label||fallback;
+  return key?'|named|'+key.toLowerCase():'';
+}
 export function fieldAction(el:Element):'Field'|'Focus'|undefined{
   if(!(el instanceof HTMLElement)||!editor(el)||excluded(el,true)||
      el.matches('[readonly],[aria-readonly=true],[list],[form],[inputmode=numeric],[inputmode=decimal],[contenteditable=false]')||
      el.closest('a,button'))return;
   if(el instanceof HTMLInputElement&&!['text','search'].includes(el.type))return;
   const hints=['aria-label','aria-placeholder','placeholder','name','id','aria-labelledby','autocomplete'].map(k=>el.getAttribute(k)||'').join(' ');
-  if(sensitive.test(hints)||/username|login|pass.?word|\bpin\b|verification|auth.?code|secure|card.?number|cvc/i.test(hints)||
+  const context=hints+' '+fieldLabels(el)+' '+(el.getAttribute('title')||'');
+  if(sensitive.test(context)||/username|login|pass.?word|\bpin\b|verification|auth.?code|secure|card.?number|cvc|two[ -]?step|authenticator|ओटीपी|ওটিপি/i.test(context)||
      !/^(?:on|off)?$/i.test(el.getAttribute('autocomplete')||''))return;
   const form=el.closest('form,[role=form]');
   if(form&&(!(el instanceof HTMLInputElement)||!safeGroup(el)||!searchField(el)))return;
@@ -196,7 +227,7 @@ function fieldDescriptor(el:Element,desired?:Verb){
   if(!purpose||desired&&desired!==purpose&&!(desired==='Type'&&purpose==='Focus'))return;
   const action=desired??purpose;
   const kind=purpose==='Focus'?(filterField(el)?'filter':'search'):el.localName+'-'+(el.getAttribute('role')||'plain');
-  const key=fingerprint(location.origin+'|'+kind+'|'+(purpose==='Focus'?'search':'field'));
+  const key=fingerprint(location.origin+'|'+kind+'|'+(purpose==='Focus'?'search'+searchIdentity(el):'field'));
   return {base:'~'+action+':'+key,action};
 }
 // Non-native tiles have no verifiable href. Recognize a bounded heading in

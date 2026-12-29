@@ -217,6 +217,19 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     if(!playing && mode!=='record') return;
     const lookup=()=>resolveControl(expected,controls());
     let frame=0,pending=0;
+    // Only pending popup verification can buffer subsequent, independently
+    // matched actions. Keep descriptors in memory, never events or values.
+    let trailing:Label[]|undefined;
+    function finishPopup(opener?:Label){
+      const later=trailing??[];
+      trailing=undefined;
+      if(playing){if(opener)capture(opener);return}
+      const batch=opener?[opener,...later]:later;
+      if(batch.length&&draft.length<20){
+        replaceDraft([...draft,...batch].slice(0,20));
+        tell('');
+      }
+    }
     function scan(){
       const next=resolveControl(expected,pageControls(host,observer));
       if(approved && (approved.node!==next.target || approved.label!==next.label))approve(null);
@@ -254,12 +267,16 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       pending=window.setTimeout(verify,0);
     }
     function capture(label:Label){
+      if(trailing){
+        if(draft.length+trailing.length<20)trailing.push(label);
+        return;
+      }
       if(playing){
         if(expected===label)completeStep();
       }else if(draft.length<20){replaceDraft([...draft,label]);tell('')}
     }
     function semantic(el:Element, action?:Parameters<typeof targetLabel>[2]){
-      if(pending||playing&&!descriptor(expected))return;
+      if((pending&&!trailing)||playing&&!descriptor(expected))return;
       const nodes=controls();
       const label=playing&&descriptor(expected)?expected:targetLabel(el,nodes,action);
       if(!label||!descriptor(label)||action&&verb(label)!==action||playing&&resolveControl(label,nodes).target!==el){
@@ -270,6 +287,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       if(action||['Card','Press','Follow','Language','Choose'].includes(op)){
         capture(label);return;
       }
+      if(pending)return;
       if(!['Open','Close','Check','Uncheck'].includes(op)||resolveControl(label,nodes).satisfied)return;
       const until=performance.now()+750;
       const verify=()=>{
@@ -293,7 +311,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       if(!op)return;
       if(e.type==='input'){
         if(op!=='Focus'||!(e instanceof InputEvent)||!e.inputType.startsWith('insert')||(!playing&&!typing))return;
-        const last=draft.at(-1);
+        const last=trailing?.at(-1)??draft.at(-1);
         if(!playing&&descriptor(last)&&verb(last)==='Type'&&identifyButton(el,last)===last)return;
         semantic(el,'Type');return;
       }
@@ -307,14 +325,16 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     // Some popup libraries open on pointerdown and hide the trigger from
     // accessibility APIs before dispatching (or suppressing) click.
     function popupDown(e:PointerEvent){
+      if(pending)return;
       popupGesture.current=null;
-      if(!e.isTrusted||pending||!e.isPrimary||e.button!==0||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+      if(!e.isTrusted||!e.isPrimary||e.button!==0||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
       const el=clickedControl(e,host);
       if(el instanceof HTMLInputElement||!el?.matches('button[aria-haspopup][aria-expanded=false],[role=button][aria-haspopup][aria-expanded=false]'))return;
       const nodes=controls();
       const label=targetLabel(el,nodes);
       if(!label||verb(label)!=='Open'||playing&&label!==expected)return;
       popupGesture.current=el;
+      if(!playing)trailing=[];
       const until=performance.now()+750;
       function verify(){
         pending=0;
@@ -322,9 +342,9 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         // The site can replace the trigger before click bubbles. Only accept
         // a unique, revalidated replacement for the original descriptor.
         const current=el.isConnected?el:resolveControl(label,controls()).target;
-        if(current?.getAttribute('aria-expanded')==='true')capture(label);
+        if(current?.getAttribute('aria-expanded')==='true')finishPopup(label);
         else if(performance.now()<until)pending=window.setTimeout(verify,32);
-        else popupGesture.current=null;
+        else {popupGesture.current=null;finishPopup()}
       }
       pending=window.setTimeout(verify,0);
     }
@@ -351,7 +371,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       }
       if(el instanceof HTMLAnchorElement&&(e.button!==0||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey))return;
       const name=identifyButton(el,playing?expected:undefined);
-      if(pending){tell('Waiting for the previous control to change.');return;}
+      if(pending&&(!trailing||(name&&stateStep(name)))){tell('Waiting for the previous control to change.');return;}
       if(descriptor(name)||(!playing&&(!name||(!stateStep(name)&&(el.hasAttribute('aria-expanded')||resolveControl(name,controls()).count>1))))){
         semantic(el);return;
       }
@@ -389,8 +409,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
           tell('Skipped. Several controls have this label.');return;
         }
         if (draft.length>=20) return;
-        replaceDraft([...draft,name]);
-        tell('');
+        capture(name);
       } else {
         const hit=lookup();
         if(!name || !hit.target || el!==hit.target || (hit.renamed && (approved?.node!==el || approved.label!==name))){

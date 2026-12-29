@@ -483,3 +483,28 @@ for(const html of ['<form method="post">','<form action="https://other.example">
   const denied=win.document.querySelector('button');
   assert.equal(targetLabel(denied,[denied]),undefined);
 }
+
+for(const op of ['Focus','Type']){
+  const pair=render('<input type=search aria-label="Search jobs"><input type=search aria-label="Search cities">');
+  const job=targetLabel(pair[0],pair,op);
+  assert.ok(job&&job!==targetLabel(pair[1],pair,op));
+  pair[0].value='CANARY_QUERY';
+  assert.equal(targetLabel(pair[0],pair,op),job);
+  assert.equal(matchSemantic(job,[pair[1],pair[0]]).target,pair[0]);
+  assert.equal(matchSemantic(job,[pair[1]]).target,null);
+  pair[1].setAttribute('aria-label','Search jobs');
+  assert.equal(matchSemantic(job,pair).target,null);
+  pair[0].setAttribute('aria-label','Search people');
+  assert.equal(matchSemantic(job,[pair[0]]).target,null);
+}
+for(const html of [
+  '<label>Verification code <input type=text></label>',
+  '<label for="a"><span>OTP</span></label><input type=search id="a">',
+  '<span id="b">Passcode</span><input aria-labelledby="b" type=search>',
+  '<label for="c">One-time password</label><textarea id="c"></textarea>'
+]){
+  render(html);
+  const field=win.document.querySelector('input,textarea');
+  for(const op of ['Field','Focus','Type'])assert.equal(targetLabel(field,[field],op),undefined);
+}
+console.log('PASS EDGE field identity independent of value and protected label variants');

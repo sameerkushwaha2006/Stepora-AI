@@ -179,3 +179,9 @@ Editable list comboboxes use a fingerprint of component scope and ID for focus. 
 ### Filter trigger replacement
 
 On a trusted pointer gesture, a detached popup launcher can be replaced by a single matching expanded control within the original verification window. Active filter state (aria-pressed) does not establish popup visibility. A bounded, matching visible caption may stand in for verbose popup instructions after checking both strings for risk. Inside a same-origin GET form only explicit, non-submitting filter disclosure buttons with a boolean expanded state qualify for this exception. Sensitive fields, POST and external destinations disqualify the form. This change requires no additional host access.
+
+### Recorder verification in 1.29.0
+
+Search focus and typing share a fingerprint derived from field metadata. Native and ARIA label inspection skips editable descendants. Input values are never used for matching. Legacy generic descriptors cannot establish the identity of a newly named search box.
+
+While a popup is being verified, the active recording effect buffers independently matched immediate actions in order up to the guide limit. It commits the verified opener first. On timeout only the later actions are kept. Playback continues to require the current step. Frame visibility changes trigger the same document and origin eligibility checks used on load.
