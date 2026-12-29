@@ -63,7 +63,7 @@ for(const url of sites){
      await p.waitForTimeout(650);
      console.log('W NOW',css,await panel.innerText({timeout:4000}).then(x=>x.replaceAll('\n',' ')).catch(()=>'-'));
    };
-   await inspect('input:visible');
+   await click('Allow search typing step');await inspect('input:visible');
    await hit('#tnb-google-search-input:visible,input[placeholder*="Search" i]:visible');
    await p.keyboard.press('Escape');
    for(const title of ['Certificates','Exercises']){
@@ -73,10 +73,17 @@ for(const url of sites){
    }
    await hit('input[placeholder*=Filter i]:visible');
    await inspect('a:visible:text-is("HTML"),[onclick]:visible:text-is("HTML"),a[href*="exercise"]:visible');
-   const html=p.locator('a[href*="exercise"]:visible').filter({hasText:/^\s*HTML\s*$/i}).first();
-   if(await html.count()&&await html.evaluate(n=>n.origin===location.origin)){
-      await html.click();await p.waitForTimeout(2800);
-      console.log('W DEST',p.url(),await panel.innerText().then(x=>x.replaceAll('\n',' ')));
+   await p.keyboard.type('html',{delay:100});await p.waitForTimeout(500);
+   const topic=p.getByText('HTML',{exact:true}).filter({visible:true});
+   console.log('TOPICS',await topic.evaluateAll(ns=>JSON.stringify(ns.slice(0,8).map(n=>{
+     const path=[];
+     for(let el=n;el&&path.length<6;el=el.parentElement)path.push([el.tagName,el.id,el.className?.toString().slice(0,80),el.getAttribute('href'),el.getAttribute('role'),el.getAttribute('tabindex'),el.getAttribute('title'),el.getAttribute('onclick')?.slice(0,180),getComputedStyle(el).cursor]);
+     return path;
+   }))));
+   const pick=topic.first();
+   if(await pick.count()){
+     await pick.click({timeout:4500});await p.waitForTimeout(2800);
+     console.log('W DEST',p.url(),await panel.innerText().then(x=>x.replaceAll('\n',' ')));
    }
    passed++;continue;
  }
