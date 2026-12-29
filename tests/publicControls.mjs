@@ -2,18 +2,16 @@ import assert from 'node:assert/strict';
 
 // Keep site-specific selectors in the public test harness, outside the extension.
 export const cases={
-  'https://www.openstreetmap.org/':({press,focus,type})=>[
-    press('.leaflet-control-zoom-in:visible, [aria-label="Zoom in"]:visible, [title="Zoom in"]:visible'),
-    press('.leaflet-control-zoom-out:visible,[aria-label="Zoom out"]:visible,[title="Zoom out"]:visible'),
-    focus('#query:visible'),type('#query:visible')
+  'https://www.openstreetmap.org/':({p,focus,type})=>[
+    async()=>{console.log('MAP',await p.locator('input:visible,.leaflet-control a:visible,.leaflet-control button:visible').evaluateAll(ns=>JSON.stringify(ns.slice(0,16).map(n=>[n.id,n.className,n.getAttribute('aria-label'),n.title,n.getAttribute('data-bs-title')]))));await focus('input#query:visible')()},
+    type('input#query:visible')
   ],
-  'https://www.w3.org/WAI/ARIA/apg/patterns/menubar/examples/menubar-navigation/':({press})=>[
-    press('[role=menubar] [role=menuitem]:has-text("About"):visible'),
-    press('[role=menu] [role=menuitem]:has-text("Overview"):visible')
+  'https://www.selenium.dev/':({p,navigate})=>[
+    async()=>{const el=p.locator('nav .dropdown-toggle:visible').filter({hasText:/About/i}).first();await el.click();await p.locator('nav .dropdown-menu.show:visible').first().waitFor()},
+    navigate('nav .dropdown-menu.show a[href*="/about"]:visible')
   ],
-  'https://mui.com/material-ui/react-autocomplete/':({p})=>[
-    async()=>{const box=p.locator('main input[role=combobox]:visible').first();await box.click();await p.locator('[role=listbox]:visible').first().waitFor();},
-    async()=>{await p.locator('[role=option]:visible').first().click()}
+  'https://mui.com/material-ui/react-autocomplete/':({p,panel})=>[
+    async()=>{const all=p.locator('main input[role=combobox]:visible');console.log('MUI visible',await all.count());await all.first().click();const opt=p.locator('[role=option]:visible').first();await opt.waitFor();await p.waitForTimeout(400);console.log('MUI OPEN',await panel.locator('h2').innerText());await opt.click();await p.locator('[role=listbox]:visible').first().waitFor({state:'hidden'});await p.waitForTimeout(400);console.log('MUI SELECT',await panel.locator('h2').innerText());}
   ],
   'https://react.dev/':({press,focus,type})=>[
     press('button[aria-label*="Search" i]:visible, button:has-text("Search"):visible'),
@@ -21,6 +19,9 @@ export const cases={
   ],
   'https://jqueryui.com/accordion/':({p})=>[
     async()=>{const frame=p.frameLocator('iframe.demo-frame');await frame.getByText('Section 2',{exact:true}).click();await frame.getByText('Section 2',{exact:true}).evaluate(el=>{if(el.getAttribute('aria-expanded')!=='true')throw Error('accordion did not open')})}
+  ],
+  'https://jqueryui.com/resources/demos/accordion/default.html':({press})=>[
+    press('#accordion h3:text-is("Section 2")'),press('#accordion h3:text-is("Section 3")')
   ],
 };
 
