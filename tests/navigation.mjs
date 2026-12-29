@@ -339,3 +339,10 @@ for(const markup of ['<input type=password role=searchbox>', '<textarea data-pri
   for(const op of ['Type','Focus','Field'])assert.equal(targetLabel(node,[node],op),undefined,markup);
 }
 console.log('PASS text field focus markers, contextual search and sensitive exclusions');
+const iconOnly=render('<button><svg aria-label="Open search"></svg></button>');
+assert.match(targetLabel(iconOnly[0],iconOnly),/^~Press:/);
+iconOnly[0].querySelector('svg').setAttribute('aria-label','Send');
+assert.equal(targetLabel(iconOnly[0],iconOnly),undefined);
+const overlay=render('<div role=button><form role=search><input type=search autocomplete=off></form></div>');
+assert.match(targetLabel(overlay[0],overlay,'Focus'),/^~Focus:/);
+assert.match(targetLabel(overlay[0],overlay,'Type'),/^~Type:/);

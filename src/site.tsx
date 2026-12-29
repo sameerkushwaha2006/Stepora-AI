@@ -284,7 +284,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     }
     function fieldEvent(e:Event){
       const el=eventField(e);
-      if(!el||!el.matches(':focus'))return;
+      if(!el||(!el.matches(':focus')&&!(e.type==='click'&&el instanceof HTMLInputElement&&el.type==='search')))return;
       const op=fieldAction(el);
       if(!op)return;
       if(e.type==='input'){
@@ -298,7 +298,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       semantic(el,op);
     }
     function blurField(e:FocusEvent){
-      if(e.isTrusted&&e.composedPath().includes(focusedField.current as Element))focusedField.current=null;
+      if(e.isTrusted&&focusedField.current&&e.composedPath().includes(focusedField.current))focusedField.current=null;
     }
     // Some popup libraries open on pointerdown and hide the trigger from
     // accessibility APIs before dispatching (or suppressing) click.
@@ -412,7 +412,6 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     // Only accept focus associated with a trusted Tab or field pointer gesture.
     let tabTime=-Infinity;
     function pointerSearch(e:PointerEvent){
-
       tabTime=-Infinity;
       if(!e.isTrusted||e.button!==0||e.composedPath().includes(host)||!eventField(e))return;
       tabTime=performance.now();

@@ -12,7 +12,7 @@ export function display(value:string, target?:Element|null){
   if(!descriptor(value))return value;
   if(['Field','Focus','Type','Select'].includes(verb(value)))return captions[verb(value)];
   const text=target&&nameOf(target);
-  return captions[verb(value)]+(text&& !['Focus','Type','Select'].includes(verb(value))?' · '+text:'');
+  return captions[verb(value)]+(text?' · '+text:'');
 }
 function fingerprint(s:string){
   let a=2166136261,b=5381;
@@ -81,7 +81,9 @@ export function nameOf(el:Element){
   const label=field&&el.labels?.length===1?el.labels[0]:null;
   const own=field?(label?norm([...label.childNodes].filter(n=>!(n instanceof Element&&n.matches('select,input,textarea'))).map(n=>n.textContent).join(' ')):''):norm((el as HTMLElement).innerText??el.textContent);
   if(ref&&[own,aria].some(s=>s&&s.toLowerCase()!==ref.toLowerCase()))return '';
-  const result=ref||aria||own||norm(el.getAttribute('title'))||norm(el.querySelector('svg title')?.textContent)||norm(el.querySelector('img[alt]')?.getAttribute('alt'));
+  const iconLabel=el.querySelectorAll('svg[aria-label]:not([aria-hidden=true])');
+  const result=ref||aria||own||norm(el.getAttribute('title'))||norm(el.querySelector('svg title')?.textContent)||norm(el.querySelector('img[alt]')?.getAttribute('alt'))||
+    (iconLabel.length===1?norm(iconLabel[0].getAttribute('aria-label')):'');
   if(!result||result.length>88||/@|https?:|\d{5}|[\u202a-\u202e\u2066-\u2069]/i.test(result)||risky(result)||risky(own))return '';
   return result;
 }
@@ -137,7 +139,7 @@ export function editor(el:Element){
 export function fieldAction(el:Element):'Field'|'Focus'|undefined{
   if(!(el instanceof HTMLElement)||!editor(el)||excluded(el,true)||
      el.matches('[readonly],[aria-readonly=true],[list],[form],[inputmode=numeric],[inputmode=decimal],[contenteditable=false]')||
-     el.closest('a,button,[role=button],[role=application][data-private]'))return;
+     el.closest('a,button'))return;
   if(el instanceof HTMLInputElement&&!['text','search'].includes(el.type))return;
   const hints=['aria-label','aria-placeholder','placeholder','name','id','aria-labelledby','autocomplete'].map(k=>el.getAttribute(k)||'').join(' ');
   if(sensitive.test(hints)||/username|login|pass.?word|\bpin\b|verification|auth.?code|secure|card.?number|cvc/i.test(hints)||
@@ -164,9 +166,7 @@ function searchTrigger(el:Element){
   if(!el.matches('a[href="#"],[role=link]:not([href])[tabindex]')||
      el.matches('[target],[download],[ping],[attributionsrc],[onclick]')||
      el.closest('form,[role=form]'))return false;
-  const icon=el.querySelector('svg[aria-label]');
-  const label=norm(el.getAttribute('aria-label')||icon?.getAttribute('aria-label')||el.textContent);
-  return /^(?:open )?search$/i.test(label)&&!risky(el.textContent||'');
+  return /^(?:open )?search$/i.test(nameOf(el));
 }
 // Apply the same destructive route checks to legacy navigation labels.
 export function unsafeRoute(a:HTMLAnchorElement){
@@ -215,6 +215,7 @@ export function expanded(el:Element){
 }
 function describe(el:Element,desired?:Verb){
   if(editor(el)){
+    if(desired&&!['Field','Focus','Type'].includes(desired))return;
     if(!el.isConnected||!el.getClientRects().length||getComputedStyle(el).visibility!=='visible')return;
     return fieldDescriptor(el,desired);
   }
@@ -226,7 +227,7 @@ function describe(el:Element,desired?:Verb){
 
   if(!(el instanceof HTMLElement)||!el.isConnected||excluded(el)||!el.getClientRects().length||getComputedStyle(el).visibility!=='visible'||
     el.matches('[formaction],[formmethod],[type=submit],[type=reset],[data-method],[data-turbo-method]')||
-    el.querySelector('input,textarea,select,[contenteditable]')||el.parentElement?.closest('a,button')||!safeGroup(el))return;
+    el.querySelector('input,textarea,select,[contenteditable],[role=textbox],[role=searchbox]')||el.parentElement?.closest('a,button')||!safeGroup(el))return;
   const role=el.getAttribute('role')||el.localName;
   let action:Verb|undefined;
   let name='';
