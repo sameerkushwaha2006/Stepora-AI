@@ -2,6 +2,28 @@ import assert from 'node:assert/strict';
 
 // Keep site-specific selectors in the public test harness, outside the extension.
 export const cases={
+  'https://mui.com/material-ui/react-autocomplete/':({p})=>[
+    async()=>{
+      const boxes=p.locator('main input[role=combobox]:visible');
+      assert.ok(await boxes.count()>1);
+      await boxes.first().click();
+      await p.locator('[role=option]:visible').first().waitFor();
+    },
+    async replay=>{
+      await p.locator('[role=option]:visible').nth(replay?1:0).click();
+      await p.locator('[role=option]:visible').first().waitFor({state:'hidden'});
+    }
+  ],
+  'https://www.openstreetmap.org/':({press})=>[
+    press('[aria-label="Zoom In" i]:visible'),
+    press('[aria-label="Zoom Out" i]:visible')
+  ],
+  'https://jqueryui.com/accordion/':({p})=>[2,3].map(index=>async()=>{
+    const tab=p.frameLocator('iframe.demo-frame').getByText('Section '+index,{exact:true});
+    await tab.click();
+    assert.equal(await tab.getAttribute('aria-expanded'),'true');
+    await p.waitForTimeout(450);
+  }),
   'https://www.w3schools.com/':({p,press,focus,navigate,click,panel})=>[
     focus('#tnb-google-search-input'),
     async()=>{

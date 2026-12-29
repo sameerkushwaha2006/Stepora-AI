@@ -391,3 +391,64 @@ tile.removeAttribute('data-url');
 tile.innerHTML+='<textarea>PRIVATE</textarea>';
 assert.equal(targetLabel(tile,[tile]),undefined);
 console.log('PASS bounded card matching, ambiguous and missing targets, private fields and unsafe destinations');
+
+render('<iframe src="/demo"></iframe>');
+const embedded=win.document.querySelector('iframe'),innerDoc=embedded.contentDocument;
+innerDoc.open();
+innerDoc.write('<h3 role="tab" aria-expanded="false" aria-controls="detail">Section 2</h3><div id="detail"></div>');
+innerDoc.close();
+const heading=innerDoc.querySelector('h3');
+heading.getClientRects=()=>[{}];
+const sectionId=targetLabel(heading,[heading]);
+assert.match(sectionId,/^~Open:/);
+heading.setAttribute('aria-expanded','true');
+assert.equal(matchSemantic(sectionId,[heading]).satisfied,true);
+assert.match(targetLabel(heading,[heading]),/^~Close:/);
+embedded.setAttribute('sandbox','');
+assert.equal(matchSemantic(sectionId,[heading]).target,null);
+console.log('PASS embedded disclosure open, close, state check and sandbox exclusion');
+
+const {optionList}=win.eval(semanticBundle.outputFiles[0].text+';semantic');
+const combos=render(`
+  <input role="combobox" aria-autocomplete="list" id="_R_12a_" aria-expanded="true" aria-controls="choices">
+  <input role="combobox" aria-autocomplete="list" id="another">
+  <ul role="listbox" id="choices"><li role="option">FIRST_CHOICE</li></ul>`);
+const options=win.document.querySelector('ul'),choice=options.firstElementChild;
+const fieldId=targetLabel(combos[0],combos,'Field');
+assert.match(fieldId,/^~Field:/);
+assert.equal(matchSemantic(fieldId,[...combos].reverse()).target,combos[0]);
+assert.equal(optionList(choice),options);
+const pickId=targetLabel(options,[...combos,options],'Pick');
+assert.match(pickId,/^~Pick:[a-f0-9]{16}$/);
+assert.equal(descriptor(pickId),true);
+choice.textContent='OTHER_CHOICE';
+combos[0].value='MY_QUERY';
+assert.equal(targetLabel(options,[options],'Pick'),pickId);
+assert.equal(matchSemantic(pickId,[options]).target,options);
+choice.textContent='Delete account';
+assert.equal(optionList(choice),undefined);
+choice.textContent='Option';
+combos[1].setAttribute('aria-controls','choices');
+assert.equal(optionList(choice),undefined);
+combos[1].removeAttribute('aria-controls');
+combos[0].setAttribute('aria-label','Search messages');
+assert.equal(optionList(choice),undefined);
+combos[0].removeAttribute('aria-label');
+combos[1].id=combos[0].id;
+assert.equal(targetLabel(combos[0],combos,'Field'),undefined);
+assert.equal(matchSemantic(fieldId,combos).target,null);
+assert.equal(optionList(choice),undefined);
+console.log('PASS scoped combobox reorder, ambiguous owners, search and private choice exclusion');
+
+const [plus,minus]=render('<a href="#" class="icon-button" aria-label="Zoom In"><i></i></a><a href="#" class="icon-button" aria-label="Zoom Out"><i></i></a>');
+const zoomId=targetLabel(plus,[plus,minus]);
+assert.match(zoomId,/^~Press:/);
+assert.equal(matchSemantic(zoomId,[minus,plus]).target,plus);
+for(const attr of ['download','ping','data-method','target']){
+  plus.setAttribute(attr,'x');
+  assert.equal(matchSemantic(zoomId,[plus]).target,null);
+  plus.removeAttribute(attr);
+}
+plus.href='https://other.example/';
+assert.equal(matchSemantic(zoomId,[plus]).target,null);
+console.log('PASS zoom direction, modified anchors and foreign links');

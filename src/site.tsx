@@ -1,4 +1,4 @@
-import {descriptor,display,editor,fieldAction,targetLabel,verb} from './semantic';
+import {optionList,descriptor,display,editor,fieldAction,targetLabel,verb} from './semantic';
 import {PathEditor} from './PathEditor';
 import {FormCoach} from './FormCoach';
 import { GoalBuilder } from './GoalBuilder';
@@ -13,7 +13,7 @@ import type { Language } from './steps';
 const site=location.origin;
 import {paths,savePath,deletePath,type Saved} from './paths';
 type Mode='try'|'edit'|'fields'|'plan'|'resume'|'loading'|'idle'|'record'|'review'|'saving'|'play'|'done';
-import {pageControls, clickedControl} from './componentControls';
+import {watchDisclosures,pageControls, clickedControl} from './componentControls';
 type Match=ReturnType<typeof resolveControl>;
 const empty:Match={satisfied:false,suggestion:undefined,label:undefined,count:0,target:null,renamed:false};
 
@@ -63,9 +63,13 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     (lang==='hi'?'“'+title+'” '+(opening?'खोलें।':'बंद करें।'):lang==='bn'?'“'+title+'” '+(opening?'খুলুন।':'বন্ধ করুন।'):(opening?'Open':'Close')+' “'+title+'”.')):
     lang==='hi'?'“'+actual+'” दबाएँ।':lang==='bn'?'“'+actual+'” চাপুন।':'Choose “'+actual+'”.';
 
+  function htmlTarget(el:Element|null):el is HTMLElement{
+    const view=el?.ownerDocument.defaultView;
+    return !!view&&el instanceof view.HTMLElement;
+  }
   function focusTarget(){
     const hit=resolveControl(expected,controls());
-    if(!ready || !(hit.target instanceof HTMLElement) || hit.target!==match.target || hit.label!==actual){
+    if(!ready || !htmlTarget(hit.target) || hit.target!==match.target || hit.label!==actual){
       approve(null);update(hit);return;
     }
     hit.target.focus({preventScroll:true});
@@ -327,6 +331,11 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       if(!el) return;
       if(e.detail&&popupGesture.current===el){if(!pending)popupGesture.current=null;return}
       if(editor(el)){fieldEvent(e);return}
+      if(el.matches('[role=option]')){
+        const list=optionList(el);
+        if(list){semantic(list,'Pick');return}
+      }
+      if(el.matches('[role=listbox]'))return;
       // A checkbox has already toggled at native click dispatch. A cancelled
       // activation is reverted before the deferred state check.
       if(el instanceof HTMLInputElement){
@@ -427,6 +436,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         (e.key===' '||e.key==='Enter')&&e.target instanceof HTMLInputElement&&wikiMenu(e.target))
         queueMenu(e.target,!e.target.checked);
     }
+    const unbind=watchDisclosures(el=>semantic(el),()=>{if(playing)scan()});
     document.addEventListener('keydown',menuKey,true);
     window.addEventListener('focusin',focusSearch,true);
     window.addEventListener('pointerdown',popupDown,true);
@@ -437,6 +447,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
     window.addEventListener('click',handle,true);
     if(playing)window.addEventListener('resize',scan);
     return ()=>{
+      unbind();
       window.removeEventListener('resize',scan);
       clearTimeout(pending);observer.disconnect();cancelAnimationFrame(frame);
       document.removeEventListener('keydown',menuKey,true);
@@ -453,7 +464,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   useEffect(()=>{
     const target=match.target;
     const el=target instanceof HTMLInputElement?(target.labels?.[0]??target):target;
-    if(!ready || match.satisfied || !(el instanceof HTMLElement))return;
+    if(!ready || match.satisfied || !htmlTarget(el))return;
     const before=el.style.outline, offset=el.style.outlineOffset;
     el.style.outline='3px solid #7047eb'; el.style.outlineOffset='4px';
     el.scrollIntoView({block:'nearest'});

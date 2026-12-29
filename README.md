@@ -288,3 +288,9 @@ For searches, enable **Allow search typing step** and enter a non-sensitive exam
 Links with button semantics and a bare fragment can open menus. Search and filter fields now use separate matching identities. On eligible heading-based tiles in a grid, Stepora can record **Choose card** even when a site attaches the handler separately. Check the destination yourself. The extension cannot verify a route hidden in a page handler. It does not run the handler or select the card on your behalf.
 
 A recorded header search and a menu filter may both display **Focus search**. With the optional typing step enabled, enter your own filter on replay to reveal the same topic. Continue recording or resume the guide when prompted after navigation.
+
+## Embedded sections and pickers in 1.28.0
+
+When a text combobox exposes a unique ID and an expanded list, Stepora can guide focus and then prompt **Choose your own option**. Select an option yourself. The choice is not stored. If the ID changes, replay may pause. Search suggestions and form-owned choices are excluded from this feature.
+
+A visible same-origin iframe can expose expandable tabs and disclosure buttons. The guide checks that the expanded state changed. This does not grant access to other sites. Named icon buttons implemented as bare fragment links can also be matched, including map zoom controls. The existing opt-in 15-minute follow setting is unchanged.

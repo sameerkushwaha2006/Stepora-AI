@@ -1,4 +1,4 @@
-import {iconCommand,tileTitle} from './semantic';
+import {embeddedDocument,disclosure,iconCommand,tileTitle} from './semantic';
 import {selector} from './controls';
 
 function candidate(el:Element){
@@ -20,6 +20,13 @@ export function pageControls(panel: HTMLElement, observer?: MutationObserver) {
     for (const el of root.querySelectorAll('*')) {
       if (el === panel) continue;
       if (el.shadowRoot) roots.push(el.shadowRoot);
+      if(el instanceof HTMLIFrameElement){
+        const doc=embeddedDocument(el);
+        if(doc){
+          observer?.observe(doc,{subtree:true,childList:true,attributes:true,characterData:true});
+          nodes.push(...doc.querySelectorAll(disclosure));
+        }
+      }
       if (candidate(el)) nodes.push(el);
     }
   }
@@ -30,4 +37,37 @@ export function clickedControl(event: MouseEvent, panel: HTMLElement) {
   const path = event.composedPath();
   if (path.includes(panel)) return;
   return path.find((node): node is Element => node instanceof Element && candidate(node));
+}
+
+export function watchDisclosures(activate:(el:Element)=>void,refresh:()=>void){
+  const bound=new Set<Document>();
+  function click(e:MouseEvent){
+    if(!e.isTrusted||e.button!==0||e.altKey||e.metaKey||e.shiftKey||e.ctrlKey)return;
+    const el=(e.target as Element)?.closest?.(disclosure);
+    if(el)activate(el);
+  }
+  function sync(){
+    const current=new Set<Document>();
+    for(const frame of document.querySelectorAll('iframe')){
+      const doc=embeddedDocument(frame);
+      if(!doc)continue;
+      current.add(doc);
+      if(!bound.has(doc)){doc.addEventListener('click',click,true);bound.add(doc)}
+    }
+    for(const doc of bound)if(!current.has(doc)){doc.removeEventListener('click',click,true);bound.delete(doc)}
+  }
+  function load(e:Event){
+    if(e.target instanceof HTMLIFrameElement){sync();refresh()}
+  }
+  const observer=new MutationObserver(records=>{
+    if(bound.size||records.some(r=>[...r.addedNodes].some(n=>n instanceof Element&&(n.matches('iframe')||n.querySelector('iframe')))))sync();
+  });
+  observer.observe(document,{subtree:true,childList:true});
+  document.addEventListener('load',load,true);
+  sync();
+  return ()=>{
+    observer.disconnect();
+    document.removeEventListener('load',load,true);
+    for(const doc of bound)doc.removeEventListener('click',click,true);
+  };
 }
