@@ -239,3 +239,26 @@ for(const query of ['?hl=de&hl=it','?hl=private@example.org','?hl=en&token=t','?
   const nodes=render('<a href="/stories'+query+'">Journal</a>');
   assert.equal(targetLabel(nodes[0],nodes),undefined);
 }
+const queryFields=[
+  '<form action="/results"><input name=q type=text aria-label="Find"></form>',
+  '<form method=get action="/find"><input type=text name=query role=combobox aria-autocomplete=list></form>'
+];
+for(const markup of queryFields){
+  const nodes=render(markup);
+  const id=targetLabel(nodes[0],nodes,'Type');
+  assert.match(id,/^~Type:/);
+  nodes[0].value='PRIVATE_TYPED_TEXT';
+  assert.equal(targetLabel(nodes[0],nodes,'Type'),id);
+}
+for(const html of [
+  '<form method=post action="/search"><input type=text name=q></form>',
+  '<form action="/search"><input type=text name=q><input type=password></form>',
+  '<form action="https://other.example/search"><input type=text name=q></form>',
+  '<form action="/search"><input type=text name=q autocomplete="one-time-code"></form>',
+  '<form action="/profile"><input type=text name=q placeholder="Search"></form>',
+  '<form action="/search"><input type=text name=q><input type=email></form>'
+]){
+  const nodes=render(html);
+  assert.equal(targetLabel(nodes[0],nodes,'Type'),undefined,html);
+}
+console.log('PASS localized destinations, query markers, private, foreign and mixed form exclusions');

@@ -29,7 +29,7 @@ for name in sys.argv[1:]:
 `,...names]);
 const dashboard=await ctx.newPage();await dashboard.goto(new URL('dashboard.html',worker.url()).href);
 import {cases,exercise} from './publicControls.mjs';
-const sites=['https://developer.mozilla.org/en-US/','https://github.com/','https://en.wikipedia.org/wiki/JavaScript','https://playwright.dev/',...Object.keys(cases)];
+const sites=['https://thehackernews.com/','https://web.dev/?hl=de','https://nodejs.org/en'];
 let passed=0;
 try{
 for(const url of sites){
@@ -54,27 +54,28 @@ for(const url of sites){
  }
  await activate();await click('Record buttons');
  console.log('ENTRY',url,await panel.locator('h2').innerText(),await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))));
- if(url.includes('thehackernews')){
-   const dump=async()=>console.log('ICON',await p.evaluate(()=>[...document.querySelectorAll('i,[class*=menu i],[class*=search i],[id*=menu i],[id*=search i],[onclick]')].filter(e=>e.getBoundingClientRect().top<260&&e.getClientRects().length).slice(0,26).map(e=>[e.outerHTML.split('>')[0].slice(0,150),e.parentElement.outerHTML.split('>')[0].slice(0,120),e.getBoundingClientRect().x].join(' ')).join('|')));
-   await dump();
-   console.log('FORM',await p.locator('#s').evaluate(n=>n.form?.outerHTML.split('>')[0]));
-   const icon=async pattern=>{
-     const test=p.locator('i:visible, [class*=menu i]:visible,[class*=search i]:visible');
-     for(const el of await test.all()){
-       if(!await el.evaluate((e,pattern)=>new RegExp(pattern,'i').test(e.className)&&e.getBoundingClientRect().top<250&&e.getBoundingClientRect().width<100&&!e.closest('a[href],form'),pattern))continue;
-       console.log('TRY',await el.evaluate(e=>e.outerHTML.slice(0,120)));await el.click({timeout:1500});await p.waitForTimeout(300);console.log('ICON COUNT',await panel.locator('h2').innerText());await dump();return;
-     }
+ if(cases[url]===null||url.includes('nodejs.org')){
+   const report=async css=>{
+     const loc=p.locator(css);
+     console.log('VIEW',css,JSON.stringify(await loc.evaluateAll(ns=>ns.slice(0,20).map(e=>[e.tagName,e.getAttribute('class')?.slice(0,66),e.innerText?.trim().slice(0,28),e.getAttribute('aria-expanded'),e.closest('[aria-hidden=true]')?.tagName,e.getRootNode().host?.outerHTML.split('>')[0].slice(0,130),e.getBoundingClientRect().x,e.getBoundingClientRect().y,e.getAttribute('href')?.slice(0,45),getComputedStyle(e).cursor,e.getAttribute('role'),e.getAttribute('aria-label')]))));
    };
-   for(const name of ['menu|bars|ellipsis','close|times','search'])await icon(name).catch(()=>{});
-   passed++;continue;
- }
- if(url.includes('web.dev')){
-   await p.setViewportSize({width:1900,height:1000});await p.waitForTimeout(1000);
-   const sample=async()=>console.log('SHADOW',await p.locator('devsite-language-selector button:visible,devsite-header button:visible,devsite-search input:visible,devsite-search [role=button]:visible,devsite-language-selector [role=menuitem]:visible,devsite-language-selector a:visible').evaluateAll(ns=>ns.slice(0,10).map(n=>[n.outerHTML.slice(0,330),n.getRootNode().host?.tagName,n.assignedSlot?.tagName].join(' ')).join('|')));
-   await sample();
-   for(const css of ['devsite-search input:visible','devsite-language-selector button:visible','devsite-header a[href*="/blog"]:visible']){
-     const el=p.locator(css).first();await el.click();await p.waitForTimeout(800);await sample();
-     console.log('WEB COUNT',css,await panel.innerText());await p.keyboard.press('Escape');
+   if(url.includes('thehackernews')){
+     await p.locator('.icon-menu').click();await p.waitForTimeout(500);await report('nav i:visible,[class*=close i]:visible,.menu-more a:visible');console.log('PROBE menu',await panel.innerText());
+     await p.locator('.btn-open:visible, .btn-close:visible, [class*=close i] i:visible').first().click({timeout:1500}).catch(()=>{});
+     await p.locator('.icon-search').first().click({timeout:1500}).catch(()=>{});
+     await report('#s,nav i:visible');console.log('PROBE icon',await panel.innerText());
+   }else if(url.includes('web.dev')){
+     await p.setViewportSize({width:1900,height:1000});await p.waitForTimeout(800);await report('devsite-language-selector button,devsite-header button:visible');
+     await p.locator('devsite-header button:visible').first().click();
+     await report('devsite-header button:visible');console.log('PROBE resources',await panel.innerText());
+     await p.keyboard.press('Escape');
+     await p.locator('devsite-search input:visible').first().click();await p.waitForTimeout(550);
+     await report('devsite-search button:visible,devsite-search [role=option]:visible,devsite-search [role=button]:visible,devsite-search input:visible');
+   }else{
+     const b=p.locator('button[aria-label="Choose Language"]').first();
+     await report('button[aria-label="Choose Language"]');await b.click();await p.waitForTimeout(900);
+     await report('button[aria-label="Choose Language"],[role=menuitem]:visible,[role=option]:visible,[role=dialog]:visible');
+     console.log('PROBE node',await panel.innerText());
    }
    passed++;continue;
  }
