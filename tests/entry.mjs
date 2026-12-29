@@ -56,7 +56,35 @@ for(const url of sites){
  if(url.includes('linkedin.com/'))await prepareFilters(p);
  await activate();await click('Record buttons');
  console.log('ENTRY',url,await panel.locator('h2').innerText(),await worker.evaluate(async()=>Object.keys(await chrome.storage.session.get(null)).some(k=>k.startsWith('stepora-follow:'))));
- if(cases[url]){await exercise({p,url,panel,click,dashboard});passed++;continue;}
+ if(cases[url]){
+   await exercise({p,url,panel,click,dashboard});
+   if(url==='https://vinsol.zohorecruit.in/jobs/Careers'){
+     // Only open the public form. Leave every application value empty.
+     await p.getByText('Fresher',{exact:true}).first().click();
+     const details=p.locator('button:visible').filter({hasText:/interested/i}).first();
+     await details.waitFor({timeout:18000});
+     assert.match((await details.innerText()).trim(),/^I['’]m interested$/i);
+     await details.click();
+     const inputs=p.locator('form input[type=text]:visible');
+     await inputs.nth(3).waitFor();
+     if(!await panel.isVisible())await activate();
+     await click('Record buttons');
+     for(let i=0;i<4;i++){
+       await inputs.nth(i).click();
+       await panel.getByText('Recording · '+(i+1)+'/20',{exact:true}).waitFor();
+       assert.equal(await panel.locator('li').last().innerText(),(i+1)+'. Focus text field');
+     }
+     await click('Review steps');await click('Save guide');await panel.getByText('Guide saved on this device.').waitFor();
+     await click('Start guide');
+     for(let i=0;i<4;i++){
+       await panel.getByText('Step '+(i+1)+' of 4',{exact:true}).waitFor();
+       await inputs.nth(i).click();
+     }
+     await panel.getByText('Guide complete',{exact:true}).waitFor();
+     console.log('PASS PURPOSE public application 4 focus markers, save and replay');
+   }
+   passed++;continue;
+ }
  const site=sites.indexOf(url);
  const target=p.locator(["header button:visible","header button[aria-expanded]:visible","#p-lang-btn-checkbox","button.DocSearch:visible"][site]).first();
  const link=p.locator(['header a[href="/en-US/docs/Web/HTML"]:visible','header a[href="https://github.com/features/actions"]:visible','header input[type=search]:visible','#docsearch-input'][site]).first();
