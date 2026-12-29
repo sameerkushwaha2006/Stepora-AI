@@ -1,7 +1,7 @@
 export async function audit(browser){
  const menu='<button id="trigger" aria-haspopup="menu" aria-expanded="false" onclick="setTimeout(()=>this.setAttribute(\'aria-expanded\',\'true\'),550)">Topics</button>';
  const next='<button id="next">Browse topics</button>';
- const link='<a id="link" href="/audit-result">Browse topics</a>';
+ const link='<a id="link" href="/audit-extra-result">Browse topics</a>';
  const seed='<button id="seed">Browse library</button>';
  const combo=`<input id="cities" role="combobox" aria-controls="options" aria-autocomplete="list" aria-expanded="false" onclick="this.setAttribute('aria-expanded','true');document.querySelector('ul').hidden=false">
  <ul hidden id="options" role="listbox"><li id="choice" role="option">Sample</li></ul>
@@ -42,7 +42,7 @@ export async function audit(browser){
   await p.click('#seed');await panel.getByText('Recording · 1/20').waitFor();
   await p.click('#trigger');await p.waitForTimeout(['normalNav','slowReview','checkAfter'].includes(key)?750:60);
   if(key.endsWith('Nav')){
-   await p.click('#link');await p.locator('h1').waitFor();await click('Continue recording');
+   await p.click('#link');await p.locator('h1').waitFor();await panel.locator("h2").waitFor();console.log("OBS nav",key,await panel.locator("h2").innerText());await click('Continue recording');
   }else if(key.startsWith('check')){
    await p.click('input');console.log('OBS checked',key,await p.isChecked('input'));
   }else{
