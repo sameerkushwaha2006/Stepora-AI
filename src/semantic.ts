@@ -223,7 +223,7 @@ function purposeOf(input:HTMLInputElement){
     input.name,input.id,input.autocomplete];
   const found=new Set<string>();
   for(const label of labels){
-    const text=norm(label).toLowerCase().replace(/[\s_*.:…\/-]/g,'');
+    const text=norm(label).toLowerCase().replace(/[\s_*.,:…\/-]/g,'');
     if(/^(first|given)name$/.test(text))found.add('given');
     if(/^(last|family|sur)name$/.test(text))found.add('family');
     if(/^(fullname|name)$/.test(text))found.add('full');
