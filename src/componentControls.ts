@@ -59,14 +59,25 @@ export function watchDisclosures(activate:(el:Element)=>void,refresh:()=>void){
   function load(e:Event){
     if(e.target instanceof HTMLIFrameElement){sync();refresh()}
   }
+  // A previously hidden frame can become usable without another load.
+  // Only recheck changes affecting a frame or one of its ancestors.
+  const containsFrame=(n:Node)=>n instanceof Element&&(n.matches('iframe')||!!n.querySelector('iframe'));
   const observer=new MutationObserver(records=>{
-    if(bound.size||records.some(r=>[...r.addedNodes].some(n=>n instanceof Element&&(n.matches('iframe')||n.querySelector('iframe')))))sync();
+    if(records.some(r=>r.type==='attributes'?containsFrame(r.target):
+      [...r.addedNodes,...r.removedNodes].some(containsFrame))){
+      sync();refresh();
+    }
   });
-  observer.observe(document,{subtree:true,childList:true});
+  observer.observe(document,{subtree:true,childList:true,attributes:true,
+    attributeFilter:['hidden','inert','aria-hidden','aria-disabled','open','style','class','sandbox','srcdoc','data-private','data-sensitive']});
+  window.addEventListener('resize',sync);
+  document.addEventListener('transitionend',sync,true);
   document.addEventListener('load',load,true);
   sync();
   return ()=>{
     observer.disconnect();
+    window.removeEventListener('resize',sync);
+    document.removeEventListener('transitionend',sync,true);
     document.removeEventListener('load',load,true);
     for(const doc of bound)doc.removeEventListener('click',click,true);
   };
