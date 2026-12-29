@@ -227,3 +227,15 @@ for(const path of ['/delete','/profile?action=delete','/login?token=abc','/payme
   assert.equal(targetLabel(link,[link]),undefined);
 }
 console.log('PASS changing menu state, renamed and missing targets, alternate language boundary and unsafe legacy routes');
+
+for(const query of ['?hl=de','?locale=en-US','?language=zh-Hant']){
+  const nodes=render('<a href="/stories'+query+'">Journal</a>');
+  const id=targetLabel(nodes[0],nodes);
+  assert.match(id,/^Link · ~Follow:/);
+  assert.equal(matchSemantic(id,nodes).target,nodes[0]);
+  assert.equal(id.includes(query),false);
+}
+for(const query of ['?hl=de&hl=it','?hl=private@example.org','?hl=en&token=t','?locale=../../delete']){
+  const nodes=render('<a href="/stories'+query+'">Journal</a>');
+  assert.equal(targetLabel(nodes[0],nodes),undefined);
+}

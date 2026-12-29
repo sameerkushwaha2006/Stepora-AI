@@ -57,6 +57,21 @@ export function nameOf(el:Element){
   if(!result||result.length>88||/@|https?:|\d{5}|[\u202a-\u202e\u2066-\u2069]/i.test(result)||risky(result)||risky(own))return '';
   return result;
 }
+// Allow unambiguous GET query fields, including text comboboxes, without
+// inferring the purpose of an ordinary text field from its placeholder.
+function searchField(input:HTMLInputElement){
+  if(input.type==='search')return true;
+  if(input.type!=='text')return false;
+  if(input.matches('[role=searchbox]')||input.closest('search,[role=search]'))return true;
+  const form=input.form;
+  if(!form||form.method.toLowerCase()!=='get'||!input.matches('[name=q i],[name=query i],[name=search i]'))return false;
+  try{
+    const url=new URL(form.action,document.baseURI);
+    return url.origin===location.origin&&(
+      input.matches('[role=combobox][aria-autocomplete]')||
+      /(?:^|\/)(?:search|results)(?:\/|$)/i.test(url.pathname));
+  }catch{return false}
+}
 function safeGroup(el:HTMLElement){
   const form=el.closest('form')||el.closest('[role=form]');
   if(el.hasAttribute('form')||el.closest('[autocomplete*=password]'))return false;
@@ -69,11 +84,11 @@ function safeGroup(el:HTMLElement){
   if(form.querySelector('textarea,[contenteditable],[autocomplete*=password i],[autocomplete=one-time-code i]'))return false;
   return [...form.querySelectorAll('input')].every(input=>
     ['hidden','search','checkbox','radio','submit','button'].includes(input.type)||
-    input.type==='text'&&(input.getAttribute('role')==='searchbox'||!!input.closest('search,[role=search]')));
+    searchField(input));
 
 }
 export function isSearch(el:Element):boolean{
-  return el instanceof HTMLInputElement&&(el.type==='search'||(el.type==='text'&&(el.getAttribute('role')==='searchbox'||!!el.closest('[role=search],search'))))&&
+  return el instanceof HTMLInputElement&&searchField(el)&&
     !el.readOnly&&!el.hasAttribute('list')&&!excluded(el)&&safeGroup(el)&&
     !sensitive.test([el.id,el.name,el.getAttribute('aria-label'),el.placeholder,el.autocomplete].join(' '))&&
     (!el.autocomplete||['off','on'].includes(el.autocomplete));
@@ -97,6 +112,8 @@ function linkKind(a:HTMLAnchorElement):Verb|undefined{
     const url=new URL(a.href);
     if(!/^https?:$/.test(url.protocol)||url.username||url.password||risky(decodeURIComponent(url.pathname))||risky(decodeURIComponent(url.hash)))return;
     for(const [k,v] of url.searchParams){
+      if(url.searchParams.getAll(k).length!==1)return;
+      if(/^(?:hl|locale|language)$/i.test(k)&&/^[a-z]{2,3}(?:[-_][a-z0-9]{2,8}){0,3}$/i.test(v))continue;
       if(!/^(?:page|lang|tab|sort|order|view|section|category|version|ref|type|filter|utm_[a-z]+)$/i.test(k)||!/^[\w.~-]{1,60}$/.test(v)||risky(v))return;
     }
     if(url.origin===location.origin&&!unsafeRoute(a))return 'Follow';
@@ -107,7 +124,7 @@ function linkKind(a:HTMLAnchorElement):Verb|undefined{
         (other instanceof HTMLLinkElement||other.lang===a.hreflang)))return 'Language';
   }catch{return}
 }
-export const extraSelector='select,input[type=search],input[role=searchbox],search input,[role=search] input,[role=checkbox],[role=radio],[role=menuitemcheckbox],[role=menuitemradio],[role=option],[role=combobox],[aria-haspopup][tabindex],[aria-expanded][tabindex]';
+export const extraSelector='select,form input[name=q i],form input[name=query i],form input[name=search i],input[type=search],input[role=searchbox],search input,[role=search] input,[role=checkbox],[role=radio],[role=menuitemcheckbox],[role=menuitemradio],[role=option],[role=combobox],[aria-haspopup][tabindex],[aria-expanded][tabindex]';
 export function expanded(el:Element){
   if(el.localName==='summary'&&el.parentElement instanceof HTMLDetailsElement)return el.parentElement.open;
   if(el instanceof HTMLInputElement&&el.type==='checkbox')return el.checked;
