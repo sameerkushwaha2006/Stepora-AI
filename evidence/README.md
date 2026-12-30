@@ -230,3 +230,7 @@ The [1.29.0 baseline](https://github.com/sameerkushwaha2006/Stepora-AI/actions/r
 ### 1.31.1 — Keep-open continuation
 
 See PASS CONTINUE in tests/follow.mjs and tests/site.mjs. The opt-in browser test follows a link, reloads, saves and replays the guide without pressing Continue after navigation. Explicit pauses are checked separately on reload. Public toolbar tests now wait for the next count or step without automatically pressing resume on same-origin navigation.
+
+### 1.31.2 — Tracked navigation
+
+The local link classifier check reproduced three skipped navigation links and now returns Follow for all three. See [matching checks](../tests/navigation.mjs) and [Chromium fixture](../tests/trackedLinks.mjs) for rotation, duplicates, replay and export checks. The fixture uses synthetic data, with no signed-in session.

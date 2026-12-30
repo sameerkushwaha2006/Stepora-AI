@@ -730,6 +730,7 @@ try {
   await (await import('./recorderEdges.mjs')).recorderEdges(browser);
   await (await import('./transitions.mjs')).transitions(browser);
   await (await import("./purposes.mjs")).purposes(browser,worker);
+  await (await import("./trackedLinks.mjs")).trackedLinks(browser,worker);
   assert.deepEqual(errors,[]);
   console.log('PASS persistence, missing, ambiguous, alias confirmation, wrong step, completion and deletion');
 } finally {

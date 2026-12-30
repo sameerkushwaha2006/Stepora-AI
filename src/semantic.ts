@@ -381,6 +381,21 @@ export function unsafeRoute(a:HTMLAnchorElement){
     return false;
   }catch{return true}
 }
+// A page impression is transient metadata. Validate it before dropping it
+// from the matching identity. Never rewrite the actual link or its destination.
+function pageImpression(key:string,value:string){
+  return key==='lipi'&&/^urn:[a-z0-9-]{1,24}:page:[a-z0-9_.-]{1,100};[a-z0-9_+\/-]{8,96}={0,2}$/i.test(value)&&!risky(value);
+}
+function linkIdentity(a:HTMLAnchorElement){
+  const url=new URL(a.href);
+  if(!url.searchParams.has("lipi"))return url.origin+url.pathname+url.search+url.hash;
+  const parts=url.search.slice(1).split('&').filter(part=>{
+    const param=new URLSearchParams(part);
+    return !pageImpression('lipi',param.get('lipi')??'');
+  });
+  const query=parts.join('&');
+  return url.origin+url.pathname+(query?'?'+query:'')+url.hash;
+}
 function linkKind(a:HTMLAnchorElement):Verb|undefined{
   if(a.matches('[download],[ping],[attributionsrc],[data-method],[data-turbo-method],[form]')||
     (a.getAttribute('target')??document.querySelector('base[target]')?.getAttribute('target')??'_self').toLowerCase()!=='_self'||
@@ -394,6 +409,8 @@ function linkKind(a:HTMLAnchorElement):Verb|undefined{
        risky(chapter?path.replace(/install\/?$/i,''):path)||risky(decodeURIComponent(url.hash)))return;
     for(const [k,v] of url.searchParams){
       if(url.searchParams.getAll(k).length!==1)return;
+      if(url.origin===location.origin&&pageImpression(k,v)&&
+         a.closest('header,nav,[role=banner],[role=navigation],[role=tablist]'))continue;
       if(/^author$/i.test(k)&&/^[a-z0-9][a-z0-9_.-]{0,38}$/i.test(v)&&!risky(v)&&
          a.closest('nav,[role=navigation],[role=tablist]')&&url.origin===location.origin)continue;
       if(/^(?:hl|locale|language)$/i.test(k)&&/^[a-z]{2,3}(?:[-_][a-z0-9]{2,8}){0,3}$/i.test(v))continue;
@@ -548,7 +565,7 @@ function describe(el:Element,desired?:Verb){
     el.matches('button[aria-haspopup=true],button[aria-haspopup=menu],button[aria-haspopup=listbox]')
     ?['popup',tree.host.localName,context,popup].join('|'):'';
   const identity=picker||((action==='Open'||action==='Close')?name.replace(/^(open|close|show|hide|expand|collapse)\s+/i,''):name);
-  const route=el instanceof HTMLAnchorElement&&['Language','Follow'].includes(action)?'|'+el.origin+el.pathname+el.search+el.hash:'';
+  const route=el instanceof HTMLAnchorElement&&['Language','Follow'].includes(action)?'|'+linkIdentity(el):'';
   const language=action==='Language'?'|'+el.getAttribute('hreflang'):'';
   // Bind even a unique button to its explicit region. A later page may
   // contain exactly one identically named action in a different section.

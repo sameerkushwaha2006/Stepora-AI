@@ -316,3 +316,7 @@ For supported list comboboxes, select your own option with the mouse or highligh
 Record buttons can mark focus on distinct contact fields when a name and email group is identifiable. Paired job and location searches can be recorded separately. A focus step never requires filling the field. Only search supports an optional typing marker. Do not leave a page with unsaved changes just to finish a guide.
 
 A search picker's icon-only Cancel button and same-origin navigation with a simple author filter can now be matched. A generic Cancel action, a standalone login email, and a Leave Page confirmation remain excluded. Use Move if the panel covers a field.
+
+### 1.31.2 navigation
+
+Same-origin header and navigation links can carry a validated page impression. The guide ignores its rotating ID when matching. You still choose each link yourself.

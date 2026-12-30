@@ -197,3 +197,7 @@ Press, Launch, Open and Close include an explicit enclosing section or dialog na
 Contact focus requires a recognizable name and email group without credential indicators. Form destinations must stay on the current origin. Native, referenced and adjacent static labels resolve to coarse purpose identifiers. An adjacent label must precede the field wrapper and cannot contain an editor. The fingerprint uses purpose only, so duplicate purposes in indistinguishable scopes pause. Paired keyword and location inputs use separate search identities. Contact fields never qualify for a Type marker.
 
 A Cancel icon needs search picker context and no surrounding form. Author query parameters are limited to a single simple identifier in same-origin navigation, subject to route checks. Only the origin and matching descriptors persist. All activation remains manual.
+
+### Page impressions
+
+Only one bounded lipi page URN is accepted in same-origin navigation regions. Validate the entire link before removing that parameter from the matching key. Preserve other query components, path and fragment. Never rewrite the live target.
