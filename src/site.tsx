@@ -25,7 +25,9 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
   const controls=()=>pageControls(host);
   const [mode,modeTo]=useState<Mode>('loading');
   const [resume,recover]=useState<Progress|null>(null);
-  const [draft,record]=useState<Label[]>([]);
+  const [draft,recordState]=useState<Label[]>([]);
+  const draftRef=useRef<Label[]>([]);
+  function record(buttons:Label[]){draftRef.current=buttons;recordState(buttons)}
   const [items,list]=useState<Saved[]>([]);
   const [selected,select]=useState('');
   const current=items.find(p=>p.id===selected)??items[0];
@@ -234,8 +236,8 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       deferReview.current=null;
       if(playing){if(opener)capture(opener);return}
       const batch=opener?[opener,...later]:later;
-      if(batch.length&&draft.length<20){
-        replaceDraft([...draft,...batch].slice(0,20));
+      if(batch.length&&draftRef.current.length<20){
+        replaceDraft([...draftRef.current,...batch].slice(0,20));
         tell('');
       }
       if(reviewRequested)transition('review');
@@ -272,25 +274,25 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         if(playing){
           if(name!==expected){scan();tell('Step unchanged. Use the highlighted menu.');return;}
           completeStep();
-        }else if(draft.length<20){replaceDraft([...draft,name]);tell('')}
+        }else if(draftRef.current.length<20){replaceDraft([...draftRef.current,name]);tell('')}
       };
       pending=window.setTimeout(verify,0);
     }
     function capture(label:Label){
       if(trailing){
-        if(draft.length+trailing.length>=20)return;
+        if(draftRef.current.length+trailing.length>=20)return;
         trailing.push(label);
         // Send before the anchor default action can unload this document.
         // On a surviving page finishPopup replaces this with verified state.
         if(mayNavigate(label)){
           const press=clickedLauncher&&launcher?[launcher]:[];
-          checkpoint({mode:'record',buttons:[...draft,...press,...trailing].slice(0,20),cursor:0,lang});
+          checkpoint({mode:'record',buttons:[...draftRef.current,...press,...trailing].slice(0,20),cursor:0,lang});
         }
         return;
       }
       if(playing){
         if(expected===label)completeStep();
-      }else if(draft.length<20){replaceDraft([...draft,label]);tell('')}
+      }else if(draftRef.current.length<20){replaceDraft([...draftRef.current,label]);tell('')}
     }
     function semantic(el:Element, action?:Parameters<typeof targetLabel>[2]){
       if((pending&&!trailing)||playing&&!descriptor(expected))return;
@@ -301,18 +303,24 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         return;
       }
       const op=verb(label);
-      if(action||['Launch','Card','Press','Follow','Language','Choose'].includes(op)){
-        capture(label);return;
+      if(action||['Activate','Launch','Card','Press','Follow','Language','Choose'].includes(op)){
+        capture(label);return true;
       }
       if(pending)return;
       if(!['Open','Close','Check','Uncheck'].includes(op)||resolveControl(label,nodes).satisfied)return;
+      if(!playing){
+        trailing=[];
+        launcher=undefined;
+        clickedLauncher=false;
+        deferReview.current=()=>{reviewRequested=true;tell('Checking control state before review.')};
+      }
       const until=performance.now()+750;
       const verify=()=>{
         pending=0;
         const after=resolveControl(label,controls());
-        if(after.satisfied&&(after.target===el||!el.isConnected))capture(label);
+        if(after.satisfied&&(after.target===el||!el.isConnected)){if(playing)capture(label);else finishPopup(label)}
         else if(performance.now()<until)pending=window.setTimeout(verify,50);
-        else tell('Step unchanged. Check the control state.');
+        else {if(!playing)finishPopup();tell('Step unchanged. Check the control state.')}
       };
       pending=window.setTimeout(verify,0);
     }
@@ -328,13 +336,12 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       if(!op)return;
       if(e.type==='input'){
         if(op!=='Focus'||!(e instanceof InputEvent)||!e.inputType.startsWith('insert')||(!playing&&!typing))return;
-        const last=trailing?.at(-1)??draft.at(-1);
+        const last=trailing?.at(-1)??draftRef.current.at(-1);
         if(!playing&&descriptor(last)&&verb(last)==='Type'&&identifyButton(el,last)===last)return;
         semantic(el,'Type');return;
       }
       if(focusedField.current===el)return;
-      focusedField.current=el;
-      semantic(el,op);
+      if(semantic(el,op))focusedField.current=el;
     }
     function blurField(e:FocusEvent){
       if(e.isTrusted&&focusedField.current&&e.composedPath().includes(focusedField.current))focusedField.current=null;
@@ -371,9 +378,9 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
       pending=window.setTimeout(verify,0);
     }
     function handle(e:MouseEvent){
-      if(!e.isTrusted) return;
+      if(!e.isTrusted||e.button!==0||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey) return;
       const el=clickedControl(e,host);
-      if(!el) return;
+      if(!el) {if(!playing&&e.button===0&&!e.composedPath().includes(host))tell('Skipped. No supported interactive target.');return;}
       if(e.detail&&popupGesture.current===el){if(!pending)popupGesture.current=null;else clickedLauncher=true;return}
       if(editor(el)){fieldEvent(e);return}
       if(el.matches('[role=option]')){
@@ -420,7 +427,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
             tell('Step unchanged. Check the '+(el.matches('[role=switch]')?'switch':'section')+' state.');return;
           }
           if(playing)completeStep();
-          else if(draft.length<20){replaceDraft([...draft,name]);tell('')}
+          else if(draftRef.current.length<20){replaceDraft([...draftRef.current,name]);tell('')}
         }
         pending=window.setTimeout(verify,0);
         return;
@@ -430,7 +437,7 @@ function SitePanel({close,host}:{close:()=>void;host:HTMLElement}){
         if(resolveControl(name,controls()).target!==el){
           tell('Skipped. Several controls have this label.');return;
         }
-        if (draft.length>=20) return;
+        if (draftRef.current.length>=20) return;
         capture(name);
       } else {
         const hit=lookup();

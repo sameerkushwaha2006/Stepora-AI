@@ -201,3 +201,7 @@ A Cancel icon needs search picker context and no surrounding form. Author query 
 ### Page impressions
 
 Only one bounded lipi page URN is accepted in same-origin navigation regions. Validate the entire link before removing that parameter from the matching key. Preserve other query components, path and fragment. Never rewrite the live target.
+
+### Generic navigation controls in 1.32.0
+
+The composed event path first resolves native and role-based controls, then bounded inferred navigation controls. A shared inference function requires explicit disclosure semantics or a compact visible pointer control within a navigation region with menu, tab, dropdown, search or notification evidence. Decorative glyphs and notification counts do not become identity. Equally named nested wrappers are canonicalised and independent duplicates still fail closed. A new validated Activate descriptor marks a learner action on a custom control without pretending to infer unspecified state. It can carry a same-origin completion receipt. Private containers, form controls, unsafe action metadata and unnamed arbitrary content remain excluded. The recorder appends accepted labels to a live draft reference and buffers immediate actions across deferred semantic state verification; the saved format remains version 1.

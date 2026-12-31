@@ -1,13 +1,13 @@
 // Additional user-performed actions. Descriptors never contain selectors, values,
 // text, URLs or executable instructions. A fingerprint is for matching, not secrecy.
-const verbs = ['Launch','Pick','Card','Press','Open','Close','Check','Uncheck','Choose','Select','Focus','Field','Type','Follow','Language'] as const;
+const verbs = ['Activate','Launch','Pick','Card','Press','Open','Close','Check','Uncheck','Choose','Select','Focus','Field','Type','Follow','Language'] as const;
 type Verb=typeof verbs[number];
 export type Descriptor = `~${Verb}:${string}` | `Link · ~Follow:${string}`;
 export function descriptor(value:unknown): value is Descriptor {
-  return typeof value==='string' && /^(?:Link · ~Follow|~(?:Launch|Pick|Card|Press|Open|Close|Check|Uncheck|Choose|Select|Focus|Field|Type|Language)):[0-9a-f]{16}(?::[0-9a-f]{16})?$/.test(value);
+  return typeof value==='string' && /^(?:Link · ~Follow|~(?:Activate|Launch|Pick|Card|Press|Open|Close|Check|Uncheck|Choose|Select|Focus|Field|Type|Language)):[0-9a-f]{16}(?::[0-9a-f]{16})?$/.test(value);
 }
 export function verb(value:string){return value.slice(value.indexOf('~')+1).split(':')[0] as Verb}
-const captions:Record<Verb,string>={Launch:'Press menu button',Pick:'Choose your own option',Card:'Choose card',Press:'Press button',Open:'Open menu',Close:'Close menu',Check:'Check option',Uncheck:'Uncheck option',Choose:'Choose option',Select:'Change selection',Focus:'Focus search',Field:'Focus text field',Type:'Type your own search',Follow:'Follow link',Language:'Language link · site change'};
+const captions:Record<Verb,string>={Activate:'Activate control',Launch:'Press menu button',Pick:'Choose your own option',Card:'Choose card',Press:'Press button',Open:'Open menu',Close:'Close menu',Check:'Check option',Uncheck:'Uncheck option',Choose:'Choose option',Select:'Change selection',Focus:'Focus search',Field:'Focus text field',Type:'Type your own search',Follow:'Follow link',Language:'Language link · site change'};
 export function display(value:string, target?:Element|null){
   if(!descriptor(value))return value;
   if(['Pick','Field','Focus','Type','Select'].includes(verb(value)))return captions[verb(value)];
@@ -42,7 +42,7 @@ function labelled(el:Element){
   for(const id of ids){
     if(!/^[\w:.-]{1,100}$/.test(id))return null;
     const refs=root.querySelectorAll('[id="'+id+'"]');
-    if(refs.length!==1||refs[0].matches('input,textarea,select')||refs[0].closest('[contenteditable]')||refs[0].querySelector('input,textarea,select,[contenteditable]'))return null;
+    if(refs.length!==1||refs[0].matches('input,textarea,select')||refs[0].closest('[contenteditable],[data-private],[data-sensitive]')||refs[0].querySelector('input,textarea,select,[contenteditable],[data-private],[data-sensitive]'))return null;
     labels.push(norm(refs[0].textContent));
   }
   return labels.join(' ');
@@ -72,6 +72,83 @@ export function iconCommand(el:Element){
   if(/(?:^|[ _-])(?:menu|hamburger|bars|ellipsis)(?:$|[ _-])/i.test(cls))return 'Menu';
   if(/(?:^|[ _-])(?:search|magnify|magnifying-glass)(?:$|[ _-])/i.test(cls))return 'Search';
 }
+// Some public navigation widgets are non-semantic div/span/list elements.
+// Use the same narrow inference at capture and matching time. Never infer
+// arbitrary clickable page content, read event handlers, or persist selectors.
+const nativeControl='a,button,input,textarea,select,summary,[contenteditable],[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[role=radio],[role=switch],[role=option],[role=combobox]';
+const words=(s:string)=>s.replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[^a-z0-9]+/gi,' ').toLowerCase();
+function classWords(el:Element){return words(el.getAttribute('class')||'')}
+function navContext(el:Element){
+  for(let n:Element|null=el;n;n=parentAcrossRoots(n)){
+    if(n.matches('header,nav,aside,[role=navigation],[role=menu],[role=menubar],[role=tablist]'))return n.localName;
+    const cls=classWords(n);
+    if(/\b(?:sidebar|leftbar|rightbar|side bar)\b/.test(cls))return 'sidebar';
+    if(/\b(?:header|topbar|top bar|navbar|nav bar|navigation)\b/.test(cls))return 'navigation';
+  }
+  return '';
+}
+function inferCaption(el:HTMLElement){
+  // Decorative glyphs and floating badges are not the control's name.
+  const parts:string[]=[];
+  function read(n:Node){
+    if(n.nodeType===Node.TEXT_NODE){parts.push(n.textContent||'');return}
+    if(!(n instanceof Element)||n!==el&&(n.matches('svg,i,img,script,style,[aria-hidden=true],[hidden]')||
+       /\b(?:badge|counter)\b/.test(classWords(n))||getComputedStyle(n).position==='absolute'))return;
+    for(const c of n.childNodes)read(c);
+  }
+  read(el);
+  return norm(parts.join(' '));
+}
+function inferredName(el:Element):string|undefined{
+  if(!(el instanceof HTMLElement)||!el.matches('div,span,li,section')||
+     el.matches(nativeControl+', [role]:not([role=link]),[data-href],[data-url],[data-link],[formaction],[data-method],[data-turbo-method]')||
+     el.closest(nativeControl+',form,[role=form],[data-private],[data-sensitive]')||
+     excluded(el))return;
+  const context=navContext(el),cls=classWords(el);
+  const explicit=el.matches('[aria-haspopup]:not([aria-haspopup=false]),[aria-expanded=true],[aria-expanded=false]')||
+    el.matches('[role=link][tabindex]');
+  if(!explicit&&!context)return;
+  const pointer=getComputedStyle(el).cursor==='pointer'||[...el.children].some(g=>g.matches('svg,i,img')&&getComputedStyle(g).cursor==='pointer');
+  if(!explicit&&!pointer)return;
+  const rect=el.getBoundingClientRect();
+  if(rect.width>720||rect.height>120||rect.width<=0||rect.height<=0||
+     !el.getClientRects().length||getComputedStyle(el).visibility!=='visible'||
+     el.querySelector(nativeControl+',form,[data-private],[data-sensitive]'))return;
+  const glyphs=[...el.querySelectorAll('svg,i,img')];
+  const glyphWords=words(glyphs.map(g=>[g.getAttribute('class'),g.getAttribute('aria-label'),g.getAttribute('alt'),g.querySelector('title')?.textContent].join(' ')).join(' '));
+  const meta=cls+' '+glyphWords+' '+words(el.id+' '+el.getAttribute('aria-label')+' '+el.title);
+  const trigger=/\b(?:dropdown|drop down|menu|tab|accordion|disclosure|toggle|filter|search|notification|notifications|bell)\b/.test(cls);
+  if(!explicit&&(!trigger&&!/\b(?:search|notification|notifications|bell|menu|hamburger|magnify|caret|chevron|carrot|arrow)\b/.test(glyphWords)))return;
+  // Inspect only compact controls, not navigation containers or content lists.
+  if(glyphs.length>3||
+     risky(meta)||risky(el.getAttribute('onclick')||'')||el.matches('[data-action]'))return;
+  const ref=labelled(el);if(ref===null)return;
+  const caption=inferCaption(el);
+  const named=ref||norm(el.getAttribute('aria-label'))||norm(el.title);
+  if(ref&&el.hasAttribute('aria-label')&&ref.toLowerCase()!==norm(el.getAttribute('aria-label')).toLowerCase())return;
+  let name=named||caption;
+  // A notification count is volatile and may be personal. Never use it
+  // as identity or label; recognize the generic bell/search affordance.
+  if(!named&&(!caption||/^\d{1,4}\+?$/.test(caption))){
+    if(/\b(?:notification|notifications|bell)\b/.test(meta))name='Notifications';
+    else if(/\b(?:search|magnify)\b/.test(meta))name='Search';
+    else if(/\b(?:menu|hamburger)\b/.test(meta))name='Menu';
+  }
+  if(!name||name.length>64||/@|https?:|\d{5}|[\u202a-\u202e\u2066-\u2069]/i.test(name)||risky(name)||risky(caption))return;
+  return name;
+}
+export function inferredControl(el:Element):string|undefined{
+  const name=inferredName(el);
+  if(!name)return;
+  // A nested decoration and its enclosing clickable area can both expose
+  // the same affordance. Canonicalize to the enclosing compact control.
+  for(let n=el.parentElement,depth=0;n&&depth<4;n=n.parentElement,depth++){
+    const parent=inferredName(n);
+    if(parent?.toLowerCase()===name.toLowerCase())return;
+    if(n.matches(nativeControl))break;
+  }
+  return name;
+}
 // Filter pills often expose the applied state as aria-pressed. Opening the
 // popup need not change that state. Never infer this from pressed alone.
 function popupButton(el:Element){
@@ -96,6 +173,7 @@ export function nameOf(el:Element){
   if(pickerDismiss(el))return 'Close picker';
   const tile=tileTitle(el);if(tile)return tile;
   const icon=iconCommand(el);if(icon)return icon;
+  const inferred=inferredControl(el);if(inferred)return inferred;
   const ref=labelled(el);
   if(ref===null)return '';
   const aria=norm(el.getAttribute('aria-label'));
@@ -113,6 +191,7 @@ export function nameOf(el:Element){
   const result=ref||aria||own||norm(el.getAttribute('title'))||norm(el.querySelector('svg title')?.textContent)||norm(el.querySelector('img[alt]')?.getAttribute('alt'))||
     (iconLabel.length===1?norm(iconLabel[0].getAttribute('aria-label')):'');
   if(!result||result.length>88||/@|https?:|\d{5}|[\u202a-\u202e\u2066-\u2069]/i.test(result)||risky(result)||risky(own))return '';
+  if(/^(?:\d{1,4}\+?\s+notifications?|notifications?\s*\(?\d{1,4}\+?\)?)$/i.test(result))return 'Notifications';
   return result;
 }
 // Allow unambiguous GET query fields, including text comboboxes, without
@@ -127,7 +206,7 @@ function searchField(input:HTMLInputElement){
     const url=new URL(form.action,document.baseURI);
     return delegatedSearch(input,form)||url.origin===location.origin&&(
       input.matches('[role=combobox][aria-autocomplete]')||
-      /(?:^|\/)(?:search|results)(?:\/|$)/i.test(url.pathname));
+      /(?:^|\/)(?:search|results)(?:\.(?:html?|php|aspx?))?(?:\/|$)/i.test(url.pathname));
   }catch{return false}
 }
 // Some public sites delegate a simple GET search to a separate provider.
@@ -522,6 +601,7 @@ function describe(el:Element,desired?:Verb){
     name=nameOf(el);if(!name)return;
     if(tileTitle(el))action='Card';
     else if(iconCommand(el))action='Press';
+    else if(inferredControl(el))action=expanded(el)===undefined?'Activate':'Open';
     else if(fragmentButton(el))action=expanded(el)===undefined?'Press':'Open';
     else if(el instanceof HTMLAnchorElement)action=linkKind(el);
     else if(el instanceof HTMLInputElement){
@@ -538,7 +618,7 @@ function describe(el:Element,desired?:Verb){
     else if(el.matches('[role=checkbox],[role=switch],[role=menuitemcheckbox],[aria-pressed]'))action='Check';
     else if(el.matches('[role=radio],[role=menuitemradio],[role=option]'))action='Choose';
     else if(el.matches('details > summary,[aria-expanded]')&&expanded(el)!==undefined)action='Open';
-    else if(el.matches('button,[role=button],[role=tab],[role=menuitem],[role=combobox],[aria-haspopup][tabindex]'))action='Press';
+    else if(el.matches('button,[role=button],[role=tab],[role=menuitem],[role=combobox],[aria-haspopup][tabindex],[role=link][tabindex]'))action='Press';
   }
   if(!action)return;
   if(action==='Press'&&el.matches('[aria-expanded]')&&expanded(el)===undefined)return;
@@ -552,7 +632,7 @@ function describe(el:Element,desired?:Verb){
   if(desired==='Launch'&&action==='Open'&&on===false&&!(el instanceof HTMLInputElement)&&
      el.matches('button[aria-haspopup][aria-expanded=false],[role=button][aria-haspopup][aria-expanded=false]'))action='Launch';
   if(desired&&desired!==action)return;
-  const kind=el instanceof HTMLInputElement?el.type:role;
+  const kind=el instanceof HTMLInputElement?el.type:inferredControl(el)?'inferred-'+(navContext(el)||'explicit'):role;
   // Accessible names often alternate between 'Open …' and 'Close …'.
   // A picker can swap its initial caption for the selected value during
   // hydration. Bind to its named host and popup, still validating the live
@@ -570,7 +650,7 @@ function describe(el:Element,desired?:Verb){
   // Bind even a unique button to its explicit region. A later page may
   // contain exactly one identically named action in a different section.
   let region='';
-  if(['Press','Launch','Open','Close'].includes(action)){
+  if(['Activate','Press','Launch','Open','Close'].includes(action)){
     for(let n=parentAcrossRoots(el);n;n=parentAcrossRoots(n)){
       if(!n.matches('section,[role=region],dialog,[role=dialog]')||!n.matches('[aria-labelledby],[aria-label]'))continue;
       const title=norm(n.hasAttribute('aria-labelledby')?labelled(n):n.getAttribute('aria-label'));

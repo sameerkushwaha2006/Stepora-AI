@@ -234,3 +234,7 @@ See PASS CONTINUE in tests/follow.mjs and tests/site.mjs. The opt-in browser tes
 ### 1.31.2 — Tracked navigation
 
 The local link classifier check reproduced three skipped navigation links and now returns Follow for all three. See [matching checks](../tests/navigation.mjs) and [Chromium fixture](../tests/trackedLinks.mjs) for rotation, duplicates, replay and export checks. The fixture uses synthetic data, with no signed-in session.
+
+### 1.32.0 — Generic navigation capture
+
+`tests/genericControls.mjs` tests candidate discovery, nested targets, count-independent notification identity, dynamic replacement, missing/renamed/duplicate targets, and excluded controls. `tests/dynamicControls.mjs` exercises actual Chromium record, saved JSON, privacy and replay. `tests/publicDynamic.mjs` tests real anonymous pages on GFG and a reproducibly sampled set of public documentation sites (Sphinx, Vite, Docusaurus, Kubernetes). Its PUBLIC COUNT, PUBLIC SAVED, PUBLIC PASS and PUBLIC FAIL lines are the evidence; a test script alone is not a successful run. The signed-in GFG notification panel is not exercised in an anonymous test profile.

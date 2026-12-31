@@ -320,3 +320,9 @@ A search picker's icon-only Cancel button and same-origin navigation with a simp
 ### 1.31.2 navigation
 
 Same-origin header and navigation links can carry a validated page impression. The guide ignores its rotating ID when matching. You still choose each link yourself.
+
+## 1.32.0 — Generic navigation controls
+
+The recorder and matcher recognise compact, pointer-enabled navigation widgets without native button markup when their navigation context and label/glyph supply sufficient evidence. Nested icons map to a single enclosing control. The new `Activate control` action stores only an origin-bound fingerprint; it does not store the notification count, text, selector or destination. Activation is learner-performed and does not assert that a custom widget actually opened. Explicit stateful controls still require a verified state change. Unknown, sensitive and ambiguous controls pause or are skipped.
+
+Run `node tests/publicDynamic.mjs` after the build to check the actual extension bundles on anonymous public pages. See the evidence index for actual results and limitations.

@@ -1,8 +1,8 @@
-import {embeddedDocument,disclosure,iconCommand,tileTitle} from './semantic';
+import {embeddedDocument,disclosure,iconCommand,tileTitle,inferredControl} from './semantic';
 import {selector} from './controls';
 
 function candidate(el:Element){
-  return el.matches(selector)||!!tileTitle(el)||el.childElementCount===1&&el.matches('div,span')&&
+  return el.matches(selector)||!!inferredControl(el)||!!tileTitle(el)||el.childElementCount===1&&el.matches('div,span')&&
     !!el.firstElementChild?.matches('i,svg')&&!!iconCommand(el);
 }
 
@@ -36,7 +36,10 @@ export function pageControls(panel: HTMLElement, observer?: MutationObserver) {
 export function clickedControl(event: MouseEvent, panel: HTMLElement) {
   const path = event.composedPath();
   if (path.includes(panel)) return;
-  return path.find((node): node is Element => node instanceof Element && candidate(node));
+  const elements=path.filter((node):node is Element=>node instanceof Element);
+  // Explicit interactive ancestors own nested icon/text clicks. Inferred
+  // wrappers must never steal a click from an actual control.
+  return elements.find(node=>node.matches(selector))??elements.find(candidate);
 }
 
 export function watchDisclosures(activate:(el:Element)=>void,refresh:()=>void){
