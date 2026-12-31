@@ -112,10 +112,14 @@ function inferredName(el:Element):string|undefined{
   // Keyboard/mouse frameworks sometimes omit pointer styling on the
   // text wrapper while naming a compact disclosure affordance in markup.
   // Require a compound control cue, not merely a generic container name.
-  const controlShape=/\b(?:dropdown|drop down|accordion|disclosure|menu|tab)\b.*\b(?:heading|header|trigger|toggle|button|tab)\b/.test(cls);
+  const controlShape=/\b(?:dropdown|drop down|accordion|disclosure)\b.*\b(?:heading|header|trigger|toggle|button)\b|\b(?:menu|tab)\b.*\b(?:trigger|toggle|button)\b/.test(cls);
   if(!explicit&&!pointer&&!controlShape)return;
   const rect=el.getBoundingClientRect();
-  if(rect.width>720||rect.height>120||rect.width<=0||rect.height<=0||
+  // Disclosure rows may span the viewport in responsive layouts. Keep
+  // the compact height, structural evidence and descendant safety checks;
+  // use a viewport-relative bound only for that specific control shape.
+  const widthLimit=controlShape?Math.max(720,window.innerWidth):720;
+  if(rect.width>widthLimit||rect.height>120||rect.width<=0||rect.height<=0||
      !el.getClientRects().length||getComputedStyle(el).visibility!=='visible'||
      el.querySelector(nativeControl+',form,[data-private],[data-sensitive]'))return;
   const glyphs=[...el.querySelectorAll('svg,i,img')];

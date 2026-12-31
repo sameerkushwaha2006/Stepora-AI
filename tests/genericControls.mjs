@@ -10,7 +10,7 @@ const bundle=await build({stdin:{contents:`
 `,resolveDir:process.cwd()+'/src'},bundle:true,write:false,format:'iife',globalName:'test'});
 const win=new JSDOM('<body></body>',{url:'https://example.test/docs',runScripts:'outside-only'}).window;
 win.HTMLElement.prototype.getClientRects=function(){return this.closest('[hidden]')?[]:[{}]};
-win.HTMLElement.prototype.getBoundingClientRect=function(){return {width:120,height:30}};
+win.HTMLElement.prototype.getBoundingClientRect=function(){return {width:this.classList.contains('accordionHeading')?928:120,height:30}};
 const {pageControls,clickedControl,targetLabel,matchSemantic,display,descriptor}=win.eval(bundle.outputFiles[0].text+';test');
 const d=win.document;
 d.body.innerHTML=`
@@ -44,6 +44,7 @@ assert.equal(clickOn(query('button path')),query('button'));
 query('button svg').setAttribute('role','button');
 assert.equal(clickOn(query('button path')),query('button'));
 assert.equal(targetLabel(query('.notification-item'),nodes()),undefined);
+assert.ok(targetLabel(query('.accordionHeading'),nodes()),'viewport-width disclosure');
 const bell=targetLabel(targets[0],nodes());
 targets[0].querySelector('.badge').textContent='99';
 assert.equal(targetLabel(targets[0],nodes()),bell);

@@ -123,11 +123,13 @@ try{
           if(state!==null&&state!==undefined){
             const changed=await t.evaluate((el,before)=>el.nextElementSibling?.getAttribute('class')!==before,state);
             console.log('PUBLIC DISCLOSURE CHANGE',c.name,name,changed);
+            if(!baseline)assert.ok(changed,'expected disclosure state to change');
           }
           if(kind==='link'){
             await p.waitForURL(u=>u.href!==old,{waitUntil:'domcontentloaded',timeout:25000});
             assert.equal(new URL(p.url()).origin,new URL(c.url).origin);
             await panel.waitFor();
+            await panel.locator('h2').filter({hasText:/Continue recording\?|Recording ·/}).waitFor();
             if(await panel.getByRole('button',{name:'Continue recording',exact:true}).isVisible())await click('Continue recording');
           }
           if(baseline){
