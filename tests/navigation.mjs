@@ -541,3 +541,28 @@ console.log('PASS EDGE field identity independent of value and protected label v
     assert.equal(targetLabel(links[0],links),undefined);
   }
 }
+
+{
+  const tracking='lipi='+encodeURIComponent('urn:li:page:d_flagship3_feed;CANARY+PAGE/0001==');
+  const anchor=(query,title='Network',path='/network/')=>'<a href="'+path+'?'+query+'">'+title+'</a>';
+  const links=render('<nav>'+anchor(tracking+'&tab=grow')+'</nav>');
+  const step=targetLabel(links[0],links);
+  assert.match(step,/^Link · ~Follow:/);
+  for(const query of ['tab=grow','tab=grow&'+tracking.replace('0001','0002')]){
+    const moved=render('<header><ul><li>'+anchor(query)+'</li></ul></header>');
+    assert.equal(matchSemantic(step,moved).target,moved[0]);
+  }
+  for(const markup of ['',anchor('tab=grow','People'),anchor('tab=grow','Network','/other/'),
+    anchor('tab=other'),anchor('tab=grow')+anchor(tracking+'&tab=grow')]){
+    assert.equal(matchSemantic(step,render('<nav>'+markup+'</nav>')).target,null);
+  }
+  for(const bad of [anchor(tracking+'&'+tracking),anchor(tracking+'&token=sample'),
+    anchor('lipi=arbitrary'),anchor(tracking+'&redirect=external'),anchor(tracking,'Network','/delete/'),
+    anchor(tracking,'Network','https://elsewhere.test/network/'),anchor(tracking.replace('CANARY','delete%3F'))]){
+    const candidates=render('<nav>'+bad+'</nav>');
+    assert.equal(targetLabel(candidates[0],candidates),undefined);
+  }
+  const outside=render(anchor(tracking));
+  assert.equal(targetLabel(outside[0],outside),undefined);
+  console.log('PASS tracking metadata rotation, destination changes, duplicates and exclusions');
+}

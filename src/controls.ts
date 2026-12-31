@@ -121,7 +121,7 @@ for(const name of names){
   if(target)intents.set(name,target);
 }
 export const selector = extraSelector+',input[type=radio],input[type=checkbox],[role="switch"],details > summary,a[href],button,[role="button"],[role="tab"],[role="menuitem"]';
-const excluded='form,[contenteditable],[inert],[hidden],[aria-hidden="true"],[aria-disabled="true"],input,textarea,select';
+const excluded='form,[contenteditable],[inert],[hidden],[aria-hidden="true"],[aria-disabled="true"],[data-private],[data-sensitive],input,textarea,select';
 function blocked(el: Element, allowAnchor=false) {
   // closest() alone stops at a shadow boundary. Check each surrounding host too.
   let node: Element | null=el;

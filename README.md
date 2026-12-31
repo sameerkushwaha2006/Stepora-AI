@@ -316,3 +316,13 @@ For supported list comboboxes, select your own option with the mouse or highligh
 Record buttons can mark focus on distinct contact fields when a name and email group is identifiable. Paired job and location searches can be recorded separately. A focus step never requires filling the field. Only search supports an optional typing marker. Do not leave a page with unsaved changes just to finish a guide.
 
 A search picker's icon-only Cancel button and same-origin navigation with a simple author filter can now be matched. A generic Cancel action, a standalone login email, and a Leave Page confirmation remain excluded. Use Move if the panel covers a field.
+
+### 1.31.2 navigation
+
+Same-origin header and navigation links can carry a validated page impression. The guide ignores its rotating ID when matching. You still choose each link yourself.
+
+## 1.32.0 — Generic navigation controls
+
+The recorder and matcher recognise compact, pointer-enabled navigation widgets without native button markup when their navigation context and label/glyph supply sufficient evidence. Nested icons map to a single enclosing control. The new `Activate control` action stores only an origin-bound fingerprint; it does not store the notification count, text, selector or destination. Activation is learner-performed and does not assert that a custom widget actually opened. Explicit stateful controls still require a verified state change. Unknown, sensitive and ambiguous controls pause or are skipped.
+
+Run `node tests/publicDynamic.mjs` after the build to check the actual extension bundles on anonymous public pages. See the evidence index for actual results and limitations.

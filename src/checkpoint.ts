@@ -10,7 +10,7 @@ export type Progress = {
 };
 
 export function mayNavigate(label:Label|undefined){
-  return !!label&&(label.startsWith('Link · ')||label.startsWith('~Card:'));
+  return !!label&&(label.startsWith('Link · ')||label.startsWith('~Card:')||label.startsWith('~Activate:'));
 }
 
 export function checked(value:unknown, origin:string):Progress|null {
