@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 export async function dynamicControls(browser,worker){
-  const p=await browser.newPage();
+  const p=await browser.newPage();p.setDefaultTimeout(8000);
   const url='https://isolated.example/dynamic-controls';
   const panel=p.getByLabel('Stepora button guide',{exact:true});
   const click=name=>panel.getByRole('button',{name,exact:true}).click();
@@ -12,7 +12,7 @@ export async function dynamicControls(browser,worker){
 <style>header,aside{width:400px} .trigger,.toggle,.dropdownHeading,.notification-container{cursor:pointer;display:block;padding:5px;width:170px;height:30px} .notification-bell{width:20px;height:20px;display:inline-block;background:#aaa} svg{width:18px;height:18px}</style>
 <header>
  <div class="notification-container" id="notice"><span class="notification-bell"></span><span class="badge">24</span></div>
- <span class="trigger" id="menu"><span>Topics</span><svg class="down-chevron"><path d="M0 0H14V14Z"/></svg></span>
+ <span class="trigger" id="menu"><span>Topics</span><svg class="down-chevron"><path d="M1 1H15V15H1Z"/></svg></span>
  <span class="toggle" id="search"><img alt="search icon" width="18" height="18"></span>
  <div id="popup" hidden><a href="#topics">Articles</a></div>
  <div id="searcharea" hidden><input type=search aria-label="Search library"></div>

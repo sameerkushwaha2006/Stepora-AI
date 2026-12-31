@@ -82,7 +82,7 @@ function navContext(el:Element){
   for(let n:Element|null=el;n;n=parentAcrossRoots(n)){
     if(n.matches('header,nav,aside,[role=navigation],[role=menu],[role=menubar],[role=tablist]'))return n.localName;
     const cls=classWords(n);
-    if(/\b(?:sidebar|leftbar|rightbar|side bar)\b/.test(cls))return 'sidebar';
+    if(/\b(?:sidebar|leftbar|rightbar|side bar|left bar|right bar)\b/.test(cls))return 'sidebar';
     if(/\b(?:header|topbar|top bar|navbar|nav bar|navigation)\b/.test(cls))return 'navigation';
   }
   return '';
@@ -109,7 +109,11 @@ function inferredName(el:Element):string|undefined{
     el.matches('[role=link][tabindex]');
   if(!explicit&&!context)return;
   const pointer=getComputedStyle(el).cursor==='pointer'||[...el.children].some(g=>g.matches('svg,i,img')&&getComputedStyle(g).cursor==='pointer');
-  if(!explicit&&!pointer)return;
+  // Keyboard/mouse frameworks sometimes omit pointer styling on the
+  // text wrapper while naming a compact disclosure affordance in markup.
+  // Require a compound control cue, not merely a generic container name.
+  const controlShape=/\b(?:dropdown|drop down|accordion|disclosure|menu|tab)\b.*\b(?:heading|header|trigger|toggle|button|tab)\b/.test(cls);
+  if(!explicit&&!pointer&&!controlShape)return;
   const rect=el.getBoundingClientRect();
   if(rect.width>720||rect.height>120||rect.width<=0||rect.height<=0||
      !el.getClientRects().length||getComputedStyle(el).visibility!=='visible'||
@@ -135,6 +139,12 @@ function inferredName(el:Element):string|undefined{
     else if(/\b(?:menu|hamburger)\b/.test(meta))name='Menu';
   }
   if(!name||name.length>64||/@|https?:|\d{5}|[\u202a-\u202e\u2066-\u2069]/i.test(name)||risky(name)||risky(caption))return;
+  // Notification and message lists can contain private text. Only their
+  // compact, generic launcher is eligible, never content-item captions.
+  for(let n:Element|null=el;n;n=parentAcrossRoots(n)){
+    if(/\b(?:notification|notifications|messages|inbox)\b/.test(classWords(n))&&
+       !/^(?:notifications?|menu|search)$/i.test(name))return;
+  }
   return name;
 }
 export function inferredControl(el:Element):string|undefined{

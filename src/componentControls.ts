@@ -39,7 +39,7 @@ export function clickedControl(event: MouseEvent, panel: HTMLElement) {
   const elements=path.filter((node):node is Element=>node instanceof Element);
   // Explicit interactive ancestors own nested icon/text clicks. Inferred
   // wrappers must never steal a click from an actual control.
-  return elements.find(node=>node.matches(selector))??elements.find(candidate);
+  return elements.find(node=>node instanceof HTMLElement&&node.matches(selector))??elements.find(candidate);
 }
 
 export function watchDisclosures(activate:(el:Element)=>void,refresh:()=>void){

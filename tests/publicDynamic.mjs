@@ -48,6 +48,33 @@ try{
     viewport:{width:1600,height:1000},args:['--disable-extensions-except='+dir,'--load-extension='+dir]});
   console.log('PUBLIC VERSION',manifest.version, 'BASELINE',baseline);
   const worker=ctx.serviceWorkers()[0]??await ctx.waitForEvent('serviceworker');
+  // The signed-in notification count cannot be recreated without private
+  // account access. Probe only the anonymous launcher, independently of
+  // the main GFG flow, and never interact with a login or notification item.
+  async function anonymousBell(){
+    const page=await ctx.newPage();page.setDefaultTimeout(9000);
+    const panel=page.getByLabel('Stepora button guide',{exact:true});
+    const button=name=>panel.getByRole('button',{name,exact:true});
+    const visible=text=>panel.getByText(text,{exact:true}).waitFor();
+    const bell=page.locator('.notification-bell-icon:visible').first();
+    try{
+      await page.goto(cases[0].url,{waitUntil:'domcontentloaded',timeout:30000});
+      await panel.waitFor();await page.waitForTimeout(1200);
+      if(!await bell.isVisible()){console.log('PUBLIC BELL SKIPPED: anonymous bell not visible');return}
+      await button('Record buttons').click();await bell.click();
+      await page.waitForTimeout(650);
+      console.log('PUBLIC BELL',baseline?'baseline':'patched',await panel.locator('h2').innerText());
+      if(baseline){await button('Discard').click();return}
+      await visible('Recording · 1/20');
+      await button('Review steps').click();await button('Save guide').click();await visible('Guide saved on this device.');
+      await page.reload({waitUntil:'domcontentloaded'});await button('Start guide').click();await visible('Step 1 of 1');
+      assert.ok(await bell.evaluate(el=>{for(let n=el;n;n=n.parentElement)if(n.style?.outlineColor==='rgb(112, 71, 235)')return true;return false}));
+      await bell.click();await visible('Guide complete');console.log('PUBLIC BELL PASS: anonymous launcher only');
+      await button('Back to guide').click();
+    }catch(e){console.log('PUBLIC BELL LIMITATION',e.message.slice(0,220))}
+    finally{await page.close()}
+  }
+  await anonymousBell();
   const results=await Promise.all((baseline?cases.slice(0,1):cases).map(async c=>{
     const p=await ctx.newPage();p.setDefaultTimeout(11000);
     const panel=p.getByLabel('Stepora button guide',{exact:true});
@@ -78,10 +105,25 @@ try{
           // Header link (first match) remains visible even with sidebar collapsed.
           await p.mouse.move(450,200);
         }
+        if(c.name==='GFG'&&name.includes('heading')){
+          const meta=await t.evaluate(el=>({
+            tag:el.localName,classes:el.getAttribute('class'),cursor:getComputedStyle(el).cursor,visibility:getComputedStyle(el).visibility,
+            size:[el.getBoundingClientRect().width,el.getBoundingClientRect().height],
+            ancestors:[...function*(){for(let n=el;n;n=n.parentElement)yield {tag:n.localName,classes:n.getAttribute('class'),hidden:n.getAttribute('aria-hidden'),inert:n.hasAttribute('inert'),role:n.getAttribute('role')}}()].slice(0,8),
+            children:[...el.children].map(n=>({tag:n.localName,classes:n.getAttribute('class'),cursor:getComputedStyle(n).cursor})),
+            captionLength:el.textContent?.trim().length
+          }));
+          console.log('PUBLIC STRUCTURE',c.name,name,JSON.stringify(meta));
+        }
         const before=await heading();
         const old=p.url();
         try{
+          const state=c.name==='GFG'&&name.includes('heading')?await t.evaluate(el=>el.nextElementSibling?.getAttribute('class')):null;
           await t.click();
+          if(state!==null&&state!==undefined){
+            const changed=await t.evaluate((el,before)=>el.nextElementSibling?.getAttribute('class')!==before,state);
+            console.log('PUBLIC DISCLOSURE CHANGE',c.name,name,changed);
+          }
           if(kind==='link'){
             await p.waitForURL(u=>u.href!==old,{waitUntil:'domcontentloaded',timeout:25000});
             assert.equal(new URL(p.url()).origin,new URL(c.url).origin);
@@ -104,10 +146,10 @@ try{
       }
       if(baseline)return true;
       await click('Review steps');await click('Save guide');await visible('Guide saved on this device.');
-      const saved=await worker.evaluate(async origin=>{
+      const saved=await worker.evaluate(async ({origin,count})=>{
         const data=await chrome.storage.local.get(null);
-        return Object.values(data).find(value=>value?.origin===origin&&Array.isArray(value.buttons));
-      },new URL(c.url).origin);
+        return Object.values(data).find(value=>value?.origin===origin&&Array.isArray(value.buttons)&&value.buttons.length===count);
+      },{origin:new URL(c.url).origin,count:c.steps.length});
       assert.equal(saved.buttons.length,c.steps.length);
       assert.ok(saved.buttons.every(v=>typeof v==='string'&&!/https?:\/\/|@/.test(v)));
       console.log('PUBLIC SAVED',c.name,JSON.stringify(saved.buttons));

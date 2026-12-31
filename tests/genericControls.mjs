@@ -15,10 +15,11 @@ const {pageControls,clickedControl,targetLabel,matchSemantic,display,descriptor}
 const d=win.document;
 d.body.innerHTML=`
 <div class="header-shell"><div class="notification-container" style="cursor:pointer"><div class="notification-bell-icon" style="cursor:pointer"></div><span class="badge">24</span></div>
+<div class="notification-list"><div class="notification-item" style="cursor:pointer">Meeting reminder</div></div>
 <span class="toggle-icon" style="cursor:pointer"><img alt="search icon"></span>
 <span class="nav-control" style="cursor:pointer"><div>Topics<span style="position:absolute">New</span></div><i class="down-chevron"></i></span></div>
 <div class="sideBar"><div class="dropdownHeading" style="cursor:pointer"><span>Fundamentals</span><i></i></div>
-<div class="dropdownHeading" style="cursor:pointer"><span>Advanced topics</span><i></i></div>
+<div class="accordionHeading"><span>Advanced topics</span><i></i></div>
 <div class="dropdownHeading" style="cursor:pointer" data-private>Personal content</div>
 <div class="dropdownHeading" style="cursor:pointer">Delete project</div>
 <div class="dropdownHeading" style="cursor:pointer" data-action="submit">Read more</div>
@@ -30,7 +31,7 @@ const panel=d.querySelector('#panel');
 const nodes=()=>pageControls(panel);
 const query=s=>d.querySelector(s);
 const clickOn=el=>clickedControl({composedPath:()=>{const p=[];for(let n=el;n;n=n.parentNode)p.push(n);return p}},panel);
-const targets=['.notification-container','.toggle-icon','.nav-control','.sideBar .dropdownHeading','.sideBar .dropdownHeading:nth-child(2)'].map(query);
+const targets=['.notification-container','.toggle-icon','.nav-control','.sideBar .dropdownHeading','.sideBar .accordionHeading'].map(query);
 for(const [i,t] of targets.entries()){
   const child=t.firstElementChild;
   assert.equal(clickOn(child),t,'nested target '+i);
@@ -40,6 +41,9 @@ for(const [i,t] of targets.entries()){
   assert.equal(matchSemantic(label,nodes()).target,t);
 }
 assert.equal(clickOn(query('button path')),query('button'));
+query('button svg').setAttribute('role','button');
+assert.equal(clickOn(query('button path')),query('button'));
+assert.equal(targetLabel(query('.notification-item'),nodes()),undefined);
 const bell=targetLabel(targets[0],nodes());
 targets[0].querySelector('.badge').textContent='99';
 assert.equal(targetLabel(targets[0],nodes()),bell);
